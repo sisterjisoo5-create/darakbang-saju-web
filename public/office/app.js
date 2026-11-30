@@ -332,6 +332,16 @@
     return html;
   }
 
+  /* 모바일에서 팀을 열면 상세 카드가 고정 탭바에 가리지 않도록 그 아래로 스크롤한다 */
+  function scrollToDetail() {
+    var p = $('detailPanel');
+    if (!p) return;
+    var tabs = document.querySelector('.tabs');
+    var gap = (tabs ? tabs.getBoundingClientRect().height : 0) + 10;
+    var top = p.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - gap;
+    window.scrollTo({ top: top > 0 ? top : 0, behavior: 'smooth' });
+  }
+
   function renderDetail() {
     var body = $('detailBody');
     var r = state.room;
@@ -564,15 +574,14 @@
       state.room = t.getAttribute('data-room') || t.getAttribute('data-roomchip');
       document.querySelectorAll('.hot').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-room') === state.room); });
       renderChips(); renderPlan(); renderDetail();
-      if (window.innerWidth < 940) {
-        var p = $('detailPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (window.innerWidth < 940) scrollToDetail();
       return;
     }
 
     if (t.hasAttribute('data-deptrow')) {
       state.room = t.getAttribute('data-deptrow');
       renderChips(); renderPlan(); renderDetail();
+      if (window.innerWidth < 940) scrollToDetail();
       return;
     }
 
