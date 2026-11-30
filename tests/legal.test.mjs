@@ -123,6 +123,16 @@ test('② 구슬로 결제 가능한 상품 12종 — 직업 · 이직운 포함
   assert.match(BEAD_USABLE, /12종/);
 });
 
+test('④ 개인정보 처리의 위탁 — 결제 수탁자 주식회사 포트원(PortOne) 명시 (2026-11-30)', () => {
+  const s = section(PRIVACY, '위탁');
+  assert.ok(s, '개인정보처리방침에 "개인정보 처리의 위탁" 항목이 있어야 한다');
+  const text = s.body.join('\n');
+  assert.match(text, /수탁자: 주식회사 포트원\(PortOne\)/, '결제 수탁자로 주식회사 포트원(PortOne)을 명시한다');
+  assert.match(text, /전자결제 연동/, '위탁 업무에 전자결제 연동을 포함한다');
+  assert.match(text, /결제 요청, 승인, 취소 및 환불 처리/);
+  assert.equal(/\{PG사\}/.test(text), false, '상호 직접 표기와 {PG사} 토큰을 겹쳐 쓰지 않는다(같은 이름이 두 번 찍힘)');
+});
+
 test('③ 청약철회 제한 · 결제 오류만 환불 · 제공(배송) 방법·기간', () => {
   const t8 = section(TERMS, '청약철회').body.join('\n');
   assert.match(t8, /결제가 완료되는 즉시 웹사이트 화면에서 사용할 수 있는 디지털 콘텐츠/);
