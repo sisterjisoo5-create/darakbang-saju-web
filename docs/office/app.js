@@ -242,7 +242,7 @@
     var deptBtn = document.querySelector('.hot-dept');
     if (deptBtn) {
       deptBtn.querySelector('span').innerHTML = '<span class="hi" aria-hidden="true">💼</span> 부서 ' + (d.departments || []).length + '팀';
-      deptBtn.querySelector('em').textContent = (d.departments || []).map(function (x) { return x.short || x.name; }).join('·');
+      deptBtn.querySelector('em').textContent = (d.departments || []).map(function (x) { return String(x.short || x.name).replace(/^3층 다락방 /, ''); }).join('·');
     }
 
     renderChips();
