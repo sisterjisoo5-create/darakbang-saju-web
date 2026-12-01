@@ -1,6 +1,6 @@
 // 오피스 잠금·복호화 로컬 검증 — jsdom 으로 docs/office 를 그대로 띄운다
 //   OFFICE_PASSWORD=<오피스 비밀번호> node scripts/check-office-lock.mjs
-// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 8팀(웹·앱·앨범 스캐너·마케팅 포함)·정산 128,195원 렌더
+// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 8팀(웹·앱·알부스·마케팅 포함)·정산 128,195원 렌더
 //      → sessionStorage 키 보관(비밀번호 원문 미저장) → 새로고침 시 자동 해제
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다.
 import { readFileSync } from 'node:fs';
@@ -61,9 +61,9 @@ ok(lock.classList.contains('hidden'), '잠금 화면 숨김');
 const headline = window.document.getElementById('headline').textContent;
 ok(/X .*팔로워/.test(headline) && headline.includes('다락방 웹'), '헤드라인에 X·다락방 웹 실측 반영', headline.slice(0, 60));
 const chips = [...window.document.querySelectorAll('#roomChips .chip')].map((c) => c.textContent);
-const teams = chips.filter((t) => /네이버|조예언니|팝콘언니|3층 다락방|앨범 스캐너|정산팀/.test(t));
+const teams = chips.filter((t) => /네이버|조예언니|팝콘언니|3층 다락방|알부스|정산팀/.test(t));
 ok(teams.length === 8, '팀 8개 칩 렌더', chips.join(' | '));
-for (const nm of ['3층 다락방 웹', '3층 다락방 앱', '3층 다락방 마케팅', '앨범 스캐너']) {
+for (const nm of ['3층 다락방 웹', '3층 다락방 앱', '3층 다락방 마케팅', '알부스']) {
   ok(chips.some((t) => t.includes(nm)), '칩에 ' + nm + ' 표시');
 }
 ok(window.document.getElementById('detailHint').textContent.includes('8팀'), '부서 상세 "전체 8팀"', window.document.getElementById('detailHint').textContent);
@@ -82,11 +82,12 @@ for (const id of ['web', 'app', 'marketing', 'album']) {
   window.document.querySelector('[data-deptrow="' + id + '"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await wait(60);
   const html2 = window.document.getElementById('detailBody').innerHTML;
-  const nm = { web: '3층 다락방 웹', app: '3층 다락방 앱', marketing: '3층 다락방 마케팅', album: '앨범 스캐너 앱' }[id];
+  const nm = { web: '3층 다락방 웹', app: '3층 다락방 앱', marketing: '3층 다락방 마케팅', album: '알부스 (실물 앨범 스캐너)' }[id];
   ok(html2.includes(nm), nm + ' 상세 열림');
 }
-// 앨범 팀 상세 — 진행률 35%·라이브 링크
-ok(window.document.getElementById('detailBody').innerHTML.includes('35%'), '앨범 스캐너 앱 상세에 진행률 35%', '');
+// 알부스 팀 상세 — 진행률 55%·라이브 링크
+ok(window.document.getElementById('detailBody').innerHTML.includes('55%'), '알부스 상세에 진행률 55%', '');
+ok(window.document.getElementById('detailBody').innerHTML.includes('album-scanner'), '알부스 상세에 라이브 링크', '');
 const statsText = (() => {
   window.document.querySelector('.tab[data-tab="stats"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return window.document.getElementById('revList').textContent + window.document.getElementById('chanGrid').textContent;
