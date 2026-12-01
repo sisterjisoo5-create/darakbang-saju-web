@@ -53,7 +53,7 @@ test('고객센터 문의 — 카카오톡 채널({문의채널}) 하나로만 �
   assert.doesNotMatch(inquiry, /고객센터\(\{이메일\}\)/, '문의 안내에서 이메일을 창구로 적지 않는다');
   assert.match(section(REFUND, '문의').body.join('\n'), /고객센터: \{문의채널\} · 운영 시간 \{운영시간\} · 전화·이메일 상담은 제공하지 않습니다/);
   assert.match(section(PRIVACY, '10').body.join('\n'), /연락처: \{이메일\}/, '개인정보 보호책임자 연락처(법정 기재)는 이메일로 남긴다');
-  assert.match(section(PRIVACY, '10').body.join('\n'), /\{문의채널\}로 접수/, '개인정보 문의 창구는 카카오톡 채널로 안내한다');
+  assert.match(section(PRIVACY, '10').body.join('\n'), /개인정보 문의: \{문의채널\} · 운영 시간 \{운영시간\}/, '개인정보 문의 창구는 카카오톡 채널로 안내한다');
 });
 
 test('이용약관 제7조 — 결제수단은 신용·체크카드, 카카오페이, 토스페이', () => {
