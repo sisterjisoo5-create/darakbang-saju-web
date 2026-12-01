@@ -36,11 +36,24 @@ test('환불규정 — 하자·표시광고 불일치 시 전액 환불·재발�
   assert.match(text, /표시·광고한 것과 명백히 다르거나 계약 내용과 다르게 이행된 경우에는 열람 후에도 전액 환불 또는 재발급/);
 });
 
-test('고객센터 운영시간 — 평일 10:00~15:00 (점심시간 12:30~13:30)', () => {
-  assert.equal(BUSINESS.hours, '평일 10:00~15:00 (점심시간 12:30~13:30)');
+test('고객센터 운영시간 — 평일 10:00~15:00 (주말·공휴일 미운영), 점심시간 안내 없음', () => {
+  assert.equal(BUSINESS.hours, '평일 10:00 ~ 15:00 (주말·공휴일 미운영)');
   assert.equal(allText.includes('17:00'), false, '법적 고지문에 17:00 표기가 남아 있으면 안 된다');
   assert.equal(allText.includes('18:00'), false, '법적 고지문에 18:00 표기가 남아 있으면 안 된다');
   assert.ok(allText.includes('{운영시간}'), '개인정보처리방침·환불규정은 운영시간 토큰으로 표시한다');
+});
+
+/* 2026-12-01 시연 님 — 카카오톡 채널 1:1 채팅 설정 화면: 평일 10:00~15:00, 토·일·공휴일 미운영, 낮 휴게 안내 없음.
+   웹 전체(약관·방침·환불규정·푸터)에서 점심시간 문구를 빼고 주말·공휴일 미운영만 남긴다. */
+test('고객센터 운영시간 — 점심시간 안내가 웹 어디에도 남아 있지 않다', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const legalSrc = readFileSync(new URL('../src/content/legal.js', import.meta.url), 'utf8');
+  const businessSrc = readFileSync(new URL('../src/config/business.js', import.meta.url), 'utf8');
+  for (const [name, src] of [['legal.js', legalSrc], ['main.js', main], ['business.js', businessSrc]]) {
+    assert.equal(src.includes('점심시간'), false, `${name} 에 점심시간 문구가 남아 있다`);
+  }
+  assert.equal(allText.includes('점심시간'), false, '법적 고지문에 점심시간 문구가 남아 있다');
+  assert.ok(BUSINESS.hours.includes('주말·공휴일 미운영'), '주말·공휴일 미운영을 명시한다');
 });
 
 /* 2026-12-01 시연 님 — "카카오 톡 채널도 운영시간 똑같이 할거라 전화말고 톡 운영시간으로", "메일도 말고 카카오톡만".

@@ -12,7 +12,8 @@ export const BUSINESS = {
   address: '서울특별시 영등포구 당산로2길 12, 207호-152호(문래동3가, 에이스테크노타워)', // 사업장 주소
   phone: '070-8098-0587', // 고객센터 전화 (아톡 가상번호)
   email: 'sisterjisoo5@gmail.com', // 고객센터 이메일
-  hours: '평일 10:00~15:00 (점심시간 12:30~13:30)',
+  // 고객센터 운영시간 — 카카오톡 채널 1:1 채팅 설정과 동일. 주말·공휴일 미운영이며 낮 휴게 시간 안내는 두지 않는다(2026-12-01 시연 님).
+  hours: '평일 10:00 ~ 15:00 (주말·공휴일 미운영)',
   daangnProfile: 'https://www.daangn.com/kr/local-profile/cyzs8nxi47ir/',
   pgCompany: '포트원(PortOne)',
   hostProvider: 'Vercel · Cloudflare Pages',

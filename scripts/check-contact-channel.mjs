@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { BUSINESS } from '../src/config/business.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIVE = process.argv.includes('--live') || process.env.SITE === '1';
@@ -76,7 +77,8 @@ for (const [doc, label] of [['terms', '이용약관'], ['refund', '환불규정'
   const text = body.textContent;
   const link = [...body.querySelectorAll('a.contact-link')].find((a) => a.getAttribute('href') === KAKAO);
   check(!!link, `${label} — 카카오톡 채널 링크(${KAKAO})`);
-  check(text.includes('운영 시간 평일 10:00~15:00 (점심시간 12:30~13:30)') || text.includes('운영시간') === false, `${label} — 운영시간 표기`);
+  check(text.includes(BUSINESS.hours), `${label} — 운영시간 표기(${BUSINESS.hours})`);
+  check(!text.includes('점심시간'), `${label} — 점심시간 안내 없음`);
   check(!/\{문의채널\}|\{이메일\}|\{전화\}|\{운영시간\}/.test(text), `${label} — 치환 안 된 토큰 없음`);
   if (doc !== 'privacy') {
     check(!text.includes(EMAIL), `${label} — 이메일 문의처 없음`);
