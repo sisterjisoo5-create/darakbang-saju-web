@@ -301,12 +301,18 @@ function headerHTML() {
     </div>${previewStripHTML()}`;
 }
 
+/* 고객센터 전화번호는 사업자 정보 표기용 — 전화 상담은 받지 않으므로 번호 바로 아래에 안내를 붙인다.
+   문의 창구는 푸터에 이미 적혀 있는 고객센터 이메일이다. */
+const CONTACT_NOTE = '전화 상담은 제공하지 않습니다. 이메일로 문의해 주세요.';
+const CONTACT_NOTE_JP = 'お電話でのお問い合わせは受け付けておりません。メールにてご連絡ください。';
+
 function footerHTML() {
   const pending = pendingBusinessFields();
   const rows = BUSINESS_ROWS.map((r) => {
     const v = String(BUSINESS[r.key] || '').trim();
     const text = v || BUSINESS.pendingText;
-    return `<div><b>${esc(r.label)}</b><span class="${v ? '' : 'pending'}">${esc(text)}</span></div>`;
+    const note = r.key === 'phone' ? `<span class="biz-note">${esc(CONTACT_NOTE)}</span>` : '';
+    return `<div><b>${esc(r.label)}</b><span class="${v ? '' : 'pending'}">${esc(text)}</span>${note}</div>`;
   }).join('');
   return `
     <div class="wrap">
@@ -395,7 +401,10 @@ function jpFooterHTML() {
     ['所在地', BUSINESS.address],
     ['お問い合わせ', BUSINESS.email],
   ]
-    .map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v || '—')}</span></div>`)
+    .map(([k, v]) => {
+      const note = k === 'お問い合わせ' ? `<span class="biz-note">${esc(CONTACT_NOTE_JP)}</span>` : '';
+      return `<div><b>${esc(k)}</b><span>${esc(v || '—')}</span>${note}</div>`;
+    })
     .join('');
   return `
     <div class="wrap" style="font-family: var(--jp-sans, var(--sans));">
@@ -2514,7 +2523,7 @@ function myView() {
           <div class="refund-note">
             <b>${esc(REFUND_RULE)}</b>
             <span>${esc(REFUND_NOTICE_SHORT)}</span>
-            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 ${esc(BUSINESS.email || '고객센터 이메일')} · ${esc(BUSINESS.phone || '')}로 보내주세요.</span>
+            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 ${esc(BUSINESS.email || '고객센터 이메일')}로 보내주세요. (전화 상담은 제공하지 않습니다)</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <button class="btn btn--quiet btn--sm" data-action="legal" data-doc="refund">환불규정 보기</button>

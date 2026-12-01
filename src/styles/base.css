@@ -1132,6 +1132,7 @@ p { margin: 0; }
 .biz-info div { font-size: 11px; color: var(--text-mute); }
 .biz-info b { color: var(--text-dim); font-weight: 600; margin-right: 6px; }
 .biz-info .pending { color: var(--flame); border-bottom: 1px dashed rgba(231, 154, 99, 0.5); }
+.biz-info .biz-note { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.6; color: var(--text-mute); opacity: 0.88; }
 .footer__notice { font-size: 10.5px; color: var(--text-mute); line-height: 1.85; padding-top: 13px; border-top: 1px dashed rgba(245, 239, 226, 0.1); }
 .footer__notice b { color: var(--text-dim); }
 .footer__notice code { font-size: 10px; color: var(--gold-dim); background: rgba(230, 195, 120, 0.08); padding: 1px 5px; border-radius: 4px; }

@@ -34,3 +34,28 @@ test('일본어 푸터 — 한글 포함 신고번호도 "届出準備中"으로
   assert.ok(!/\^\[\\d-\]\+\$/.test(jpFooter), '숫자만 통과시키는 판별로 되돌리면 한글 번호가 届出準備中 이 된다');
   assert.ok(jpFooter.includes('BUSINESS.mailOrderNumber'), 'JP 푸터는 BUSINESS.mailOrderNumber 를 그대로 읽어야 한다');
 });
+
+/* 2026-12-01 시연 님 지시 — 고객센터 번호 아래에 "전화 상담은 제공하지 않습니다" 안내.
+   사업자 정보의 전화번호는 전자상거래법상 계속 표기하되, 전화로 상담을 받는다고 오해하지 않도록
+   번호 바로 아래(같은 행)에 안내를 붙인다. */
+test('한국어 푸터 — 고객센터 번호 바로 아래에 전화 상담 미제공 안내', () => {
+  const notice = mainSource.match(/const CONTACT_NOTE = '([^']+)'/);
+  assert.ok(notice, '전화 상담 미제공 안내 문구가 상수로 있어야 한다');
+  assert.match(notice[1], /^전화 상담은 제공하지 않습니다\./);
+  assert.match(notice[1], /이메일로 문의해 주세요/);
+
+  const koFooter = mainSource.slice(mainSource.indexOf('function footerHTML'), mainSource.indexOf('function jpHeaderHTML'));
+  assert.match(
+    koFooter,
+    /r\.key === 'phone' \? `<span class="biz-note">\$\{esc\(CONTACT_NOTE\)\}<\/span>` : ''/,
+    '고객센터(phone) 행에만 안내가 붙어야 한다'
+  );
+  assert.match(koFooter, /<b>\$\{esc\(r\.label\)\}<\/b>["’']?[\s\S]*?\$\{note\}<\/div>/, '안내는 번호와 같은 행(사업자 정보 그리드) 안에 들어간다');
+});
+
+test('일본어 푸터 — お問い合わせ 행 아래에 전화 미제공 안내', () => {
+  const notice = mainSource.match(/const CONTACT_NOTE_JP = '([^']+)'/);
+  assert.ok(notice, 'JP 안내 문구가 상수로 있어야 한다');
+  assert.match(notice[1], /お電話でのお問い合わせは受け付けておりません/);
+  assert.match(jpFooter, /k === 'お問い合わせ' \? `<span class="biz-note">/, 'JP お問い合わせ 행에 안내가 붙어야 한다');
+});
