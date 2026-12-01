@@ -87,15 +87,32 @@ test('일본어 푸터 — お問い合わせ 행 아래에 전화 미제공 안
   );
 });
 
-/* 내 다락방 → 환불 · 문의 — 이메일과 카카오톡 채널 두 창구를 함께 안내한다(전화 상담 미제공 유지). */
-test('내 다락방 「환불 · 문의」 — 이메일 · 카카오톡 채널 문의 안내', () => {
+/* 내 다락방 → 환불 · 문의 — 문의 창구는 카카오톡 채널 하나.
+   2026-12-01 시연 님 "메일도 말고 카카오톡만" — 이메일 문의 안내는 빠지고 전화·이메일은 사업자 정보의 법정 표기로만 남는다. */
+test('내 다락방 「환불 · 문의」 — 카카오톡 채널로만 안내', () => {
   const sheet = mainSource.slice(mainSource.indexOf('<div class="sheet__title">환불 · 문의</div>'), mainSource.indexOf('data-action="legal" data-doc="terms"', mainSource.indexOf('<div class="sheet__title">환불 · 문의</div>')));
   assert.match(sheet, /\$\{kakaoChannelLink\(\)\}/, '환불·문의 안내에 카카오톡 채널 링크가 있어야 한다');
-  assert.match(sheet, /고객센터 이메일/, '이메일 창구도 함께 안내한다');
-  assert.match(sheet, /전화 상담은 제공하지 않습니다/, '전화 상담 미제공은 그대로 남는다');
+  assert.ok(!sheet.includes('고객센터 이메일'), '이메일 문의 창구 안내는 빠진다');
+  assert.ok(!sheet.includes('BUSINESS.email'), '이메일 주소를 문의 창구로 노출하지 않는다');
+  assert.match(sheet, /전화·이메일 상담은 제공하지 않습니다/, '전화·이메일 상담 미제공은 그대로 남는다');
   assert.match(
     sheet,
     /<a class="btn btn--quiet btn--sm" href="\$\{KAKAO_CHANNEL_URL\}" target="_blank" rel="noopener noreferrer">카카오톡 채널 문의<\/a>/,
     '문의 버튼도 카카오톡 채널로 연결한다'
+  );
+});
+
+/* 결제 오류 화면과 약관·방침·환불규정의 {문의채널} 토큰도 같은 카카오톡 채널로 간다. */
+test('결제 오류 화면 — 이메일 대신 카카오톡 채널로 안내', () => {
+  const err = mainSource.slice(mainSource.indexOf("state.payState === 'error'"), mainSource.indexOf("title: '결제가 완료되지 않았어요'") + 400);
+  assert.match(err, /\$\{kakaoChannelLink\(\)\}/, '결제 오류 화면은 카카오톡 채널을 링크한다');
+  assert.ok(!err.includes('BUSINESS.email'), '결제 오류 화면에 이메일 창구가 남아 있으면 안 된다');
+});
+
+test('약관·방침·환불규정 {문의채널} 토큰 — 카카오톡 채널 링크로 치환', () => {
+  assert.match(
+    mainSource,
+    /\.replaceAll\('\{문의채널\}', kakaoChannelLink\(\)\)/,
+    'fillTokens 가 {문의채널} 을 카카오톡 채널 링크로 바꾼다'
   );
 });

@@ -23,6 +23,8 @@
     "check:preview:live": "node scripts/check-preview.mjs --live",
     "check:refund": "node scripts/check-refund.mjs",
     "check:refund:live": "node scripts/check-refund.mjs --live",
+    "check:contact": "node scripts/check-contact-channel.mjs",
+    "check:contact:live": "node scripts/check-contact-channel.mjs --live",
     "check:jami": "python3 scripts/check-jami-board.py",
     "check:jami:live": "python3 scripts/check-jami-board.py --live",
     "check:image": "python3 scripts/check-report-image.py",

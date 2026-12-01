@@ -302,7 +302,8 @@ function headerHTML() {
 }
 
 /* 고객센터 전화번호는 사업자 정보 표기용 — 전화 상담은 받지 않으므로 번호 바로 아래에 안내를 붙인다.
-   문의 창구는 2026-12-01 시연 님이 개설한 카카오톡 채널(사주보는 3층 다락방)과 고객센터 이메일이다. */
+   문의 창구는 2026-12-01 시연 님이 개설한 카카오톡 채널(사주보는 3층 다락방) 하나다("메일도 말고 카카오톡만").
+   전화·이메일은 사업자 정보의 법정 기고로만 남긴다. */
 const KAKAO_CHANNEL_URL = 'https://pf.kakao.com/_tQhvX';
 const KAKAO_CHANNEL_NAME = '카카오톡 채널';
 const KAKAO_CHANNEL_NAME_JP = 'カカオトークチャンネル';
@@ -2543,7 +2544,7 @@ function myView() {
           <div class="refund-note">
             <b>${esc(REFUND_RULE)}</b>
             <span>${esc(REFUND_NOTICE_SHORT)}</span>
-            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 고객센터 이메일 ${esc(BUSINESS.email || '고객센터 이메일')}이나 ${kakaoChannelLink()}로 보내주세요. (전화 상담은 제공하지 않습니다)</span>
+            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 ${kakaoChannelLink()}로 보내주세요. (전화·이메일 상담은 제공하지 않습니다)</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <a class="btn btn--quiet btn--sm" href="${KAKAO_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">카카오톡 채널 문의</a>
@@ -2572,7 +2573,9 @@ function fillTokens(text) {
     .replaceAll('{이메일}', BUSINESS.email || BUSINESS.pendingText)
     .replaceAll('{전화}', BUSINESS.phone || BUSINESS.pendingText)
     .replaceAll('{운영시간}', BUSINESS.hours)
-    .replaceAll('{PG사}', BUSINESS.pgCompany);
+    .replaceAll('{PG사}', BUSINESS.pgCompany)
+    // {문의채널} — 약관·방침·환불규정의 고객센터 문의처. 카카오톡 채널 링크 하나로 치환한다.
+    .replaceAll('{문의채널}', kakaoChannelLink());
 }
 
 function modalShell({ title, subtitle = '', body, foot, wide = false }) {
@@ -2712,7 +2715,7 @@ function renderModal() {
         title: '결제가 완료되지 않았어요',
         subtitle: '다시 시도해 주세요',
         body: `<p style="font-size:13px;color:var(--rose);line-height:1.8">${esc(state.payError || '결제가 취소되었습니다.')}</p>
-          <p style="font-size:11.5px;color:var(--text-mute);line-height:1.75;margin-top:10px">결제가 승인된 뒤 이 화면이 보인다면 중복 결제·오류 결제에 해당할 수 있어요. 주문번호와 함께 ${esc(BUSINESS.email || '고객센터 이메일')}로 알려주시면 확인 후 전액 환불해 드립니다.</p>`,
+          <p style="font-size:11.5px;color:var(--text-mute);line-height:1.75;margin-top:10px">결제가 승인된 뒤 이 화면이 보인다면 중복 결제·오류 결제에 해당할 수 있어요. 주문번호와 함께 ${kakaoChannelLink()}로 알려주시면 확인 후 전액 환불해 드립니다.</p>`,
         foot: `<button class="btn btn--primary btn--block" data-action="retry-pay">다시 결제하기</button>
                <button class="btn btn--quiet btn--block" data-action="close-modal">닫기</button>`,
       });
