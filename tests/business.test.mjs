@@ -35,27 +35,67 @@ test('일본어 푸터 — 한글 포함 신고번호도 "届出準備中"으로
   assert.ok(jpFooter.includes('BUSINESS.mailOrderNumber'), 'JP 푸터는 BUSINESS.mailOrderNumber 를 그대로 읽어야 한다');
 });
 
-/* 2026-12-01 시연 님 지시 — 고객센터 번호 아래에 "전화 상담은 제공하지 않습니다" 안내.
+/* 2026-12-01 시연 님 지시 — 고객센터 번호 아래에 "전화 상담은 제공하지 않습니다" 안내 + 카카오톡 채널 문의 링크.
    사업자 정보의 전화번호는 전자상거래법상 계속 표기하되, 전화로 상담을 받는다고 오해하지 않도록
-   번호 바로 아래(같은 행)에 안내를 붙인다. */
-test('한국어 푸터 — 고객센터 번호 바로 아래에 전화 상담 미제공 안내', () => {
-  const notice = mainSource.match(/const CONTACT_NOTE = '([^']+)'/);
-  assert.ok(notice, '전화 상담 미제공 안내 문구가 상수로 있어야 한다');
-  assert.match(notice[1], /^전화 상담은 제공하지 않습니다\./);
-  assert.match(notice[1], /이메일로 문의해 주세요/);
+   번호 바로 아래(같은 행)에 안내를 붙이고, 실제 문의 창구인 카카오톡 채널(https://pf.kakao.com/_tQhvX)을 링크한다. */
+const KAKAO_CHANNEL = 'https://pf.kakao.com/_tQhvX';
+
+test('카카오톡 채널 링크 — https 주소에 새 창 + noopener noreferrer', () => {
+  assert.equal((mainSource.match(/const KAKAO_CHANNEL_URL = '([^']+)'/) || [])[1], KAKAO_CHANNEL, '문의 링크는 https 카카오톡 채널 주소여야 한다');
+  assert.match(
+    mainSource,
+    /<a class="contact-link" href="\$\{KAKAO_CHANNEL_URL\}" target="_blank" rel="noopener noreferrer">/,
+    '문의 링크는 새 창 + noopener noreferrer 로 연다'
+  );
+  assert.ok(!mainSource.includes('http://pf.kakao.com'), 'http 주소가 남아 있으면 안 된다');
+});
+
+test('한국어 푸터 — 고객센터 번호 바로 아래에 전화 상담 미제공 안내 + 카카오톡 채널 링크', () => {
+  const note = mainSource.match(/const CONTACT_NOTE = '([^']+)'/);
+  assert.ok(note, '전화 상담 미제공 안내 문구가 상수로 있어야 한다');
+  assert.equal(note[1], '전화 상담은 제공하지 않습니다.');
+  assert.equal((mainSource.match(/const CONTACT_NOTE_TAIL = '([^']+)'/) || [])[1], '로 문의해 주세요.');
+  assert.equal((mainSource.match(/const KAKAO_CHANNEL_NAME = '([^']+)'/) || [])[1], '카카오톡 채널');
+  assert.ok(!mainSource.includes('이메일로 문의해 주세요'), '문의 창구는 이메일에서 카카오톡 채널로 바뀐다');
 
   const koFooter = mainSource.slice(mainSource.indexOf('function footerHTML'), mainSource.indexOf('function jpHeaderHTML'));
   assert.match(
     koFooter,
-    /r\.key === 'phone' \? `<span class="biz-note">\$\{esc\(CONTACT_NOTE\)\}<\/span>` : ''/,
+    /r\.key === 'phone' \? `<span class="biz-note">\$\{contactNoteHTML\(\)\}<\/span>` : ''/,
     '고객센터(phone) 행에만 안내가 붙어야 한다'
   );
-  assert.match(koFooter, /<b>\$\{esc\(r\.label\)\}<\/b>["’']?[\s\S]*?\$\{note\}<\/div>/, '안내는 번호와 같은 행(사업자 정보 그리드) 안에 들어간다');
+  assert.match(koFooter, /<b>\$\{esc\(r\.label\)\}<\/b>[\s\S]*?\$\{note\}<\/div>/, '안내는 번호와 같은 행(사업자 정보 그리드) 안에 들어간다');
+
+  const noteHtml = mainSource.slice(mainSource.indexOf('function contactNoteHTML'), mainSource.indexOf('function contactNoteJpHTML'));
+  assert.match(noteHtml, /\$\{kakaoChannelLink\(\)\}/, '한국어 안내문에 카카오톡 채널 링크가 들어간다');
 });
 
-test('일본어 푸터 — お問い合わせ 행 아래에 전화 미제공 안내', () => {
-  const notice = mainSource.match(/const CONTACT_NOTE_JP = '([^']+)'/);
-  assert.ok(notice, 'JP 안내 문구가 상수로 있어야 한다');
-  assert.match(notice[1], /お電話でのお問い合わせは受け付けておりません/);
+test('일본어 푸터 — お問い合わせ 행 아래에 전화 미제공 안내 + カカオトークチャンネル 링크', () => {
+  const note = mainSource.match(/const CONTACT_NOTE_JP = '([^']+)'/);
+  assert.ok(note, 'JP 안내 문구가 상수로 있어야 한다');
+  assert.equal(note[1], 'お電話でのお問い合わせは受け付けておりません。');
+  assert.equal((mainSource.match(/const CONTACT_NOTE_JP_TAIL = '([^']+)'/) || [])[1], 'よりお問い合わせください。');
+  assert.equal((mainSource.match(/const KAKAO_CHANNEL_NAME_JP = '([^']+)'/) || [])[1], 'カカオトークチャンネル');
   assert.match(jpFooter, /k === 'お問い合わせ' \? `<span class="biz-note">/, 'JP お問い合わせ 행에 안내가 붙어야 한다');
+  assert.match(jpFooter, /\$\{contactNoteJpHTML\(\)\}/, 'JP 안내문은 카카오톡 채널 링크를 포함한 빌더를 쓴다');
+
+  const noteHtml = mainSource.slice(mainSource.indexOf('function contactNoteJpHTML'));
+  assert.match(
+    noteHtml,
+    /\$\{kakaoChannelLink\(KAKAO_CHANNEL_NAME_JP\)\}/,
+    'JP 안내문의 カカオトークチャンネル 에 같은 링크가 걸려야 한다'
+  );
+});
+
+/* 내 다락방 → 환불 · 문의 — 이메일과 카카오톡 채널 두 창구를 함께 안내한다(전화 상담 미제공 유지). */
+test('내 다락방 「환불 · 문의」 — 이메일 · 카카오톡 채널 문의 안내', () => {
+  const sheet = mainSource.slice(mainSource.indexOf('<div class="sheet__title">환불 · 문의</div>'), mainSource.indexOf('data-action="legal" data-doc="terms"', mainSource.indexOf('<div class="sheet__title">환불 · 문의</div>')));
+  assert.match(sheet, /\$\{kakaoChannelLink\(\)\}/, '환불·문의 안내에 카카오톡 채널 링크가 있어야 한다');
+  assert.match(sheet, /고객센터 이메일/, '이메일 창구도 함께 안내한다');
+  assert.match(sheet, /전화 상담은 제공하지 않습니다/, '전화 상담 미제공은 그대로 남는다');
+  assert.match(
+    sheet,
+    /<a class="btn btn--quiet btn--sm" href="\$\{KAKAO_CHANNEL_URL\}" target="_blank" rel="noopener noreferrer">카카오톡 채널 문의<\/a>/,
+    '문의 버튼도 카카오톡 채널로 연결한다'
+  );
 });

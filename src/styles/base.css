@@ -1133,6 +1133,9 @@ p { margin: 0; }
 .biz-info b { color: var(--text-dim); font-weight: 600; margin-right: 6px; }
 .biz-info .pending { color: var(--flame); border-bottom: 1px dashed rgba(231, 154, 99, 0.5); }
 .biz-info .biz-note { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.6; color: var(--text-mute); opacity: 0.88; }
+/* 문의 링크(카카오톡 채널, 2026-12-01) — 푸터 사업자 정보 안내문과 내 다락방 환불·문의 안내에서 같은 톤 */
+.biz-note .contact-link, .refund-note .contact-link { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+.biz-note .contact-link:hover, .refund-note .contact-link:hover { color: var(--gold-bright); }
 .footer__notice { font-size: 10.5px; color: var(--text-mute); line-height: 1.85; padding-top: 13px; border-top: 1px dashed rgba(245, 239, 226, 0.1); }
 .footer__notice b { color: var(--text-dim); }
 .footer__notice code { font-size: 10px; color: var(--gold-dim); background: rgba(230, 195, 120, 0.08); padding: 1px 5px; border-radius: 4px; }

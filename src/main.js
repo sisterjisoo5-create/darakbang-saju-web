@@ -302,16 +302,36 @@ function headerHTML() {
 }
 
 /* 고객센터 전화번호는 사업자 정보 표기용 — 전화 상담은 받지 않으므로 번호 바로 아래에 안내를 붙인다.
-   문의 창구는 푸터에 이미 적혀 있는 고객센터 이메일이다. */
-const CONTACT_NOTE = '전화 상담은 제공하지 않습니다. 이메일로 문의해 주세요.';
-const CONTACT_NOTE_JP = 'お電話でのお問い合わせは受け付けておりません。メールにてご連絡ください。';
+   문의 창구는 2026-12-01 시연 님이 개설한 카카오톡 채널(사주보는 3층 다락방)과 고객센터 이메일이다. */
+const KAKAO_CHANNEL_URL = 'https://pf.kakao.com/_tQhvX';
+const KAKAO_CHANNEL_NAME = '카카오톡 채널';
+const KAKAO_CHANNEL_NAME_JP = 'カカオトークチャンネル';
+const CONTACT_NOTE = '전화 상담은 제공하지 않습니다.';
+const CONTACT_NOTE_TAIL = '로 문의해 주세요.';
+const CONTACT_NOTE_JP = 'お電話でのお問い合わせは受け付けておりません。';
+const CONTACT_NOTE_JP_TAIL = 'よりお問い合わせください。';
+
+/* 문의 링크 — 푸터·내 다락방이 같은 주소·같은 속성(새 창 + noopener noreferrer)을 쓴다 */
+function kakaoChannelLink(label = KAKAO_CHANNEL_NAME) {
+  return `<a class="contact-link" href="${KAKAO_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+}
+
+/* 한국어 — 전화 상담 미제공 안내 + 카카오톡 채널 링크 */
+function contactNoteHTML() {
+  return `${esc(CONTACT_NOTE)} ${kakaoChannelLink()}${esc(CONTACT_NOTE_TAIL)}`;
+}
+
+/* 일본어 — 같은 안내 + カカオトークチャンネル 링크 */
+function contactNoteJpHTML() {
+  return `${esc(CONTACT_NOTE_JP)}${kakaoChannelLink(KAKAO_CHANNEL_NAME_JP)}${esc(CONTACT_NOTE_JP_TAIL)}`;
+}
 
 function footerHTML() {
   const pending = pendingBusinessFields();
   const rows = BUSINESS_ROWS.map((r) => {
     const v = String(BUSINESS[r.key] || '').trim();
     const text = v || BUSINESS.pendingText;
-    const note = r.key === 'phone' ? `<span class="biz-note">${esc(CONTACT_NOTE)}</span>` : '';
+    const note = r.key === 'phone' ? `<span class="biz-note">${contactNoteHTML()}</span>` : '';
     return `<div><b>${esc(r.label)}</b><span class="${v ? '' : 'pending'}">${esc(text)}</span>${note}</div>`;
   }).join('');
   return `
@@ -402,7 +422,7 @@ function jpFooterHTML() {
     ['お問い合わせ', BUSINESS.email],
   ]
     .map(([k, v]) => {
-      const note = k === 'お問い合わせ' ? `<span class="biz-note">${esc(CONTACT_NOTE_JP)}</span>` : '';
+      const note = k === 'お問い合わせ' ? `<span class="biz-note">${contactNoteJpHTML()}</span>` : '';
       return `<div><b>${esc(k)}</b><span>${esc(v || '—')}</span>${note}</div>`;
     })
     .join('');
@@ -2523,9 +2543,10 @@ function myView() {
           <div class="refund-note">
             <b>${esc(REFUND_RULE)}</b>
             <span>${esc(REFUND_NOTICE_SHORT)}</span>
-            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 ${esc(BUSINESS.email || '고객센터 이메일')}로 보내주세요. (전화 상담은 제공하지 않습니다)</span>
+            <span>결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께 고객센터 이메일 ${esc(BUSINESS.email || '고객센터 이메일')}이나 ${kakaoChannelLink()}로 보내주세요. (전화 상담은 제공하지 않습니다)</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <a class="btn btn--quiet btn--sm" href="${KAKAO_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">카카오톡 채널 문의</a>
             <button class="btn btn--quiet btn--sm" data-action="legal" data-doc="refund">환불규정 보기</button>
             <button class="btn btn--quiet btn--sm" data-action="legal" data-doc="terms">이용약관</button>
             <button class="btn btn--quiet btn--sm" data-action="legal" data-doc="privacy">개인정보처리방침</button>
