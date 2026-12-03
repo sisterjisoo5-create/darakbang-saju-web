@@ -64,6 +64,7 @@ export const PRODUCTS = [
     /* 기본값은 비시즌 이름 — 화면에 올릴 때 newYearName()이 그 달의 시즌 이름을 입힌다 */
     name: '일년 운세',
     hook: ['밀어붙일 달과 조심할 달,', '결제일부터 열두 달'],
+    free: true, // 무료 오픈 (2026-12-03)
     price: 990,
     beads: 1,
     badge: 'NEW!',
@@ -76,6 +77,7 @@ export const PRODUCTS = [
     id: 'compat',
     name: '1:1 사주 궁합',
     hook: ['우리 사이는 몇 점?', '계속 갈 수 있는 인연일까'],
+    free: true, // 무료 오픈 (2026-12-03)
     price: 990,
     beads: 1,
     badge: null,
@@ -206,6 +208,25 @@ export const PRODUCTS = [
     features: ['정통 사주 해설 전체', '성격·재물·일·연애', '자미두수 명궁·부처궁·재백궁', '앞으로 열두 달 월별', '10년 대운 타임라인', '평생 요약 한 장'],
   }
 ];
+
+/* ── 무료 오픈 상품 (시연 님 지시 2026-12-03) ──────────────────────
+   `free: true` 인 상품은 결제도, 구슬 차감도 없이 누구나 전체 풀이를 연다.
+   지금은 1:1 사주 궁합과 신년(일년) 운세 두 가지.
+   price·beads 는 정가로 남겨 두므로 이 표시만 지우면 곧바로 유료 판매로 돌아온다
+   (카드·상품 화면·놀이터 CTA·무료 결과 업셀 문구가 모두 이 파일을 본다). */
+export const isFreeProduct = (id) => {
+  const p = PRODUCTS.find((x) => x.id === id);
+  return Boolean(p && p.free);
+};
+export const freeProductIds = () => PRODUCTS.filter((p) => p.free).map((p) => p.id);
+
+/** 무료 오픈 안내 — 섹션 설명·입력 화면에 짧게 */
+export const freeOpenShort = (now = new Date()) =>
+  `지금은 1:1 사주 궁합과 ${newYearName(kstYear(now), kstMonth(now))}가 무료입니다.`;
+
+/** 무료 오픈 안내 — FAQ·구슬 안내에 결제·구슬 차감이 없다는 것까지 */
+export const freeOpenNote = (now = new Date()) =>
+  `지금은 1:1 사주 궁합과 ${newYearName(kstYear(now), kstMonth(now))}를 무료로 열어 두었습니다 — 이 두 상품에는 결제도, 구슬 차감도 없어요.`;
 
 /** 상품 하나 — 신년 카드는 그 달(now)의 시즌 이름·띠로 채워 돌려준다 */
 export const productById = (id, now = new Date()) => {

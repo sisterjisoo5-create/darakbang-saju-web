@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """미결제(잠금) 상태 카드 노출 전수 검수 — 2026-11-23 시연 님 지시.
 
-확인 항목 (12종 유료 상품 + 평생 종합 리포트 전부)
-  · 미결제: 1번 카드 = 맛보기 1~2블록만(표·리스트·막대·점수·박스·12궁 차트 없음)
+확인 항목 (12종 상품 + 평생 종합 리포트 전부)
+  · 홈: 무료 오픈 2종(1:1 사주 궁합 · 신년 운세)은 배지·가격이 「무료」, 나머지 10종은 가격·구슬 그대로
+  · 무료 2종(미결제·라이브): 결제 없이 모든 카드의 모든 블록이 열린다 (2026-12-03 시연 님 지시)
+  · 유료 10종 미결제: 1번 카드 = 맛보기 1~2블록만(표·리스트·막대·점수·박스·12궁 차트 없음)
             2번 카드부터 = 본문 0줄(제목 + 잠금 띠/블러 결제 카드만)
   · 블러 영역(.lock-blur)은 실제로 blur 필터가 걸려 있어 읽을 수 없다
   · 결제 후(검수 미리보기 ?preview=3f990): 모든 카드의 모든 블록이 그대로 보인다
@@ -55,6 +57,10 @@ PRODUCTS = [
     ('saju', '정통 사주 해설'),
     ('lifetime', '평생 종합 리포트'),
 ]
+
+# 무료 오픈 상품 (2026-12-03 시연 님 지시) — 결제 없이 전체가 열린다
+FREE = {'newyear', 'compat'}
+PAID = [(pid, name) for pid, name in PRODUCTS if pid not in FREE]
 
 BULK_SEL = 'table, ul, dl.kv-grid, .bars, .score-block, .rp-box, .jb-board, canvas, img'
 
@@ -160,8 +166,37 @@ def main():
             env={**os.environ, 'LD_LIBRARY_PATH': LIBS},
         )
 
-        print('[1] 미결제 — 12종 전수: 첫 카드 맛보기만, 2번 카드부터 본문 0줄')
-        for pid, name in PRODUCTS:
+        print('[0] 홈 상품 카드 — 무료 2종은 「무료」, 나머지 10종은 가격 그대로')
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+        page = ctx.new_page()
+        errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.goto(f'{base}#/#products', wait_until='networkidle')
+        page.wait_for_selector('.pcard', timeout=15000)
+        cards = page.evaluate("""() => [...document.querySelectorAll('.pcard')].map((a) => ({
+            id: (a.getAttribute('href') || '').split('/').pop(),
+            name: ((a.querySelector('.pcard__name') || {}).textContent || '').trim(),
+            price: ((a.querySelector('.pcard__price') || {}).textContent || '').replace(/\\s+/g, '').trim(),
+            badge: ((a.querySelector('.pcard__badge') || {}).textContent || '').trim(),
+            beads: ((a.querySelector('.pcard__beads') || {}).textContent || '').trim(),
+        }))""")
+        check(len(cards) == 12, f'홈 — 상품 카드 {len(cards)}장')
+        for c in cards:
+            if c['id'] in FREE:
+                check(c['badge'] == '무료', f'{c["name"]} — 카드 배지 「무료」 ({c["badge"]})')
+                check(c['price'].endswith('무료'), f'{c["name"]} — 가격 자리 무료 (990원 취소선) 「{c["price"]}」')
+                check(c['beads'] == '결제 없이', f'{c["name"]} — 구슬 자리 「결제 없이」 ({c["beads"]})')
+            else:
+                check(c['badge'] != '무료' and c['price'] != '무료', f'{c["name"]} — 유료 표기 그대로 「{c["price"]}」')
+                check(c['beads'].endswith('구슬'), f'{c["name"]} — 구슬 표기 「{c["beads"]}」')
+        check(not errs, f'홈 — 콘솔 오류 없음 {errs[:2]}')
+        over = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
+        check(over <= 0, f'홈 — 390px 가로 넘침 없음({over}px)')
+        page.locator('#products').screenshot(path=os.path.join(OUT, f'{TAG}cards-free.png'))
+        ctx.close()
+
+        print('[1] 미결제 — 유료 10종 전수: 첫 카드 맛보기만, 2번 카드부터 본문 0줄')
+        for pid, name in PAID:
             ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
             page = ctx.new_page()
             errs = []
@@ -191,6 +226,33 @@ def main():
             over = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
             check(over <= 0, f'{name} — 390px 가로 넘침 없음({over}px)')
             page.screenshot(path=os.path.join(OUT, f'{TAG}locked-{pid}.png'), full_page=True)
+            ctx.close()
+
+        print('[1b] 미결제 — 무료 오픈 2종(1:1 사주 궁합 · 신년 운세): 결제 없이 전부 열린다')
+        for pid, name in [(p, n) for p, n in PRODUCTS if p in FREE]:
+            ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+            page = ctx.new_page()
+            errs = []
+            page.on('pageerror', lambda e: errs.append(str(e)))
+            fill_birth(page, base)
+            if pid == 'compat':
+                fill_partner(page, base)
+            page.goto(f'{base}#/product/{pid}', wait_until='networkidle')
+            page.wait_for_selector('.sheet.rp', timeout=15000)
+            secs = read(page)
+            check(len(secs) >= 3, f'{name}(무료) — 카드 {len(secs)}장')
+            for i, s in enumerate(secs):
+                check(s['textLen'] > 20, f'{name}(무료) {i + 1}번 카드 본문 {s["contentNodes"]}개 · 글자 {s["textLen"]}')
+                check(not s['lockBand'] and not s['lockCta'], f'{name}(무료) {i + 1}번 카드 잠금 없음')
+            head = page.locator('.result-head__meta').inner_text()
+            check('무료 공개' in head, f'{name}(무료) — 머리 칩 「무료 공개」 「{head.strip()}」')
+            pay = page.locator('[data-action="open-pay"], [data-action="buy-beads"]').count()
+            check(pay == 0, f'{name}(무료) — 결제 버튼 0개 ({pay})')
+            check('990원' not in page.locator('.result-page').inner_text(), f'{name}(무료) — 본문에 990원 표기 없음')
+            check(not errs, f'{name}(무료) — 콘솔 오류 없음 {errs[:2]}')
+            over = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
+            check(over <= 0, f'{name}(무료) — 390px 가로 넘침 없음({over}px)')
+            page.screenshot(path=os.path.join(OUT, f'{TAG}free-{pid}.png'), full_page=True)
             ctx.close()
 
         print('[2] 결제 후(검수 미리보기) — 12종 전수: 모든 카드의 모든 블록이 보인다')

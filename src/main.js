@@ -13,7 +13,7 @@ import { splitLockedSection, isSectionLocked } from './content/lock-policy.js';
 import { renderJamiBoard } from './content/jami-board.js';
 import { wonyoukCardHTML, wonyoukLineHTML } from './content/wonyouk-card.js';
 import { withJosa } from './engine/compat.js';
-import { PRODUCTS, productById, productsForCurrentMonth, BEAD_PACKS, BEAD_PRICE, BEAD_PURPOSE, BEAD_USABLE, BEAD_USABLE_LIST, BEAD_VALIDITY, won } from './config/products.js';
+import { PRODUCTS, productById, productsForCurrentMonth, BEAD_PACKS, BEAD_PRICE, BEAD_PURPOSE, BEAD_USABLE, BEAD_USABLE_LIST, BEAD_VALIDITY, won, isFreeProduct, freeOpenShort, freeOpenNote } from './config/products.js';
 import { zodiacOf, zodiacByAnimal, zodiacByBranch, zodiacImage, zodiacLabel } from './config/zodiac.js';
 import { zodiacIljuReading } from './content/zodiac-ilju.js';
 import { REFUND_RULE, REFUND_NOTICE_PAY, REFUND_NOTICE_BEADS, REFUND_NOTICE_SHORT, REFUND_CONSENT_LINE } from './config/refund.js';
@@ -238,6 +238,9 @@ function syncCharts() {
 }
 
 function isUnlocked(productId) {
+  /* 무료 오픈 상품(1:1 사주 궁합 · 신년 운세, 2026-12-03 시연 님 지시)은
+     결제 기록과 상관없이, 미리보기든 라이브든 전체가 열린다 */
+  if (isFreeProduct(productId)) return true;
   /* 미리보기 중에는 결제 기록이 없어도 열린다 (일반 방문자는 unlocks 만 본다) */
   return resolveUnlocked({ previewActive: preview.active, unlocks: state.data.unlocks, productId }).unlocked;
 }
@@ -564,11 +567,19 @@ const BADGE_TONE = { '인기': 'rose', '추천': 'gold', 'NEW!': 'blue' };
 function productCardHTML(p, seasonal = false) {
   const z = zodiacOf(p.char);
   const tone = p.badge ? BADGE_TONE[p.badge] || 'gold' : null;
+  /* 무료 오픈 상품(1:1 사주 궁합 · 신년 운세) — 구술·가격 대신 무료로 읽힌다 */
+  const free = Boolean(p.free);
   return `
-      <a class="pcard${seasonal ? ' pcard--season' : ''}" href="${productHref(p.id)}" aria-label="${esc(p.name)} ${p.beads}구슬 ${won(p.price)}">
+      <a class="pcard${seasonal ? ' pcard--season' : ''}${free ? ' pcard--free' : ''}" href="${productHref(p.id)}" aria-label="${esc(p.name)} ${free ? '무료' : `${p.beads}구슬 ${won(p.price)}`}">
         <div class="pcard__chips">
-          ${p.badge ? `<span class="pcard__badge pcard__badge--${tone}">${esc(p.badge)}</span>` : '<span></span>'}
-          <span class="pcard__beads">${p.beads}구슬</span>
+          ${free
+            ? '<span class="pcard__badge pcard__badge--free">무료</span>'
+            : p.badge
+              ? `<span class="pcard__badge pcard__badge--${tone}">${esc(p.badge)}</span>`
+              : '<span></span>'}
+          ${free
+            ? '<span class="pcard__beads pcard__beads--free">결제 없이</span>'
+            : `<span class="pcard__beads">${p.beads}구슬</span>`}
         </div>
         <div class="pcard__medal">
           <img src="${zodiacImage(p.char)}" alt="${esc(zodiacLabel(z))} 캐릭터" data-char="${z.key}" />
@@ -576,10 +587,14 @@ function productCardHTML(p, seasonal = false) {
         <div class="pcard__name">${esc(p.name)}</div>
         <div class="pcard__hook">${p.hook.map((l) => esc(l)).join('<br />')}</div>
         <div class="pcard__foot">
-          ${p.freeTag
-            ? `<span class="pcard__free">${esc(p.freeTag)}</span>`
-            : '<span class="pcard__free pcard__free--quiet">맛보기 무료</span>'}
-          <span class="pcard__price">${won(p.price)}</span>
+          ${free
+            ? '<span class="pcard__free">전체 열람</span>'
+            : p.freeTag
+              ? `<span class="pcard__free">${esc(p.freeTag)}</span>`
+              : '<span class="pcard__free pcard__free--quiet">맛보기 무료</span>'}
+          ${free
+            ? `<span class="pcard__price pcard__price--free"><s>${won(p.price)}</s>무료</span>`
+            : `<span class="pcard__price">${won(p.price)}</span>`}
         </div>
       </a>`;
 }
@@ -721,7 +736,7 @@ function inputView() {
             <h1>결제 없이 먼저 확인하세요.</h1>
           </div>
         </div>
-        <p class="input-page__lead"><span class="input-page__lead-free">나의 원국 · 오행 온도 · 12띠 × 일주동물 · 자미두수 맛보기 카드가 무료로 열립니다.</span><br />전체 풀이는 990원(1구슬), 평생 종합 리포트는 10구슬입니다.</p>
+        <p class="input-page__lead"><span class="input-page__lead-free">나의 원국 · 오행 온도 · 12띠 × 일주동물 · 자미두수 맛보기 카드가 무료로 열립니다.</span><br />전체 풀이는 990원(1구슬), 평생 종합 리포트는 10구슬입니다. <b style="color:var(--gold)">${esc(freeOpenShort())}</b></p>
         ${
           next
             ? `<p class="input-page__next" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0;padding:11px 14px;border-radius:12px;border:1px solid rgba(230,195,120,.38);background:rgba(230,195,120,.08);font-size:12.5px;color:var(--text-dim)">
@@ -742,7 +757,7 @@ function faqHTML() {
         `${BEAD_USABLE} 리포트를 열 때 해당 구슬이 차감되고, 결제한 구슬은 이 브라우저에 보관됩니다.`,
         `${BEAD_VALIDITY} 사용하지 않은 구슬도 단순 변심으로는 환불되지 않으며, 중복 결제·구슬 오충전 같은 결제 오류로 잘못 충전된 경우에만 환불됩니다.`,
       ].join('\n')],
-    ['정말 990원인가요?', `네. 리포트 1건이 1구슬(990원)입니다. 5구슬은 4,900원, 10구슬은 9,900원이고, 평생 종합 리포트는 10구슬입니다. 무료 맛보기(원국·오행·띠·자미두수 명궁·오늘 운세)는 결제 없이 볼 수 있어요. ${BEAD_VALIDITY}`],
+    ['정말 990원인가요?', `네. 리포트 1건이 1구슬(990원)입니다. 5구슬은 4,900원, 10구슬은 9,900원이고, 평생 종합 리포트는 10구슬입니다. 무료 맛보기(원국·오행·띠·자미두수 명궁·오늘 운세)는 결제 없이 볼 수 있어요. ${freeOpenNote()} ${BEAD_VALIDITY}`],
     ['가입해야 하나요? 회원가입이 없는데 결제 기록은 어떻게 남나요?', '가입이 없습니다. 생년월일시와 주문 기록은 이 브라우저에만 저장되고 서버로 전송되지 않아요. 그래서 브라우저 기록을 지우면 구슬 잔액과 주문 내역도 함께 사라집니다. 보관이 필요하면 결제 후 리포트 화면의 「이미지 저장」으로 사진첩에 담아 두세요.'],
     ['사주가 정확한가요?', '만세력은 입춘과 24절기 시각을 기준으로 계산하고, 시주는 진태양시(-30분)를 보정합니다. 1992년 10월 15일 07시 33분생은 임신·경술·갑자·무진으로 검증되어 있습니다. 음력 변환은 한국천문연구원 음양력 데이터를 사용합니다.'],
     ['풀이가 마음에 안 들면 환불되나요?', `${REFUND_RULE} 결제가 끝나면 바로 열리는 디지털 콘텐츠라서 단순 변심이나 "사주가 안 맞는다"는 내용 불만족, 생년월일시 오기입은 환불 사유가 아니에요. 중복 결제·시스템 오류로 리포트가 열리지 않은 경우처럼 결제 오류가 확인되면 결제 금액 전액을 100% 환불해 드립니다. 자세한 내용은 환불규정을 확인해 주세요.`],
@@ -919,7 +934,7 @@ function charmResultHTML(r) {
       <div class="play-cta">
         <a class="btn btn--primary btn--sm" href="${productHref('love')}">연애운 990원</a>
         <a class="btn btn--ghost btn--sm" href="${productHref('saju')}">정통 사주 990원</a>
-        <a class="btn btn--quiet btn--sm" href="${productHref('compat')}">1:1 궁합 990원</a>
+        <a class="btn btn--quiet btn--sm" href="${productHref('compat')}">1:1 궁합 무료</a>
       </div>
       ${playShareHTML('charm')}
       <p class="play-hint">놀이터 결과는 재미로 봐 주세요. 사주는 정해진 답이 아니라 나를 이해하는 지도예요.</p>
@@ -1444,7 +1459,7 @@ function receiptView() {
         <div class="play-cta">
           <a class="btn btn--primary btn--sm" href="${productHref('wealth')}">재물운 990원</a>
           <a class="btn btn--ghost btn--sm" href="${productHref('daewoon')}">10년 대운 990원</a>
-          <a class="btn btn--quiet btn--sm" href="${productHref('newyear')}">일년 운세 990원</a>
+          <a class="btn btn--quiet btn--sm" href="${productHref('newyear')}">${esc(productById('newyear').name)} 무료</a>
         </div>
         ${receiptShareHTML()}
         <p class="play-hint">이 영수증은 재미로 보는 거예요. 진짜 통장은 당신이 지켜야 합니다.</p>
@@ -1885,9 +1900,10 @@ function homeView() {
       <div class="wrap">
         <div class="section__head">
           <div>
-            <div class="section__kicker">990원 · 1구슬</div>
+            <div class="section__kicker">무료 2종 · 유료 10종</div>
             <h2>다락방의 운세 열두 가지</h2>
             <p class="section__desc">주제별로 골라 보세요. 모두 맛보기는 무료이고, 점수와 일부 풀이는 결제 없이 열립니다. 전체 풀이는 990원(1구슬), 평생 종합 리포트만 10구슬입니다.</p>
+            <p class="section__free"><span aria-hidden="true">✦</span>${esc(freeOpenShort())} 결제 없이 전체 풀이가 열려요.</p>
           </div>
         </div>
         ${productsHTML()}
@@ -2207,7 +2223,7 @@ ${zodiacIljuHTML(chart)}
               return `<a class="upsell__card" href="${productHref(p.id)}">
               <span class="upsell__medal"><img src="${zodiacImage(p.char)}" alt="" /></span>
               <div><b>${esc(p.name)}</b><p>${esc(p.hook.join(' '))}</p></div>
-              <span class="btn btn--ghost btn--sm">${p.beads}구슬</span>
+              <span class="btn btn--ghost btn--sm${p.free ? ' btn--free' : ''}">${p.free ? '무료' : `${p.beads}구슬`}</span>
             </a>`;
             })
             .join('')}
@@ -2386,6 +2402,8 @@ function productView(id) {
 
   const unlocked = isUnlocked(product.id);
   const order = unlockedOrder(product.id);
+  /* 무료 오픈 상품 — 영수증·금액·구슬 문구 대신 무료 공개 안내를 쓴다 */
+  const free = Boolean(product.free);
   const report = buildReport(product.id, state.chart, {
     jami: state.jami,
     partner: state.partnerChart,
@@ -2425,7 +2443,11 @@ function productView(id) {
               <span class="chip chip--accent">${esc(product.name)}</span>
               <span class="chip">${esc(formatBirthLabel(state.chart))}</span>
               ${product.requireBias && state.data.bias ? `<span class="chip">최애 ${esc(state.data.bias.name)} · ${esc(biasBirthLabel(state.biasChart))}</span>` : ''}
-              ${unlocked ? `<span class="chip chip--ok">${preview.active ? '검수 미리보기 열람' : '✓ 열람 중'}</span>` : `<span class="chip">맛보기 공개 · ${product.beads}구슬</span>`}
+              ${unlocked
+                ? free
+                  ? '<span class="chip chip--ok">✓ 무료 공개</span>'
+                  : `<span class="chip chip--ok">${preview.active ? '검수 미리보기 열람' : '✓ 열람 중'}</span>`
+                : `<span class="chip">맛보기 공개 · ${product.beads}구슬</span>`}
             </div>
             <h1>${esc(report.title)}</h1>
             <p>${esc(report.subtitle)}</p>
@@ -2442,7 +2464,15 @@ function productView(id) {
         </div>
 
         ${
-          unlocked && preview.active
+          free
+            ? `<div class="sheet" data-capture-skip style="padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span class="mouse-badge"><img src="${CH_FACE}" alt="" /></span>
+                  <div style="font-size:12px;color:var(--text-dim)"><b style="color:var(--ink)">무료 공개</b> · ${esc(product.name)} 전체 열람 · 결제·구슬 차감 없음</div>
+                </div>
+                <div style="font-size:11px;color:var(--text-mute)">${preview.active ? '검수용 미리보기 모드' : '결제 기록 없음'}</div>
+              </div>`
+            : unlocked && preview.active
             ? `<div class="sheet preview-receipt" data-capture-skip style="padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:10px">
                   <span class="mouse-badge"><img src="${CH_FACE}" alt="" /></span>
@@ -2475,7 +2505,7 @@ function productView(id) {
         <div class="report-actions" data-capture-skip>
           ${
             unlocked
-              ? `<a class="btn btn--ghost" href="#/my">${preview.active ? '내 다락방 보기' : '내 다락방에서 영수증 보기'}</a>`
+              ? `<a class="btn btn--ghost" href="#/my">${free || preview.active ? '내 다락방 보기' : '내 다락방에서 영수증 보기'}</a>`
               : `<button class="btn btn--primary" data-action="open-pay" data-pid="${product.id}">${product.beads}구슬(${won(product.price)})로 전체 열기 →</button>`
           }
         </div>
@@ -2618,6 +2648,7 @@ function renderModal() {
         <div class="bead-info">
           <p><b>구슬이란?</b> ${esc(BEAD_PURPOSE)}</p>
           <p><b>구슬로 결제 가능한 상품</b><br />${esc(BEAD_USABLE_LIST)} 등 사이트 내 모든 유료 사주 리포트(연애운·재회운·재물운·자미두수 심층 포함).</p>
+          <p><b>지금 무료인 상품</b><br />${esc(freeOpenNote())}</p>
           <p class="bead-info__valid">${esc(BEAD_VALIDITY)} 사용하지 않은 구슬도 단순 변심으로는 환불되지 않으며, 중복 결제·구슬 오충전 같은 결제 오류에 한해서만 환불됩니다.</p>
         </div>
         <div class="pay-methods pay-methods--stack">
