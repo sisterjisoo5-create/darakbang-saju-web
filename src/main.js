@@ -567,7 +567,7 @@ const BADGE_TONE = { '인기': 'rose', '추천': 'gold', 'NEW!': 'blue' };
 function productCardHTML(p, seasonal = false) {
   const z = zodiacOf(p.char);
   const tone = p.badge ? BADGE_TONE[p.badge] || 'gold' : null;
-  /* 무료 오픈 상품(1:1 사주 궁합 · 신년 운세) — 구술·가격 대신 무료로 읽힌다 */
+  /* 무료 오픈 상품(1:1 사주 궁합 · 신년 운세) — 구슬·가격 대신 무료로 읽힌다 */
   const free = Boolean(p.free);
   return `
       <a class="pcard${seasonal ? ' pcard--season' : ''}${free ? ' pcard--free' : ''}" href="${productHref(p.id)}" aria-label="${esc(p.name)} ${free ? '무료' : `${p.beads}구슬 ${won(p.price)}`}">
