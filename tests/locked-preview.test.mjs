@@ -200,7 +200,7 @@ test('12띠 × 일주동물 — 144조합 모두 두 번째 카드부터 0블록
   for (const yearBranch of branches) {
     for (const dayBranch of branches) {
       const secs = lockSections(zodiacIljuSections({ yearBranch, dayBranch }, { freeBlocks: 2 }));
-      assert.equal(secs.length, 3);
+      assert.equal(secs.length, 7);
       combos += 1;
       secs.forEach((sec, index) => {
         const { visible } = splitLockedSection(sec, index);
