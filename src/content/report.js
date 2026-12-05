@@ -151,7 +151,7 @@ export function secJob(chart, { freeBlocks = 1 } = {}) {
         sc['식신'] || sc['상관'] ? '식상이 있어 "만들어서 내놓는" 일이 재물로 이어져요. 콘텐츠·기술·손재주를 살리세요.' : '식상이 약한 편이라 직접 만드는 일보다 판을 운영하는 자리가 맞아요.',
         sc['정인'] || sc['편인'] ? '인성이 있어 배움이 곧 실력이 됩니다. 자격·공부에 투자한 만큼 돌아와요.' : '배움보다 실행에서 답을 찾는 사람이에요. 일단 시작하세요.',
       ] },
-      { t: 'p', v: `경계할 것 — ${chart.dayMaster.ko}일간은 ${chart.ohaeng.count.금 >= 2 ? '기준이 세서 동료를 지치게 할 수 있어요. 말을 고르는 연습이 필요합니다.' : '관계에서 상처받는 걸 두려워해 기회를 미룹니다. 지원하고 실패하는 편이 낫습니다.'}` },
+      { t: 'p', v: `경계할 것 — ${chart.dayMaster.ko}일간은 ${chart.ohaeng.count.금 >= 2 ? '기준이 세서 동료를 지치게 할 수 있어요. 말을 고르는 연습이 필요해요.' : '관계에서 상처받는 걸 두려워해 기회를 미룹니다. 지원하고 실패하는 편이 낫습니다.'}` },
       { t: 'sub', v: '일에서의 재능 — 십성으로 보기' },
       { t: 'li', v: Object.entries(sc).filter(([k]) => ['식신', '상관', '정관', '편관', '정인', '편인', '정재', '편재'].includes(k)).map(([k, v]) => `${k} × ${v} — ${SIPSUNG_DETAIL[k].money}`) },
     ],
@@ -272,7 +272,7 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
 
   /* 세운 문장 — 열두 달이 한 해를 넘으면 어디서 바뀌는지 */
   const sewoonLine = sw.groups.length === 1
-    ? `이 열두 달은 모두 ${sw.groups[0].ko}(${sw.groups[0].han})년 세운 안에 있어요 — 세운이 바뀌지 않으니 달마다의 월건만 읽으면 됩니다.`
+    ? `이 열두 달은 모두 ${sw.groups[0].ko}(${sw.groups[0].han})년 세운 안에 있어요. 세운이 바뀌지 않으니 달마다 월건만 읽으면 돼요.`
     : `이 열두 달은 ${sw.groups.map((g) => `${g.ko}(${g.han})년 ${g.count}달`).join(' → ')}로 세운이 한 번 바뀝니다. 세운이 바뀌는 ${sw.groups[1].from.label}부터는 판의 기운 자체가 달라지니, 그 앞뒤 두 달은 결정을 나눠 두세요.`;
 
   return [
@@ -289,7 +289,7 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
         },
         {
           t: 'p',
-          v: `${sewoonLine} 당신의 일간 ${chart.dayMaster.ko}(${chart.dayMaster.han})에게 이 기간에 가장 많이 들어오는 기운은 ${withJosa(inflowText, '이에요', '예요')}. ${chart.ohaeng.label} 사주라 ${chart.ohaeng.count.화 >= 2 ? `${inflowText.includes('화') ? '이미 뜨거운 온도에 불이 더해지는 달' : '온도를 식히는 수·금의 달'}이 섞여 있습니다` : chart.ohaeng.count.화 === 0 ? '비어 있던 불의 온기가 들어오는 달이 섞여 있어 사람을 만나고 몸을 움직이기 좋습니다' : '다섯 기운이 고르게 도는 구간이라 리듬만 잡으면 어느 달이든 쓸 수 있습니다'}.`,
+          v: `${sewoonLine} 당신의 일간 ${chart.dayMaster.ko}(${chart.dayMaster.han})에게 이 기간에 가장 많이 들어오는 기운은 ${withJosa(inflowText, '이에요', '예요')}. ${chart.ohaeng.label} 사주라 ${chart.ohaeng.count.화 >= 2 ? `${inflowText.includes('화') ? '이미 뜨거운 온도에 불이 더해지는 달' : '온도를 식히는 수·금의 달'}이 섞여 있습니다` : chart.ohaeng.count.화 === 0 ? '비어 있던 불의 온기가 들어오는 달이 섞여 있어 사람을 만나고 몸을 움직이기 좋아요' : '다섯 기운이 고르게 도는 구간이라 리듬만 잡으면 어느 달이든 쓸 수 있어요'}.`,
         },
         {
           t: 'kv',
@@ -325,7 +325,7 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'li', v: worst.map((w) => `${w.label}(${w.ko}) — ${cautionLine(w, chart)}`) },
-        { t: 'p', v: '이 달들은 "안 좋은 달"이 아니라 "에너지가 밖으로 새기 쉬운 달"이에요. 큰 결제, 큰 말, 큰 결심을 이 달에 몰아두지 않으면 오히려 해가 됩니다.' },
+        { t: 'p', v: '이 달들은 "안 좋은 달"이 아니라 "에너지가 밖으로 새기 쉬운 달"이에요. 큰 결제, 큰 말, 큰 결심을 이 달에 몰아두지 않으면 오히려 해가 돼요.' },
       ],
     },
     {
@@ -338,7 +338,7 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
         { t: 'sub', v: '재물' },
         {
           t: 'p',
-          v: `${moneyMonths.length ? `이 열두 달 중 재물이 도는 달은 ${moneyMonths.map(tag).join(', ')}${tagJosa(moneyMonths, '이에요', '예요')}. 미뤄 둔 정산·청구·계약을 이 달로 모아 두세요.` : '이 열두 달에는 재성이 크게 들어오는 달이 적어요. 벌이보다 새는 곳을 막는 쪽이 이득입니다.'} ${leakMonths.length ? `반대로 ${leakMonths.map(tag).join(', ')}${tagJosa(leakMonths, '은', '는')} 새는 달이니 큰 결제를 미루세요.` : '큰 지출이 몰리는 달은 없어요.'} ${chart.ohaeng.count.금 >= 2 ? '금이 강한 사주라 지출 결단이 빨라져요 — 좋은 결단이지만 감정이 올라온 날의 결제는 피하세요.' : '구독·고정비를 한 번 정리하면 체감이 큽니다.'}`,
+          v: `${moneyMonths.length ? `이 열두 달 중 재물이 도는 달은 ${moneyMonths.map(tag).join(', ')}${tagJosa(moneyMonths, '이에요', '예요')}. 미뤄 둔 정산·청구·계약을 이 달로 모아 두세요.` : '이 열두 달에는 재성이 크게 들어오는 달이 적어요. 벌이보다 새는 곳을 막는 쪽이 이득이에요.'} ${leakMonths.length ? `반대로 ${leakMonths.map(tag).join(', ')}${tagJosa(leakMonths, '은', '는')} 새는 달이니 큰 결제를 미루세요.` : '큰 지출이 몰리는 달은 없어요.'} ${chart.ohaeng.count.금 >= 2 ? '금이 강한 사주라 지출 결단이 빨라져요 — 좋은 결단이지만 감정이 올라온 날의 결제는 피하세요.' : '구독·고정비를 한 번 정리하면 체감이 커요.'}`,
         },
         { t: 'sub', v: '관계' },
         {
@@ -350,7 +350,7 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
             clash.length
               ? `${clash.map(tag).join(', ')}${tagJosa(clash, '은', '는')} 말이 세지고 부딪히기 쉬운 달이에요. 확인과 통보는 이 달을 피하세요.`
               : '크게 부딪히는 달은 없어요.',
-            chart.ohaeng.count.화 === 0 ? '화가 비어 있는 사주라, 이 기간에는 사람의 온기가 특히 절실해집니다.' : '',
+            chart.ohaeng.count.화 === 0 ? '화가 비어 있는 사주라, 이 기간에는 사람의 온기가 특히 절실해져요.' : '',
           ].filter(Boolean).join(' '),
         },
         { t: 'sub', v: '일' },
@@ -485,8 +485,8 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       locked: true,
       freeBlocks,
       blocks: [
-        { t: 'p', v: `대운은 10년마다 바뀌는 큰 계절이에요. ${chart.input.gender === 'male' ? '남' : '여'}자 · ${chart.pillars.year.ko}년생인 당신의 대운은 ${d.forward ? '앞으로 흐르는 순행' : '뒤로 흐르는 역행'}이고, ${d.startAge}세${d.startRemain ? ` ${d.startRemain}개월` : ''}에 첫 대운이 열렸습니다.` },
-        { t: 'p', v: `대운수는 태어난 때와 절기 사이의 거리로 정해져요. 그래서 사람마다 10년의 시작점이 조금씩 다릅니다. 당신은 ${d.daysToJie}일 → ${d.startAge}세로 계산되었습니다.` },
+        { t: 'p', v: `대운은 10년마다 바뀌는 큰 계절이에요. ${chart.input.gender === 'male' ? '남' : '여'}자 · ${chart.pillars.year.ko}년생인 당신의 대운은 ${d.forward ? '앞으로 흐르는 순행' : '뒤로 흐르는 역행'}이고, ${d.startAge}세${d.startRemain ? ` ${d.startRemain}개월` : ''}에 첫 대운이 열렸어요.` },
+        { t: 'p', v: `대운수는 태어난 때와 절기 사이의 거리로 정해져요. 그래서 사람마다 10년의 시작점이 조금씩 다릅니다. 당신은 ${d.daysToJie}일 → ${d.startAge}세로 계산됐어요.` },
         { t: 'kv', v: [['지금 나이', `만 ${nowAge}세`], ['현재 대운', `${current.ko}(${current.han}) · ${current.fromAge}~${current.toAge}세`], ['다음 대운', `${d.list[current.order] ? d.list[current.order].ko : '—'} · ${d.list[current.order] ? `${d.list[current.order].fromAge}세부터` : ''}`]] },
       ],
     },
@@ -539,7 +539,7 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       freeBlocks,
       blocks: [
         { t: 'li', v: farm.plan },
-        { t: 'p', v: `이 캘린더는 ${current.ko} 대운의 성격(${tone.title})에 맞춰 조정한 것이에요. 대운이 바뀌면 같은 계획도 순서가 달라집니다.` },
+        { t: 'p', v: `이 캘린더는 ${current.ko} 대운의 성격(${tone.title})에 맞춰 조정한 것이에요. 대운이 바뀌면 같은 계획도 순서가 달라져요.` },
       ],
     },
   ];
@@ -563,7 +563,7 @@ function compatSections(chart, partner, jamiA, jamiB, { freeBlocks = 1 } = {}) {
           ['온도 차', `${c.tempGap}도`],
         ] },
         { t: 'bar', v: OHAENG.map((o) => ({ label: o, value: chart.ohaeng.count[o] || 0, max: 6, note: `나 ${chart.ohaeng.count[o] || 0} · 상대 ${partner.ohaeng.count[o] || 0}` })) },
-        { t: 'p', v: `두 사람의 온도 차이는 ${c.tempGap}도예요. ${c.tempGap <= 3 ? '온도가 비슷해 함께 있을 때 리듬이 편해요. 다만 둘 다 같은 자리에서 식으면 누가 불을 지필지가 문제가 됩니다.' : c.tempGap <= 7 ? '한 사람이 다른 사람의 온도를 채워주는 관계예요. 서로의 계절이 다르다는 걸 인정하면 오히려 오래갑니다.' : '온도 차가 커서 초반에 강하게 끌리지만, 생활에서 체감 차이가 큽니다. 서로의 속도를 존중하는 규칙이 필요해요.'}` },
+        { t: 'p', v: `두 사람의 온도 차이는 ${c.tempGap}도예요. ${c.tempGap <= 3 ? '온도가 비슷해 함께 있을 때 리듬이 편해요. 다만 둘 다 같은 자리에서 식으면 누가 불을 지필지가 문제예요.' : c.tempGap <= 7 ? '한 사람이 다른 사람의 온도를 채워주는 관계예요. 서로의 계절이 다르다는 걸 인정하면 오히려 오래가요.' : '온도 차가 커서 초반에 강하게 끌리지만, 생활에서 체감 차이가 커요. 서로의 속도를 존중하는 규칙이 필요해요.'}` },
       ],
     },
     {
@@ -575,7 +575,7 @@ function compatSections(chart, partner, jamiA, jamiB, { freeBlocks = 1 } = {}) {
       blocks: [
         { t: 'score', value: c.overall, label: v.title, note: v.line },
         { t: 'bar', v: c.axes.map((a) => ({ label: a.label, value: a.value, max: 100, note: '' })) },
-        { t: 'p', v: `네 축의 평균이 ${c.overall}점이에요. 점수는 "좋다/나쁘다"가 아니라 "어디를 손보면 좋아지는지"를 보는 지표입니다.` },
+        { t: 'p', v: `네 축의 평균이 ${c.overall}점이에요. 점수는 "좋다/나쁘다"가 아니라 "어디를 손보면 좋아지는지"를 보는 지표예요.` },
       ],
     },
     {
@@ -587,7 +587,7 @@ function compatSections(chart, partner, jamiA, jamiB, { freeBlocks = 1 } = {}) {
       blocks: [
         { t: 'li', v: c.evidence },
         { t: 'table', head: ['구분', '나', '상대'], rows: [['일간', `${c.stems.a}`, `${c.stems.b}`], ['일지', `${c.branches.a}`, `${c.branches.b}`], ['사주 온도', `${chart.ohaeng.temp}°C`, `${partner.ohaeng.temp}°C`]] },
-        { t: 'p', v: `${c.evidence.some((e) => e.includes('충')) ? '충이 있는 관계는 편하지 않지만, 그 긴장이 관계를 오래 살아 있게 만들기도 해요. 문제는 충이 아니라 충을 다루는 방식입니다.' : '큰 충이 없는 관계예요. 편안함이 강점이고, 그 편안함에 기대어 노력을 멈추는 것이 유일한 위험입니다.'}` },
+        { t: 'p', v: `${c.evidence.some((e) => e.includes('충')) ? '충이 있는 관계는 편하지 않지만, 그 긴장이 관계를 오래 살아 있게 만들기도 해요. 문제는 충이 아니라 충을 다루는 방식이에요.' : '큰 충이 없는 관계예요. 편안함이 강점이고, 그 편안함에 기대어 노력을 멈추는 것이 유일한 위험이에요.'}` },
       ],
     },
     {
@@ -598,7 +598,7 @@ function compatSections(chart, partner, jamiA, jamiB, { freeBlocks = 1 } = {}) {
       freeBlocks,
       blocks: [
         { t: 'p', v: `${partner.pillars.day.ko} 일간의 시선으로 보면, ${chart.pillars.day.ko} 일간인 당신은 ${ILGAN[partner.dayMaster.ko].love[0]}` },
-        { t: 'p', v: `자미두수로 보면 ${jamiA && jamiB ? (jamiA.bucheoPalace.branch === jamiB.myeong ? '내 배우자 자리에 상대가 들어와 있어요. 상대는 나를 "가족 같은 사람"으로 먼저 느낍니다.' : jamiB.bucheoPalace.branch === jamiA.myeong ? '상대의 배우자 자리에 내가 들어와 있어요. 상대는 나를 보며 미래를 상상합니다.' : '두 사람의 배우자 자리가 서로 비켜 있어요. 그래서 끌림은 있지만 "이 사람이다"라는 확신은 시간이 필요합니다.') : '배우자 자리 비교는 상대의 생년월일시가 모두 입력되어야 계산됩니다.'}` },
+        { t: 'p', v: `자미두수로 보면 ${jamiA && jamiB ? (jamiA.bucheoPalace.branch === jamiB.myeong ? '내 배우자 자리에 상대가 들어와 있어요. 상대는 나를 "가족 같은 사람"으로 먼저 느껴요.' : jamiB.bucheoPalace.branch === jamiA.myeong ? '상대의 배우자 자리에 내가 들어와 있어요. 상대는 나를 보며 미래를 상상해요.' : '두 사람의 배우자 자리가 서로 비켜 있어요. 그래서 끌림은 있지만 "이 사람이다"라는 확신은 시간이 필요해요.') : '배우자 자리 비교는 상대의 생년월일시가 모두 입력되어야 계산돼요.'}` },
         { t: 'q', v: '상대의 말이 아니라 상대의 사주를 보면, 그가 왜 그렇게 말했는지가 보입니다.' },
       ],
     },

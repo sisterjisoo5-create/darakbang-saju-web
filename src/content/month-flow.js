@@ -330,6 +330,6 @@ export function wealthFlow(chart, options = {}) {
       ['큰 결제를 피할 달', worst ? `${worst.label}(${worst.ko}월)` : '—'],
       ['내 일지', w.dayBranchKo],
     ],
-    closing: `돈은 버는 힘보다 머무는 그릇이 먼저예요. ${best ? `${best.label}에 들어온 돈을,` : '들어온 돈을'} ${worst ? `${worst.label}에 지키면` : '다음 달에 지키면'} 그릇이 커집니다.`,
+    closing: `돈은 버는 힘보다 머무는 그릇이 먼저예요. ${best ? `${best.label}에 들어온 돈을,` : '들어온 돈을'} ${worst ? `${worst.label}에 지키면` : '다음 달에 지키면'} 그릇이 커져요.`,
   };
 }

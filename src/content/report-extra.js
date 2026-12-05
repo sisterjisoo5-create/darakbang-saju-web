@@ -160,9 +160,9 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
   const timing = loveMonthTiming(chart, { now });
 
   const loveLines = [];
-  if (starCount >= 2) loveLines.push(`인연의 별(${s1}·${s2})이 ${starCount}개예요. 사람이 끊이지 않는 사주지만, 고르는 기준이 없으면 좋은 인연도 스쳐 갑니다.`);
+  if (starCount >= 2) loveLines.push(`인연의 별(${s1}·${s2})이 ${starCount}개예요. 사람이 끊이지 않는 사주지만, 고르는 기준이 없으면 좋은 인연도 스쳐 가요.`);
   else if (starCount === 1) loveLines.push(`인연의 별이 1개예요. 넓게 만나기보다 한 사람에게 오래 집중하는 쪽입니다. 그 집중이 무기가 돼요.`);
-  else loveLines.push('인연의 별이 비어 있어요. 스스로 문을 열기 전에는 인연이 잘 보이지 않는 사주입니다. 소개·모임·동호회처럼 만날 자리를 먼저 만들어야 해요.');
+  else loveLines.push('인연의 별이 비어 있어요. 스스로 문을 열기 전에는 인연이 잘 보이지 않는 사주예요. 소개·모임·동호회처럼 만날 자리를 먼저 만들어야 해요.');
   if (sc['식신'] || sc['상관']) loveLines.push('식상이 있어 표현이 자연스러워요. 좋아하는 마음을 숨기지 못하는 편이라 상대도 빨리 알아차립니다.');
   if (sc['정인'] || sc['편인']) loveLines.push('인성이 있어 혼자 있는 시간이 꼭 필요해요. 그 필요를 말로 설명하지 않으면 상대는 서운함으로 읽습니다.');
   if (sc['비견'] || sc['겁재']) loveLines.push('비겁이 있어 자존심이 관계의 걸림돌이 돼요. 맞서는 대신 한 발 먼저 물러서는 쪽이 오래 갑니다.');
@@ -221,7 +221,7 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
           `끌리는 사람 — 당신에게 강하게 끌리는 쪽은 ${strongest} 기운이 넘치는 사람이에요. ${OHAENG_DETAIL[strongest].excess.split('.')[0]}. 그 사람과 있으면 처음엔 뜨겁지만, 같은 기운끼리 부딪히면 둘 다 지칩니다.`,
           missing.length
             ? `오래 가는 사람 — 당신에게 없는 ${missing.join('·')} 기운을 가진 사람. ${missing.map((o) => OHAENG_DETAIL[o].need).join(' / ')} 같은 결을 가진 사람이 마음을 편하게 만듭니다.`
-            : '오래 가는 사람 — 오행이 고르게 있어 어느 쪽과도 시작할 수 있는 사주예요. 대신 상대의 온도에 끌려가지 않으려면 내 기준을 먼저 세워야 합니다.',
+            : '오래 가는 사람 — 오행이 고르게 있어 어느 쪽과도 시작할 수 있는 사주예요. 대신 상대의 온도에 끌려가지 않으려면 내 기준을 먼저 세워야 해요.',
         ] },
         { t: 'chips', v: [
           `인연의 별 ${s1}·${s2} × ${starCount}`,
@@ -247,7 +247,7 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
           ? `앞으로 인연의 별이 들어오는 대운은 ${loveDae.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}${withJosa(loveDae[loveDae.length - 1].ko, '이에요', '예요')}. 이 시기에는 만남 자체가 많아지고, 선택의 순간이 옵니다.`
           : loveDaePast.length
             ? `인연의 별이 들어온 대운은 ${loveDaePast.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}${withJosa(loveDaePast[loveDaePast.length - 1].ko, '으로', '로')} 이미 지났어요. 남은 대운에는 그 별이 크게 들어오지 않으니, 운보다 내가 만드는 자리가 중요합니다.`
-            : '인연의 별이 대운에 크게 들어오지 않는 사주예요. 그래서 운보다 내가 만드는 자리가 중요합니다. 일·취미·배움의 판에서 사람을 만나세요.' },
+            : '인연의 별이 대운에 크게 들어오지 않는 사주예요. 그래서 운보다 내가 만드는 자리가 중요해요. 일·취미·배움의 판에서 사람을 만나세요.' },
         { t: 'sub', v: `${timing.fromLabel} ~ ${timing.toLabel} — 달마다의 인연` },
         {
           t: 'p',
@@ -312,7 +312,7 @@ export function reunionReading(chart, jami) {
   const timing = clampN(48 + (inDae ? 12 : 0) + inCount * 4 + (inYear ? 6 : 0), 25, 95);
   const score = clampN(longing * 0.4 + bond * 0.35 + timing * 0.25, 30, 95);
   const band = score >= 78
-    ? { title: '끈이 아직 살아 있는 사주', line: '마음의 정리가 덜 된 쪽은 당신일 수 있어요. 이 사주는 잊는 데 오래 걸리고, 그 시간이 인연의 끈을 붙잡고 있습니다.' }
+    ? { title: '끈이 아직 살아 있는 사주', line: '마음의 정리가 덜 된 쪽은 당신일 수 있어요. 이 사주는 잊는 데 오래 걸리고, 그 시간이 인연의 끈을 붙잡고 있어요.' }
     : score >= 66
       ? { title: '미련이 오래 남는 사주', line: '기억을 곱씹는 힘이 강해요. 다시 만나고 싶은 마음과 상처를 피하려는 마음이 동시에 움직이는 상태입니다.' }
       : score >= 52
@@ -352,7 +352,7 @@ export function reunionSections(chart, jami, { freeBlocks = 2, now } = {}) {
           ['지금 대운', `${r.cur.ko}(${r.cur.han}) · ${r.cur.sipsung}`],
           ['재회 온도', `${r.score}점 / 100`],
         ] },
-        { t: 'p', v: '재회운은 상대의 사주 없이 내 여덟 글자만으로 읽습니다. 그래서 "그 사람이 돌아온다"를 맞히는 표가 아니라, 내가 아직 그 사람에게 묶여 있는지, 다시 만나면 무엇이 반복될지를 보는 지도예요. 상대의 생년월일시를 넣으면 1:1 사주 궁합에서 두 사람의 실제 온도를 따로 볼 수 있습니다.' },
+        { t: 'p', v: '재회운은 상대의 사주 없이 내 여덟 글자만으로 읽어요. 그래서 "그 사람이 돌아온다"를 맞히는 표가 아니라, 내가 아직 그 사람에게 묶여 있는지, 다시 만나면 무엇이 반복될지를 보는 지도예요. 상대의 생년월일시를 넣으면 1:1 사주 궁합에서 두 사람의 실제 온도를 따로 볼 수 있어요.' },
       ],
     },
     {
@@ -367,7 +367,7 @@ export function reunionSections(chart, jami, { freeBlocks = 2, now } = {}) {
         { t: 'p', v: jj.line },
         { t: 'li', v: [
           chart.ohaeng.missing.includes('화') ? '감정을 말하지 않고 쌓아 두는 결이에요. 상대는 어느 날 갑자기 끝난 줄 알지만, 당신은 오래전부터 지쳐 있었어요.' : '감정이 올라오면 그 자리에서 다 말하는 편이에요. 그 말이 상대에게는 통보처럼 들렸을 수 있습니다.',
-          sc['비견'] || sc['겁재'] ? '자존심이 남아 있어 "먼저 연락하는 것"을 지는 것처럼 느껴요. 그 자존심이 관계의 마지막 문을 닫았을 수 있습니다.' : '상대에게 맞춰 주다가 어느 순간 사라지는 방식으로 끝났을 수 있어요. 그 방식은 상대에게 설명이 없었습니다.',
+          sc['비견'] || sc['겁재'] ? '자존심이 남아 있어 "먼저 연락하는 것"을 지는 것처럼 느껴요. 그 자존심이 관계의 마지막 문을 닫았을 수 있습니다.' : '상대에게 맞춰 주다가 어느 순간 사라지는 방식으로 끝났을 수 있어요. 그 방식은 상대에게 설명이 없었어요.',
           chart.ohaeng.count.금 >= 2 ? '금이 강해 한번 끊으면 깔끔하게 정리하는 편이에요. 그래서 더 아픈 건 정리되지 않은 쪽입니다.' : '끊는 결단이 느린 사주예요. 그래서 이별 후에도 마음의 정리가 오래 걸립니다.',
         ] },
       ],
@@ -382,7 +382,7 @@ export function reunionSections(chart, jami, { freeBlocks = 2, now } = {}) {
         { t: 'p', v: r.bu && r.buStars.length
           ? `그 사람을 직접 보지 않고 읽을 수 있는 건, 당신의 부처궁 ${r.bu.branchKo} 자리에 앉은 ${starLine(r.buStars)}의 결이에요. ${JAMI_STAR_MEANING[r.buStars[0]]}`
           : '배우자 자리가 비어 있어 상대의 모습이 한 가지로 정해지지 않아요. 대신 당신이 어떤 사람에게 마음을 열었는지가 그 사람의 모습을 말해 줍니다.' },
-        { t: 'p', v: `그 사람이 당신을 기억하는 방식은 ${chart.ohaeng.count.수 >= 2 ? '조용하고 오래 남는 기억' : '장면과 말로 남는 기억'}이에요. ${r.rel === '충' ? '충의 관계는 서로에게 강하게 남습니다. 잊으려 해도 자주 떠오르는 건 정상이에요.' : r.rel ? `${r.rel}의 관계는 편하게 지워지지 않아요. 그 끈이 아직 남아 있다는 뜻입니다.` : '두 자리가 서로 비켜 있어, 상대는 당신을 "좋은 사람"으로 기억하되 다시 붙잡을 이유는 찾지 못한 상태예요.'}` },
+        { t: 'p', v: `그 사람이 당신을 기억하는 방식은 ${chart.ohaeng.count.수 >= 2 ? '조용하고 오래 남는 기억' : '장면과 말로 남는 기억'}이에요. ${r.rel === '충' ? '충의 관계는 서로에게 강하게 남아요. 잊으려 해도 자주 떠오르는 건 정상이에요.' : r.rel ? `${r.rel}의 관계는 편하게 지워지지 않아요. 그 끈이 아직 남아 있다는 뜻입니다.` : '두 자리가 서로 비켜 있어, 상대는 당신을 "좋은 사람"으로 기억하되 다시 붙잡을 이유는 찾지 못한 상태예요.'}` },
         { t: 'q', v: '상대의 마음은 추측할 수 없지만, 내가 아직 그 자리에 서 있는지는 알 수 있어요.' },
       ],
     },
@@ -412,12 +412,12 @@ export function reunionSections(chart, jami, { freeBlocks = 2, now } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'p', v: r.score >= 66
-          ? '이 사주는 한 번 마음을 준 사람을 오래 기억해요. 그래서 재회가 나쁜 선택은 아닙니다. 다만 같은 이유로 또 끝나지 않으려면, 시작 전에 "그때 우리가 피했던 대화"를 먼저 꺼내야 해요.'
-          : '지금 이 사주의 결은 앞으로 가는 쪽이에요. 재회를 결론으로 두기보다, 그 사람에게서 배운 것을 다음 인연에서 반복하지 않는 것이 이 사주에 맞는 정답입니다.' },
+          ? '이 사주는 한 번 마음을 준 사람을 오래 기억해요. 그래서 재회가 나쁜 선택은 아니에요. 다만 같은 이유로 또 끝나지 않으려면, 시작 전에 "그때 우리가 피했던 대화"를 먼저 꺼내야 해요.'
+          : '지금 이 사주의 결은 앞으로 가는 쪽이에요. 재회를 결론으로 두기보다, 그 사람에게서 배운 것을 다음 인연에서 반복하지 않는 것이 이 사주에 맞는 정답이에요.' },
         { t: 'li', v: [
           '다시 만나고 싶은 이유가 "그 사람"인지 "그때의 나"인지 구분해 보세요. 이 사주는 후자에 오래 머무는 편이에요.',
-          '연락은 감정이 아니라 용건으로 시작하세요. 이 사주의 감정 표현은 상대에게 통보처럼 들립니다.',
-          '한 번 만나서 확인하고, 두 번째는 미루세요. 이 사주는 빠른 결정에 후회가 오래 남습니다.',
+          '연락은 감정이 아니라 용건으로 시작하세요. 이 사주의 감정 표현은 상대에게 통보처럼 들려요.',
+          '한 번 만나서 확인하고, 두 번째는 미루세요. 이 사주는 빠른 결정에 후회가 오래 남아요.',
         ] },
         { t: 'q', v: '재회의 답은 상대가 아니라, 같은 이유로 다시 다치지 않을 준비에 있어요.' },
       ],
@@ -478,7 +478,7 @@ export function wealthSections(chart, jami, { freeBlocks = 2, now } = {}) {
     식상: '만들어서 내놓는 힘이 돈이 돼요. 콘텐츠·기술·손재주·요리처럼 결과물이 있는 일이 통로입니다.',
     인성: '배움과 자격, 사람의 소개가 재물의 통로예요. 공부에 쓴 시간이 곧 몫이 됩니다.',
     비겁: '내 이름으로 서는 일, 즉 1인 사업·전문직에서 재물이 붙어요. 대신 동업과 보증은 계산서를 남기세요.',
-    관성: '조직·직책·자격이 재물의 통로예요. 규칙 안에서 오래 쌓는 방식이 맞습니다.',
+    관성: '조직·직책·자격이 재물의 통로예요. 규칙 안에서 오래 쌓는 방식이 맞아요.',
   }[w.gate];
 
   return [
@@ -539,10 +539,10 @@ export function wealthSections(chart, jami, { freeBlocks = 2, now } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'p', v: jaeDae.length
-          ? `앞으로 재성 대운이 ${jaeDae.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}에 와요. 이 10년은 들어오는 물이 큰 시기 — 그때 벌어서 그때 지키는 연습을 해야 남습니다.`
+          ? `앞으로 재성 대운이 ${jaeDae.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}에 와요. 이 10년은 들어오는 물이 큰 시기 — 그때 벌어서 그때 지키는 연습을 해야 남아요.`
           : jaeDaePast.length
-            ? `재성 대운은 ${jaeDaePast.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}${withJosa(jaeDaePast[jaeDaePast.length - 1].ko, '으로', '로')} 이미 지나갔어요. 지금은 큰 물이 아니라 매달 들어오는 물로 그릇을 키우는 시기입니다. 대운보다 해마다 오는 세운을 보세요.`
-            : '재성 대운이 뚜렷하게 오지 않는 사주예요. 그래서 운을 기다리기보다 통로를 미리 만들어 두는 쪽이 맞습니다.' },
+            ? `재성 대운은 ${jaeDaePast.map((x) => `${x.fromAge}~${x.toAge}세(${x.ko})`).join(', ')}${withJosa(jaeDaePast[jaeDaePast.length - 1].ko, '으로', '로')} 이미 지나갔어요. 지금은 큰 물이 아니라 매달 들어오는 물로 그릇을 키우는 시기예요. 대운보다 해마다 오는 세운을 보세요.`
+            : '재성 대운이 뚜렷하게 오지 않는 사주예요. 그래서 운을 기다리기보다 통로를 미리 만들어 두는 쪽이 맞아요.' },
         { t: 'table', head: ['대운', '나이', '십성', '재물의 결'], rows: chart.daewoon.list.slice(0, 6).map((x) => [`${x.ko}(${x.han})`, `${x.fromAge}~${x.toAge}세`, x.sipsung, ['편재', '정재'].includes(x.sipsung) ? '물이 들어오는 시기 — 벌고 지키기' : x.sipsung === '비견' || x.sipsung === '겁재' ? '나눠 쓰는 시기 — 문서로 남기기' : '통로를 넓히는 시기']) },
         { t: 'p', v: `${moneyMonths.length ? `앞으로의 달 중 ${moneyMonths.map((m) => m.label).join(', ')}에 재물의 문이 열려요.` : '앞으로의 달에는 재물의 문이 크게 열리는 달이 적어요. 지출 구조를 손보는 쪽으로 쓰세요.'} ${leakMonths.length ? `${leakMonths.map((m) => m.label).join(', ')}은 새는 달이니 큰 결제를 미루세요.` : ''}` },
         ...flowBlocks(flow, { heading: '달마다의 돈' }),
@@ -558,9 +558,9 @@ export function wealthSections(chart, jami, { freeBlocks = 2, now } = {}) {
         { t: 'li', v: [
           `수입의 ${w.bi >= 2 ? '30' : '20'}%를 먼저 떼어 두세요. 이 사주는 남는 돈을 모으는 방식이 안 통합니다.`,
           '큰 결제 전 하루, 결정을 미루세요. 이 사주의 결단은 빠르고 후회가 깁니다.',
-          '돈이 되는 일에 이름을 붙이세요. 애매한 재능은 값이 매겨지지 않습니다.',
-          w.jae >= 2 ? '기회가 여러 번 오니 손절 기준을 숫자로 정해 두세요.' : '한 번 모으면 오래 가니, 모으는 자동화(적립·분리 계좌)가 잘 맞습니다.',
-          '사람에게 쓰는 돈은 예산을 정해서 쓰세요. 이 사주는 관계에서 새는 돈이 가장 아깝습니다.',
+          '돈이 되는 일에 이름을 붙이세요. 애매한 재능은 값이 매겨지지 않아요.',
+          w.jae >= 2 ? '기회가 여러 번 오니 손절 기준을 숫자로 정해 두세요.' : '한 번 모으면 오래 가니, 모으는 자동화(적립·분리 계좌)가 잘 맞아요.',
+          '사람에게 쓰는 돈은 예산을 정해서 쓰세요. 이 사주는 관계에서 새는 돈이 가장 아까워요.',
         ] },
         { t: 'q', v: '부자는 큰돈을 번 사람이 아니라, 큰돈이 머무는 사람이에요.' },
       ],
@@ -594,8 +594,8 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
           ['자미성', `${jami.ziweiBranch} 자리`],
           ['납음', `${jami.naeumName}(${jami.naeum})`],
         ] },
-        { t: 'p', v: `${stars(m)} — ${m.main.length ? JAMI_STAR_MEANING[m.main[0]] : m.borrowed.length ? JAMI_STAR_MEANING[m.borrowed[0]] : '명궁이 비어 있어 주변의 기운으로 자기 색을 만드는 사주입니다.'}` },
-        { t: 'p', v: `명궁은 "내가 어떤 사람인가", 신궁은 "내가 어디에 마음을 두는가"를 봅니다. 명궁 ${jami.myeongBranch} · 신궁 ${jami.sinBranch} — 두 자리가 ${jami.myeong === jami.sin ? '같아서 생각과 행동이 일치하는 편이에요. 대신 고집이 방향을 바꾸기 어렵습니다.' : '달라서 겉으로 보이는 나와 속의 내가 다릅니다. 그 차이를 아는 것이 이 지도를 읽는 이유예요.'}` },
+        { t: 'p', v: `${stars(m)} — ${m.main.length ? JAMI_STAR_MEANING[m.main[0]] : m.borrowed.length ? JAMI_STAR_MEANING[m.borrowed[0]] : '명궁이 비어 있어 주변의 기운으로 자기 색을 만드는 사주예요.'}` },
+        { t: 'p', v: `명궁은 "내가 어떤 사람인가", 신궁은 "내가 어디에 마음을 두는가"를 봅니다. 명궁 ${jami.myeongBranch} · 신궁 ${jami.sinBranch} — 두 자리가 ${jami.myeong === jami.sin ? '같아서 생각과 행동이 일치하는 편이에요. 대신 고집이 방향을 바꾸기 어려워요.' : '달라서 겉으로 보이는 나와 속의 내가 달라요. 그 차이를 아는 것이 이 지도를 읽는 이유예요.'}` },
       ],
     },
     {
@@ -606,8 +606,8 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'jami', jami },
-        { t: 'p', v: '자미두수는 사주와 다른 각도에서 같은 사람을 봅니다. 사주가 "재료"라면 자미두수는 "배치"예요. 재료가 같아도 어디에 놓이느냐에 따라 삶의 모양이 달라집니다.' },
-        { t: 'q', v: '명궁은 나, 부처궁은 관계, 재백궁은 돈을 다루는 손, 관록궁은 일하는 방식입니다.' },
+        { t: 'p', v: '자미두수는 사주와 다른 각도에서 같은 사람을 봐요. 사주가 "재료"라면 자미두수는 "배치"예요. 재료가 같아도 어디에 놓이느냐에 따라 삶의 모양이 달라져요.' },
+        { t: 'q', v: '명궁은 나, 부처궁은 관계, 재백궁은 돈을 다루는 손, 관록궁은 일하는 방식이에요.' },
       ],
     },
     {
@@ -618,7 +618,7 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'sub', v: `부처궁 — ${jami.bucheoPalace.branchKo}(${jami.bucheoPalace.branchHan})` },
-        { t: 'p', v: `${stars(jami.bucheoPalace)}. ${jami.bucheoPalace.main.length ? JAMI_STAR_MEANING[jami.bucheoPalace.main[0]] : '공궁은 배우자의 형태를 스스로 정한다는 뜻이에요. 조건보다 내 삶의 형태가 먼저입니다.'}` },
+        { t: 'p', v: `${stars(jami.bucheoPalace)}. ${jami.bucheoPalace.main.length ? JAMI_STAR_MEANING[jami.bucheoPalace.main[0]] : '공궁은 배우자의 형태를 스스로 정한다는 뜻이에요. 조건보다 내 삶의 형태가 먼저예요.'}` },
         { t: 'sub', v: `자녀궁 — ${(jami.palaces.find((p) => p.name === '자녀궁') || {}).branchKo || '—'}` },
         { t: 'p', v: `${stars(jami.palaces.find((p) => p.name === '자녀궁'))}. 자녀궁은 자식뿐 아니라 "내가 낳아 기르는 모든 것" — 프로젝트·작품·후배까지 봅니다.` },
       ],
@@ -631,10 +631,10 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'sub', v: `재백궁 — ${jami.jaebaekPalace.branchKo}(${jami.jaebaekPalace.branchHan})` },
-        { t: 'p', v: `${stars(jami.jaebaekPalace)}. ${jami.jaebaekPalace.main.length ? JAMI_STAR_MEANING[jami.jaebaekPalace.main[0]] : '재물을 쥐는 자리가 비어 있어, 돈은 스스로 만드는 쪽에 가깝습니다.'}` },
+        { t: 'p', v: `${stars(jami.jaebaekPalace)}. ${jami.jaebaekPalace.main.length ? JAMI_STAR_MEANING[jami.jaebaekPalace.main[0]] : '재물을 쥐는 자리가 비어 있어, 돈은 스스로 만드는 쪽에 가까워요.'}` },
         { t: 'sub', v: `관록궁 — ${jami.gwanrokPalace.branchKo}(${jami.gwanrokPalace.branchHan})` },
-        { t: 'p', v: `${stars(jami.gwanrokPalace)}. ${jami.gwanrokPalace.main.length ? JAMI_STAR_MEANING[jami.gwanrokPalace.main[0]] : '일의 자리가 비어 있어 직업의 형태를 스스로 정하는 사주입니다.'}` },
-        { t: 'p', v: `사주에서 재물은 ${(sipsungCount(chart)['정재'] || 0) + (sipsungCount(chart)['편재'] || 0)}개의 재성으로 봤어요. 자미두수 재백궁까지 함께 보면 "버는 힘"과 "쥐는 손"을 따로 볼 수 있습니다.` },
+        { t: 'p', v: `${stars(jami.gwanrokPalace)}. ${jami.gwanrokPalace.main.length ? JAMI_STAR_MEANING[jami.gwanrokPalace.main[0]] : '일의 자리가 비어 있어 직업의 형태를 스스로 정하는 사주예요.'}` },
+        { t: 'p', v: `사주에서 재물은 ${(sipsungCount(chart)['정재'] || 0) + (sipsungCount(chart)['편재'] || 0)}개의 재성으로 봤어요. 자미두수 재백궁까지 함께 보면 "버는 힘"과 "쥐는 손"을 따로 볼 수 있어요.` },
       ],
     },
     {
@@ -645,7 +645,7 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: luckyRows.length
         ? [{ t: 'table', head: ['궁', '지지', '길성', '의미'], rows: luckyRows }]
-        : [{ t: 'p', v: '길성이 두드러지게 앉은 자리가 없어요. 대신 주성의 힘으로 살아가는 사주입니다. 스스로 만드는 쪽이 이 사주에 맞습니다.' }],
+        : [{ t: 'p', v: '길성이 두드러지게 앉은 자리가 없어요. 대신 주성의 힘으로 살아가는 사주예요. 스스로 만드는 쪽이 이 사주에 맞아요.' }],
     },
     {
       id: 'jm-trap',
@@ -655,11 +655,11 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'li', v: [
-          emptyPalaces.length ? `공궁인 자리 — ${emptyPalaces.join(' · ')}. 비어 있는 궁은 "없는 것"이 아니라 "맞은편에서 빌려 쓰는 것"이에요. 그 영역에서 남의 도움이 큰 힘이 됩니다.` : '12궁에 모두 주성이 앉아 있어 스스로 판을 짜는 힘이 좋은 사주예요.',
+          emptyPalaces.length ? `공궁인 자리 — ${emptyPalaces.join(' · ')}. 비어 있는 궁은 "없는 것"이 아니라 "맞은편에서 빌려 쓰는 것"이에요. 그 영역에서 남의 도움이 큰 힘이 돼요.` : '12궁에 모두 주성이 앉아 있어 스스로 판을 짜는 힘이 좋은 사주예요.',
           shaRows.length ? `살성 자리 — ${shaRows.map((r) => `${r[0]}(${r[2]})`).join(', ')}. 급하게 밀어붙이면 그 자리에서 막힙니다. 한 박자 늦추는 것이 처방이에요.` : '두드러진 살성이 없어 큰 막힘 없이 흐르는 편이에요.',
           `명궁 ${jami.myeongBranch}의 결을 살리려면 ${withJosa(jami.myeongPalace.main.length ? JAMI_STAR_MEANING[jami.myeongPalace.main[0]].split('.')[0] || '그 기운을 매일 한 번씩 쓰는 연습' : '주변의 좋은 기운을 빌려 쓰는 연습', '이', '가')} 필요합니다.`,
         ] },
-        { t: 'q', v: '자미두수는 미래를 맞히는 도구가 아니라, 내 배치를 아는 지도예요. 같은 자리에서도 어디로 걷느냐가 다릅니다.' },
+        { t: 'q', v: '자미두수는 미래를 맞히는 도구가 아니라, 내 배치를 아는 지도예요. 같은 자리에서도 어디로 걷느냐가 달라요.' },
       ],
     },
   ];
@@ -668,11 +668,11 @@ export function jamiDeepSections(chart, jami, { freeBlocks = 2 } = {}) {
 /* ─────────────── 직업 · 이직운 ─────────────── */
 // 일의 통로 — 어떤 십성이 강한가로 직업 언어를 고른다 (일반인이 바로 알아듣는 말로)
 const WORK_GATE = {
-  관성: '규칙이 있는 판에서 오래 버티는 힘이 돈이 되는 사주예요. 조직·직책·자격이 당신의 무기입니다.',
-  식상: '만들어서 내놓는 힘이 돈이 되는 사주예요. 결과물이 눈에 보이는 일에서 실력이 드러납니다.',
-  인성: '배움과 자격, 사람의 소개가 일의 통로예요. 공부에 쓴 시간이 그대로 몸값이 됩니다.',
+  관성: '규칙이 있는 판에서 오래 버티는 힘이 돈이 되는 사주예요. 조직·직책·자격이 당신의 무기예요.',
+  식상: '만들어서 내놓는 힘이 돈이 되는 사주예요. 결과물이 눈에 보이는 일에서 실력이 드러나요.',
+  인성: '배움과 자격, 사람의 소개가 일의 통로예요. 공부에 쓴 시간이 그대로 몸값이 돼요.',
   재성: '사고파는 자리, 숫자를 다루는 자리에서 일이 풀려요. 사람과 돈이 오가는 현장이 편합니다.',
-  비겁: '내 이름을 걸고 서는 일에서 커지는 사주예요. 남이 만든 판에 얹혀 있으면 힘이 죽습니다.',
+  비겁: '내 이름을 걸고 서는 일에서 커지는 사주예요. 남이 만든 판에 얹혀 있으면 힘이 죽어요.',
 };
 
 const WORK_FIELD = {
@@ -708,7 +708,7 @@ const WORK_TEMP = (t) => {
   if (t <= 13) return '혼자 조용히 파고드는 일에서 집중이 오래 갑니다. 회의가 많은 자리보다 맡은 일을 끝까지 해내는 자리에서 인정받아요.';
   if (t <= 19) return '차분하게 준비하고 마무리하는 힘이 좋아요. 빨리 시키는 자리보다 정확함이 값이 되는 자리에서 빛납니다.';
   if (t <= 25.5) return '사람과 속도에 무리 없이 맞추는 편이에요. 여럿이 맞물려 돌아가는 자리에서 실력이 드러납니다.';
-  if (t <= 31) return '먼저 움직여 사람을 끌고 가는 힘이 있어요. 추진이 필요한 자리에서 인정받습니다.';
+  if (t <= 31) return '먼저 움직여 사람을 끌고 가는 힘이 있어요. 추진이 필요한 자리에서 인정받아요.';
   return '열과 속도가 강점이에요. 다만 식히는 시간 없이 달리면 탈이 먼저 옵니다. 마감 뒤 회복을 일정에 넣으세요.';
 };
 
@@ -722,12 +722,12 @@ export function careerReading(chart, jami) {
   const jae = (sc['편재'] || 0) + (sc['정재'] || 0);
   const fit = clampN(46 + gwan * 8 + sik * 6 + inCount * 5 + jae * 3 - Math.max(0, bi - 2) * 4, 30, 96);
   const band = fit >= 82
-    ? { title: '판을 고를 수 있는 사주', line: '일이 안 풀리는 게 아니라 판이 안 맞았을 때 크게 흔들리는 사주예요. 자리를 고르는 눈이 곧 실력입니다.' }
+    ? { title: '판을 고를 수 있는 사주', line: '일이 안 풀리는 게 아니라 판이 안 맞았을 때 크게 흔들리는 사주예요. 자리를 고르는 눈이 곧 실력이에요.' }
     : fit >= 68
-      ? { title: '쌓아서 자리를 만드는 사주', line: '한 번에 크게 뛰기보다 한 곳에서 깊어질 때 값이 오르는 사주예요. 3년을 채우면 다음 문이 열립니다.' }
+      ? { title: '쌓아서 자리를 만드는 사주', line: '한 번에 크게 뛰기보다 한 곳에서 깊어질 때 값이 오르는 사주예요. 3년을 채우면 다음 문이 열려요.' }
       : fit >= 54
         ? { title: '환경이 실력을 결정하는 사주', line: '내 힘만으로 밀어붙이기보다 좋은 사람과 좋은 판을 만나야 커지는 사주예요. 옮길 때 사람을 먼저 보세요.' }
-        : { title: '내 이름으로 서야 풀리는 사주', line: '조직의 문법이 몸에 안 맞는 사주예요. 작게라도 내 이름이 걸린 일을 만들어야 힘이 살아납니다.' };
+        : { title: '내 이름으로 서야 풀리는 사주', line: '조직의 문법이 몸에 안 맞는 사주예요. 작게라도 내 이름이 걸린 일을 만들어야 힘이 살아나요.' };
   const gate = gwan >= 2 ? '관성' : sik >= 2 ? '식상' : inCount >= 2 ? '인성' : jae >= 2 ? '재성' : bi >= 2 ? '비겁' : '관성';
   const { cur, next } = currentDaewoon(chart);
   // 이직 온도의 달 수 세기만 '결제일부터 열두 달' 창을 쓴다 (이직은 앞으로의 문이 더 중요)
@@ -747,7 +747,7 @@ export function careerReading(chart, jami) {
     : move >= 64
       ? { title: '준비하고 옮기는 사주', line: '옮기는 힘은 있지만 지금은 조건을 맞추는 시기예요. 반년 안에 움직이려면 서류와 실적을 지금 정리하세요.' }
       : move >= 50
-        ? { title: '자리를 지키며 힘을 기르는 사주', line: '지금 옮기면 같은 문제를 다른 회사에서 다시 만나요. 이 자리에서 하나를 끝내는 편이 낫습니다.' }
+        ? { title: '자리를 지키며 힘을 기르는 사주', line: '지금 옮기면 같은 문제를 다른 회사에서 다시 만나요. 이 자리에서 하나를 끝내는 편이 나아요.' }
         : { title: '지금은 옮기지 않는 사주', line: '문이 닫힌 게 아니라 내 안을 채우는 때예요. 몸과 실력을 채우고 다음 문을 보세요.' };
   const gwanrok = jami ? jami.gwanrokPalace : null;
   const gwanrokStars = gwanrok ? (gwanrok.empty ? gwanrok.borrowed : gwanrok.main) : [];
@@ -769,7 +769,7 @@ export function careerSections(chart, jami, { freeBlocks = 2, now } = {}) {
   const curTone = DAEWOON_TONE[c.cur.sipsung] || DAEWOON_TONE.비견;
   const temp = chart.ohaeng.temp;
   const gwanrokText = c.gwanrok
-    ? `자미두수 관록궁(일의 자리)은 ${c.gwanrok.branchKo}(${c.gwanrok.branchHan}) 자리이고, ${c.gwanrokStars.length ? `${starLine(c.gwanrokStars)}${starJosa(c.gwanrokStars, '이', '가')} 앉아 있어요. ${JAMI_STAR_MEANING[c.gwanrokStars[0]]}` : '비어 있어 맞은편 기운을 빌려 씁니다. 일의 형태를 스스로 정하는 사주예요.'}`
+    ? `자미두수 관록궁(일의 자리)은 ${c.gwanrok.branchKo}(${c.gwanrok.branchHan}) 자리이고, ${c.gwanrokStars.length ? `${starLine(c.gwanrokStars)}${starJosa(c.gwanrokStars, '이', '가')} 앉아 있어요. ${JAMI_STAR_MEANING[c.gwanrokStars[0]]}` : '비어 있어 맞은편 기운을 빌려 써요. 일의 형태를 스스로 정하는 사주예요.'}`
     : '태어난 시간을 몰라 자미두수 관록궁은 계산하지 않았어요. 시간을 넣으면 일의 자리까지 12칸으로 한 번 더 읽어 드립니다.';
 
   return [
@@ -827,8 +827,8 @@ export function careerSections(chart, jami, { freeBlocks = 2, now } = {}) {
         { t: 'p', v: `${curTone.up} ${curTone.down}` },
         { t: 'p', v: `지금 대운이 일간 ${chart.dayMaster.ko}에게 들어오는 결은 ${withJosa(c.cur.sipsung, '이에요', '예요')}. ${SIPSUNG_DETAIL[c.cur.sipsung] ? SIPSUNG_DETAIL[c.cur.sipsung].money : ''}` },
         { t: 'p', v: c.gwan >= 2
-          ? '관성이 두 개 이상이라 조직의 규칙을 이해하는 힘이 좋아요. 그래서 회사 안에서 자리를 잡는 데 강합니다. 대신 규칙이 맞지 않는 조직에서는 닷새 만에 지칩니다.'
-          : '관성이 많지 않은 사주예요. 회사 안에서 \"자리\"보다 \"일\"로 인정받는 쪽이 맞습니다. 직급보다 맡은 일의 이름을 키우세요.' },
+          ? '관성이 두 개 이상이라 조직의 규칙을 이해하는 힘이 좋아요. 그래서 회사 안에서 자리를 잡는 데 강해요. 대신 규칙이 맞지 않는 조직에서는 닷새 만에 지쳐요.'
+          : '관성이 많지 않은 사주예요. 회사 안에서 \"자리\"보다 \"일\"로 인정받는 쪽이 맞아요. 직급보다 맡은 일의 이름을 키우세요.' },
       ],
     },
     {
@@ -839,13 +839,13 @@ export function careerSections(chart, jami, { freeBlocks = 2, now } = {}) {
       freeBlocks: 1,
       blocks: [
         { t: 'score', value: c.move, label: c.moveBand.title, note: c.moveBand.line },
-        { t: 'p', v: `지금은 ${c.cur.ko}(${c.cur.han}) 대운 ${c.cur.fromAge}~${c.cur.toAge}세 — ${c.curGwan ? '관성의 대운이라 조직과 자격이 힘을 받는 시기예요. 이직보다 승진·이동 같은 \"자리\"의 변화가 잘 붙습니다.' : c.cur.sipsung === '상관' ? '상관의 대운이라 지금 회사의 방식이 유난히 답답하게 느껴지는 시기예요. 감정으로 사표를 쓰지 말고 조건으로 판단하세요.' : `${curTone.title}이에요. 이 시기의 변화는 \"옮기는 것\"보다 \"무엇을 할 것인가\"에서 갈립니다.`}` },
+        { t: 'p', v: `지금은 ${c.cur.ko}(${c.cur.han}) 대운 ${c.cur.fromAge}~${c.cur.toAge}세 — ${c.curGwan ? '관성의 대운이라 조직과 자격이 힘을 받는 시기예요. 이직보다 승진·이동 같은 \"자리\"의 변화가 잘 붙어요.' : c.cur.sipsung === '상관' ? '상관의 대운이라 지금 회사의 방식이 유난히 답답하게 느껴지는 시기예요. 감정으로 사표를 쓰지 말고 조건으로 판단하세요.' : `${curTone.title}이에요. 이 시기의 변화는 \"옮기는 것\"보다 \"무엇을 할 것인가\"에서 갈립니다.`}` },
         { t: 'p', v: goodMonths.length
-          ? `앞으로의 달 중 ${goodMonths.map((m) => m.label).join(', ')}에 면접·제안·발표가 잘 붙어요. 서류를 넣는 시점은 그 달의 앞 한 달이 좋습니다.`
-          : '앞으로의 달에는 자리 변화가 크게 도드라지는 달이 적어요. 이 시기는 포트폴리오와 실적을 쌓고, 다음 좋은 달에 움직이는 편이 낫습니다.' },
+          ? `앞으로의 달 중 ${goodMonths.map((m) => m.label).join(', ')}에 면접·제안·발표가 잘 붙어요. 서류를 넣는 시점은 그 달의 앞 한 달이 좋아요.`
+          : '앞으로의 달에는 자리 변화가 크게 도드라지는 달이 적어요. 이 시기는 포트폴리오와 실적을 쌓고, 다음 좋은 달에 움직이는 편이 나아요.' },
         { t: 'p', v: hardMonths.length
-          ? `반대로 ${hardMonths.map((m) => m.label).join(', ')}은 말이 세지고 비교가 많아지는 달이에요. 이 달에 사표를 쓰거나 연봉 협상을 하면 손해가 남습니다.`
-          : '앞으로의 달에는 크게 부딪히는 달이 적어요. 다만 결정을 미루는 사이에 좋은 자리가 지나갈 수 있습니다.' },
+          ? `반대로 ${hardMonths.map((m) => m.label).join(', ')}은 말이 세지고 비교가 많아지는 달이에요. 이 달에 사표를 쓰거나 연봉 협상을 하면 손해가 남아요.`
+          : '앞으로의 달에는 크게 부딪히는 달이 적어요. 다만 결정을 미루는 사이에 좋은 자리가 지나갈 수 있어요.' },
         { t: 'table', head: ['대운', '나이', '십성', '일의 결'], rows: chart.daewoon.list.slice(0, 6).map((x) => [`${x.ko}(${x.han})`, `${x.fromAge}~${x.toAge}세`, x.sipsung, WORK_DAE[x.sipsung] || '판을 정리하는 시기']) },
         ...flowBlocks(flow, { heading: '달마다의 일' }),
       ],
