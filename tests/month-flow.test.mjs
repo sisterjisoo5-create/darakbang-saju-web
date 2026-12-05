@@ -40,6 +40,20 @@ const DOMAINS = [
   { pid: 'wealth', heading: '돈', words: ['돈', '결제', '계약', '지출', '정산'], back: 3, count: 10 },
 ];
 
+/**
+ * 연애운은 2026-12-06 개편으로 그래프(막대) + 짧은 목록 — 긴 월별 문장은 쓰지 않는다.
+ *   · bar: 열 달 인연 온도 (0~100) · li: '2026년 8월 — 인연의 문이 열리는 달' 한 줄씩
+ */
+function loveFlowOf(count = 10, now = NOW) {
+  const report = buildReport('love', chart, { now });
+  const when = report.sections.find((s) => s.id === 'lf-when');
+  if (!when) return null;
+  const bar = when.blocks.find((b) => b.t === 'bar');
+  const list = when.blocks.find((b) => b.t === 'li' && b.v.length === count);
+  if (!bar || !list) return null;
+  return { sec: when, bar: bar.v, items: list.v, blocks: when.blocks };
+}
+
 test('월 창 — 네 리포트가 같은 뼈대(지난 3개월 + 이번 달 + 앞 6개월)를 쓴다', () => {
   assert.deepEqual(FLOW_WINDOW, { past: 3, future: 6 });
   const w = monthWindow(chart, { now: NOW });
@@ -58,6 +72,21 @@ test('월 창 — 네 리포트가 같은 뼈대(지난 3개월 + 이번 달 + �
 
 test('네 리포트 — 월별 흐름이 모두 있고, 달마다 문장이 다르다', () => {
   for (const d of DOMAINS) {
+    if (d.pid === 'love') {
+      // 연애운은 그래프 + 짧은 목록 — 긴 월별 문장 대신 그래프 높이와 한 줄 결이 달라야 한다
+      const f = loveFlowOf(d.count);
+      assert.ok(f, 'love 월별 흐름 그래프');
+      assert.equal(f.bar.length, d.count, `love 그래프 ${d.count}달`);
+      assert.equal(f.items.length, d.count, `love 목록 ${d.count}달`);
+      const months = Array.from({ length: d.count }, (_, i) => addMonths(2026, 11, -d.back + i));
+      f.items.forEach((text, i) => {
+        const { year: y, month: m } = months[i];
+        assert.ok(text.startsWith(`${y}년 ${m}월 — `), `love ${y}년 ${m}월 머리 「${text.slice(0, 24)}」`);
+      });
+      assert.ok(new Set(f.bar.map((x) => x.note)).size >= 5, `love 그래프 결 ${new Set(f.bar.map((x) => x.note)).size}가지`);
+      assert.ok(f.items.some((t) => t.includes('인연')), 'love 리포트 언어');
+      continue;
+    }
     const f = flowOf(d.pid, d.count);
     assert.ok(f, `${d.pid} 월별 흐름 블록`);
     assert.equal(f.items.length, d.count, `${d.pid} ${d.count}달`);
@@ -78,25 +107,35 @@ test('네 리포트 — 월별 흐름이 모두 있고, 달마다 문장이 다�
 
 test('네 리포트 — 같은 달이라도 리포트마다 다른 이야기를 한다', () => {
   /* 창이 리포트마다 달라도(재회운은 이번 달부터) 같은 달을 골라 문장을 견준다 */
+  /* 연애운은 그래프 + 짧은 목록이라 긴 월별 문장을 견주지 않는다 — 나머지 세 리포트만 견준다 */
+  const three = DOMAINS.filter((d) => d.pid !== 'love');
   const byMonth = {};
-  for (const d of DOMAINS) {
+  for (const d of three) {
     byMonth[d.pid] = {};
     for (const text of flowOf(d.pid, d.count).items) {
       const [head, body] = text.split(' 기운 — ');
       byMonth[d.pid][head] = body;
     }
   }
-  const shared = Object.keys(byMonth.love).filter((k) => DOMAINS.every((d) => byMonth[d.pid][k]));
-  assert.ok(shared.length >= 6, `네 리포트가 함께 보는 달 ${shared.length}개`);
+  const shared = Object.keys(byMonth.reunion).filter((k) => three.every((d) => byMonth[d.pid][k]));
+  assert.ok(shared.length >= 6, `세 리포트가 함께 보는 달 ${shared.length}개`);
   for (const month of shared) {
-    const bodies = new Set(DOMAINS.map((d) => byMonth[d.pid][month]));
-    assert.equal(bodies.size, DOMAINS.length, `${month} 네 리포트 문장이 서로 달라야 한다`);
+    const bodies = new Set(three.map((d) => byMonth[d.pid][month]));
+    assert.equal(bodies.size, three.length, `${month} 세 리포트 문장이 서로 달라야 한다`);
   }
 });
 
 test('네 리포트 — 기준일이 바뀌면 창도 따라 움직인다', () => {
   const other = new Date('2027-03-02T03:00:00Z'); // 서울 3월 2일 12시
   for (const d of DOMAINS) {
+    if (d.pid === 'love') {
+      const f = loveFlowOf(d.count, other);
+      const first = addMonths(2027, 3, -d.back);
+      const last = addMonths(2027, 3, -d.back + d.count - 1);
+      assert.ok(f.items[0].startsWith(`${first.year}년 ${first.month}월`), `love 시작 달 ${f.items[0].slice(0, 12)}`);
+      assert.ok(f.items[d.count - 1].startsWith(`${last.year}년 ${last.month}월`), `love 끝 달 ${f.items[d.count - 1].slice(0, 12)}`);
+      continue;
+    }
     const f = flowOf(d.pid, d.count, other);
     const first = addMonths(2027, 3, -d.back);
     const last = addMonths(2027, 3, -d.back + d.count - 1);
@@ -120,7 +159,8 @@ test('네 리포트 — 요약(가장 좋은 달·조심할 달)은 지난 달�
 
 test('네 리포트 — 요약 카드와 기준 안내가 화면 블록으로 들어간다', () => {
   for (const d of DOMAINS) {
-    const f = flowOf(d.pid, d.count);
+    const f = d.pid === 'love' ? loveFlowOf(d.count) : flowOf(d.pid, d.count);
+    assert.ok(f, `${d.pid} 월별 흐름 블록`);
     const from = addMonths(2026, 11, -d.back);
     const to = addMonths(2026, 11, -d.back + d.count - 1);
     const span = `${from.year}년 ${from.month}월 ~ ${to.year}년 ${to.month}월`;

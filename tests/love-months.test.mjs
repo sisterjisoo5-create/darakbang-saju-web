@@ -138,7 +138,7 @@ test('연애 월별 인연 — 짧은 한 줄(loveMonthLine)도 기준일·창·
   assert.ok(line.includes('인연의 별'), line);
 });
 
-test('연애운 섹션 — 10년 대운 표는 그대로 두고 그 아래에 월별 인연 달력이 붙는다', () => {
+test('연애운 섹션 — 10년 대운 표는 그대로 두고 그 아래에 월별 인연 그래프가 붙는다', () => {
   const chart = computeChart(ME);
   const sections = loveSections(chart, null, { now: NOW });
   const when = sections.find((s) => s.id === 'lf-when');
@@ -149,21 +149,65 @@ test('연애운 섹션 — 10년 대운 표는 그대로 두고 그 아래에 �
   assert.ok(texts.some((v) => v.includes('대운')), '대운 문단 유지');
   assert.ok(when.blocks.some((b) => b.t === 'table' && b.head[0] === '대운'), '대운 표 유지');
 
-  // ② 결제일 기준 앞뒤 월별 인연
+  // ② 결제일 기준 앞뒤 월별 인연 — 그래프 + 짧은 목록 (어려운 말 없이)
   const sub = when.blocks.find((b) => b.t === 'sub' && b.v.includes('2026년 8월 ~ 2027년 5월'));
   assert.ok(sub, '월별 인연 소제목');
   const intro = when.blocks.find((b) => b.t === 'p' && b.v.includes('결제일(2026년 11월)'));
   assert.ok(intro, '기준일 안내 문단');
+  assert.ok(!intro.v.includes('월건'), '월건(月建) 같은 어려운 말은 빼기');
+  const bar = when.blocks.find((b) => b.t === 'bar');
+  assert.ok(bar, '인연 온도 그래프 없음');
+  assert.equal(bar.v.length, 10, '열 달 그래프');
+  for (const x of bar.v) {
+    assert.match(x.label, /^\d{4}년 \d+월$/, `그래프 라벨 ${x.label}`);
+    assert.ok(Number.isInteger(x.value) && x.value >= 0 && x.value <= 100, `그래프 값 ${x.value}`);
+    assert.ok(x.note && x.note.length > 0, '그래프 한 줄 없음');
+  }
   const list = when.blocks.find((b) => b.t === 'li' && b.v.length === 10);
   assert.ok(list, '열 달 목록');
-  assert.equal(list.v.filter((x) => x.includes('기운 —')).length, 10, '달마다 기운 표기');
+  for (const x of list.v) {
+    assert.match(x, /^\d{4}년 \d+월 — /, `월 목록 한 줄 ${x}`);
+    assert.ok(!x.includes('기운 —') && !x.includes('월지') && !x.includes('월건'), `어려운 말 ${x}`);
+  }
   const kv = when.blocks.find((b) => b.t === 'kv' && b.v.some(([k]) => k === '가장 문이 열린 달'));
   assert.ok(kv, '가장 열린 달 · 말을 고를 달 요약');
 
-  // ③ 순서 — 대운 표 다음에 월별 달력
+  // ③ 순서 — 대운 표 다음에 월별 인연
   const iTable = when.blocks.findIndex((b) => b.t === 'table');
   const iSub = when.blocks.findIndex((b) => b === sub);
   assert.ok(iTable < iSub, '대운 표 → 월별 인연 순서');
+  const iBar = when.blocks.findIndex((b) => b === bar);
+  assert.ok(iSub < iBar && iBar < when.blocks.findIndex((b) => b === list), '소제목 → 그래프 → 목록 순서');
+});
+
+test('연애운 전면 개편 — 생각·행동·끌림·식는 순간, 배우자궁 자미두수 명시, 처방 삭제', () => {
+  const chart = computeChart(ME);
+  const sections = loveSections(chart, null, { now: NOW });
+  const ids = sections.map((s) => s.id);
+  assert.deepEqual(ids, ['lf-heart', 'lf-mind', 'lf-drawn', 'lf-when', 'lf-bu']);
+  assert.ok(!ids.includes('lf-guide'), '연애 처방 세 가지는 삭제');
+  assert.ok(!ids.includes('lf-pattern'), '끌리는 사람 섹션은 lf-drawn으로 통합');
+
+  // 생각 → 행동 → 후회 + 금사빠/금사식
+  const mind = sections.find((s) => s.id === 'lf-mind');
+  const mindText = mind.blocks.map((b) => (typeof b.v === 'string' ? b.v : Array.isArray(b.v) ? b.v.join(' ') : '')).join(' ');
+  assert.ok(mindText.includes('생각 —') && mindText.includes('행동 —') && mindText.includes('한 번 더 생각하면 —'), '생각·행동·후회 나열 없음');
+  assert.ok(mind.blocks.some((b) => b.t === 'kv' && b.v.some(([k]) => k === '내 사랑 속도')), '금사빠/금사식 판정 없음');
+
+  // 끌리는 사람 + 식는 순간
+  const drawn = sections.find((s) => s.id === 'lf-drawn');
+  const drawnText = drawn.blocks.map((b) => (typeof b.v === 'string' ? b.v : Array.isArray(b.v) ? b.v.join(' ') : '')).join(' ');
+  assert.ok(drawnText.includes('끌리는 사람'), '끌리는 사람 없음');
+  assert.ok(drawnText.includes('마음이 식는 순간'), '식는 순간 없음');
+
+  // 배우자 자리 — 자미두수 출처 명시 + 배우자궁 설명, 말미 한 문장으로 마무리
+  const bu = sections.find((s) => s.id === 'lf-bu');
+  const buText = bu.blocks.map((b) => (typeof b.v === 'string' ? b.v : '')).join(' ');
+  assert.ok(buText.includes('자미두수에서 가져왔어요'), '자미두수 출처 명시 없음');
+  assert.ok(buText.includes('배우자궁(부처궁)이란?') && buText.includes('12궁 중 세 번째 자리'), '배우자궁 설명 없음');
+  const last = sections[sections.length - 1];
+  assert.equal(last.blocks[last.blocks.length - 1].t, 'q', '말미 한 문장 마무리 없음');
+  assert.ok(last.blocks[last.blocks.length - 1].v.includes('사랑은 온도가 아니라 방향이에요'), '마무리 문장');
 });
 
 test('연애운 화면 — 월별 인연 블록이 캡처·인쇄에서도 쓰는 블록 타입만 쓴다', () => {

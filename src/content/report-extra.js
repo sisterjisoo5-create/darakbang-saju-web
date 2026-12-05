@@ -4,7 +4,7 @@
 import { ILGAN, JIJI, TTI, SIPSUNG_DETAIL, OHAENG_DETAIL, JAMI_STAR_MEANING, DAEWOON_TONE } from './data.js';
 import { OHAENG, OHAENG_META } from '../engine/constants.js';
 import { branchRelation, withJosa } from '../engine/compat.js';
-import { loveMonthTiming } from './love-months.js';
+import { loveMonthTiming, LOVE_TIERS } from './love-months.js';
 import { reunionMonthNote } from './month-notes.js';
 import { reunionFlow, careerFlow, wealthFlow, flowBlocks } from './month-flow.js';
 
@@ -93,6 +93,53 @@ function starJosa(names, withBatchim, withoutBatchim) {
 }
 
 /* ─────────────── 연애운 · 사랑운 ─────────────── */
+
+/** 사랑에 빠지면 — 생각 → 행동 → 후회 (일간별, ILGAN.love의 결을 따른다) */
+const LOVE_PATTERN = {
+  갑: ['서운해도 "상대가 알아주겠지" 하고 기다려요.', '말을 안 하고 기다리다가 마음이 식어요.', '기다리기 전에, 서운하면 그날 한 마디만 해 보세요. 후회는 말하지 않은 데서 와요.'],
+  을: ['"내가 원하는 건 나중에 말해도 돼" 하고 상대 기분부터 맞춰요.', '내가 원하는 걸 잃어버린 채 애매한 관계에 오래 머물러요.', '애매함이 당신을 소모시켜요. "나는 이게 좋아"를 먼저 말해 보세요.'],
+  병: ['"이 열기를 상대도 다 받아줄 거야" 하고 표현을 쏟아요.', '상대가 열기를 다 받아주지 못하면 서운함이 커져요.', '서운하면 표현을 줄이기보다, 지칠 때 조명을 잠깐 꺼줄 사람을 찾아보세요.'],
+  정: ['"한 사람에게 깊게 빠지면 돼" 하고 천천히 다가가요.', '시작하면 오래 가는데, 질투가 두려움으로 번질 때가 있어요.', '질투는 사랑이 아니라 "혹시 덜 사랑하면 어쩌지"라는 두려움이에요. 두려움은 말로 풀어요.'],
+  무: ['"말보다 행동이면 알아줄 거야" 하고 행동으로 보여줘요.', '상대가 못 알아채면 서운해져요. 무뚝뚝함이 무관심으로 읽혀요.', '한 달에 한 번은 말로 해주세요. 행동에 말 한 줄이 붙으면 오해가 줄어요.'],
+  기: ['"챙기면 사랑이 전해질 거야" 하고 상대 생활을 편하게 만들어 줘요.', '상대가 당신을 "편한 사람"으로만 대하게 돼요.', '설렘은 챙김에서 오지 않아요. 가끔은 챙기지 마세요. 그 빈자리가 당신의 설렘이에요.'],
+  경: ['"직진이 답이야" 하고 고백을 던져요.', '표현이 짧아서 상대가 "사랑받고 있다"는 느낌을 못 받을 때가 있어요.', '말 한마디를 아끼지 마세요. 당신의 세 글자가 상대에게는 한 계절이에요.'],
+  신: ['"취향이 맞아야 마음이 열려" 하고 문을 닫아 둬요.', '서운함을 말로 안 하고 표정으로만 해서, 상대는 그걸 시험으로 읽어요.', '서운함은 표정이 아니라 말로 전해요. 말 한 마디가 시험을 대화로 바꿔요.'],
+  임: ['"자유가 있어야 사랑도 있어" 하고 구속을 피해요.', '구속받는 느낌이 들면 조용히 멀어져요.', '멀어지기 전에, 속마음을 한 문장이라도 먼저 열어 주세요.'],
+  계: ['"좋아하면 다 기억하면 돼" 하고 상대의 모든 걸 기억해요.', '확인 없이 혼자 결론을 내려요.', '"물어보기"가 관계를 살려요. 결론보다 질문이 먼저예요.'],
+};
+
+/** 나는 금사빠일까, 금사식일까 (일간별 한 줄) */
+const LOVE_PACE = {
+  갑: { type: '금사빠', line: '먼저 고백하는 쪽이라 시작은 빨라요. 다만 서운함을 말로 안 하고 기다리다 보면, 식는 것도 조용히 와요.' },
+  을: { type: '느리게 빠지고 오래 가요', line: '정이 들면 쉽게 못 끊는 결이라, 시작은 느린데 한 번 빠지면 오래 가요.' },
+  병: { type: '금사빠', line: '표현이 과감하고 고백이 빨라요. 다만 상대가 열기를 다 받아주지 못하면 서운함이 커져서 식기도 빨라요.' },
+  정: { type: '느리게 빠지고 오래 가요', line: '한 사람에게 깊게 빠지는 타입이라 시작은 느리지만, 시작하면 오래가요.' },
+  무: { type: '천천히, 행동으로', line: '말보다 행동이 먼저라 빠지는 속도도 천천히 와요. 대신 한 번 정들면 쉽게 식지 않아요.' },
+  기: { type: '천천히 스며들어요', line: '헌신적으로 챙기다 보면 어느새 깊어져 있어요. 빠지는 건 느린데, 식는 건 더 느려요.' },
+  경: { type: '금사빠', line: '직진하는 고백이라 시작이 빨라요. 다만 표현이 짧아서 상대가 모르면 마음이 식을 수 있어요.' },
+  신: { type: '느리게 빠지고 깊게 가요', line: '취향이 안 맞으면 마음이 잘 안 열려요. 그래서 시작은 느린데, 한 번 열리면 깊어요.' },
+  임: { type: '금사식', line: '자유를 중요하게 여겨서, 구속받는 느낌이 들면 조용히 멀어져요. 식는 건 빠를 수 있어요.' },
+  계: { type: '조용히 빠르게 빠져요', line: '겉은 조용한데 속은 이미 깊어져 있어요. 좋아하면 상대의 모든 걸 기억하는 게 그 증거예요.' },
+};
+
+/** 마음이 식는 순간 — 어떤 행동을 보면 금방 식는지 (일간별 한 줄) */
+const COOL_TRIGGER = {
+  갑: '서운함을 알아주지 않을 때 — 말을 안 해도 알아주길 바라는데, 그걸 못 알아채면 마음이 조용히 식어요.',
+  을: '내가 원하는 걸 계속 미룰 때 — 맞춰주기만 하다 지치면, 애매한 관계에서 빠져나와요.',
+  병: '열기를 받아주지 않을 때 — 표현이 과감한 만큼, 반응이 시원찮으면 서운함이 커져요.',
+  정: '덜 사랑받는다고 느낄 때 — 질투가 두려움으로 번지면, 확인하려 들다가 지쳐요.',
+  무: '행동을 못 알아챌 때 — 말보다 행동으로 보여주는데, 그걸 못 알아채면 서운해져요.',
+  기: '챙김을 당연하게 여길 때 — 편한 사람으로만 대하면, 설렘이 식어요.',
+  경: '짧은 말을 오해할 때 — 세 글자도 안 되는 말이 오해되면 마음이 닫혀요.',
+  신: '서운함을 시험으로 읽을 때 — 표정으로만 한 서운함을 상대가 모르면, 문이 닫혀요.',
+  임: '구속하려 들 때 — 자유를 조이면 조용히 멀어져요.',
+  계: '확인 없이 결론 내릴 때 — 물어보지 않고 혼자 결론 내리면, 오해가 쌓여 식어요.',
+};
+
+/** 인연 온도 그래프 — 달의 결별 높이 (0~100) */
+const TIER_SCORE = { open: 90, mixed: 75, link: 70, warm: 65, real: 55, daily: 45, quiet: 40, guard: 30, rival: 25, shake: 20 };
+const TIER_COLOR = { open: '#C2A05F', mixed: '#C2A05F', link: '#7BA88B', warm: '#D08063', real: '#6E8FC9', daily: '#AEB6C2', quiet: '#6E8FC9', guard: '#D08063', rival: '#D08063', shake: '#D08063' };
+
 export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
   const il = ILGAN[chart.dayMaster.ko];
   const jj = JIJI[chart.pillars.day.branchKo];
@@ -134,30 +181,57 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
           ['사주 온도', `${temp}°C · ${tempWord(temp)} 편`],
           ['배우자 자리', bu ? `${bu.branchKo}(${bu.branchHan}) 자리 · ${buStars.join(' · ') || '공궁'}` : '시간 미상으로 계산 제외'],
         ] },
-        { t: 'p', v: `${il.love[0]}` },
         { t: 'p', v: `사주 온도 ${temp}°C는 ${tempWord(temp)} 쪽이에요. ${chart.ohaeng.count.화 >= 2 ? '화가 강해 감정이 먼저 올라와요. 좋아하는 마음도 빨리 뜨거워지고 빨리 식습니다.' : chart.ohaeng.count.화 === 0 ? '화가 비어 있어 좋아해도 티가 잘 안 나요. 상대는 당신의 마음을 반쯤만 읽습니다.' : '화와 수의 균형이 무난해, 감정의 온도가 급하게 출렁이지는 않아요.'}` },
         { t: 'bar', v: OHAENG.map((o) => ({ label: `${o}(${OHAENG_META[o].han})`, value: chart.ohaeng.count[o] || 0, max: 5, note: OHAENG_META[o].keyword })) },
-        { t: 'p', v: il.love[1] },
       ],
     },
     {
-      id: 'lf-pattern',
-      heading: '끌리는 사람, 오래 가는 사람',
-      kicker: 'PATTERN',
+      id: 'lf-mind',
+      heading: '사랑에 빠지면 — 생각, 행동, 그리고 후회',
+      kicker: 'MIND',
+      locked: true,
+      freeBlocks: 1,
+      blocks: [
+        { t: 'p', v: `${il.love[0]}` },
+        { t: 'sub', v: '생각이 행동이 되는 순간' },
+        { t: 'li', v: [
+          `생각 — ${LOVE_PATTERN[chart.dayMaster.ko][0]}`,
+          `행동 — ${LOVE_PATTERN[chart.dayMaster.ko][1]}`,
+          `한 번 더 생각하면 — ${LOVE_PATTERN[chart.dayMaster.ko][2]}`,
+        ] },
+        { t: 'sub', v: '나는 금사빠일까, 금사식일까' },
+        { t: 'kv', v: [
+          ['내 사랑 속도', LOVE_PACE[chart.dayMaster.ko].type],
+          ['왜 그런지', LOVE_PACE[chart.dayMaster.ko].line],
+        ] },
+        { t: 'q', v: '생각이 행동이 되고, 행동이 후회가 되기 전에 — 한 번 더 생각하고, 한 번은 말해 보세요.' },
+      ],
+    },
+    {
+      id: 'lf-drawn',
+      heading: '끌리는 사람, 마음이 식는 순간',
+      kicker: 'DRAWN',
       locked: true,
       freeBlocks: 1,
       blocks: [
         { t: 'sub', v: `일지 ${chart.pillars.day.branchKo} — ${jj.tone}` },
         { t: 'p', v: jj.line },
-        { t: 'p', v: `당신에게 강하게 끌리는 쪽은 ${strongest} 기운이 넘치는 사람이에요. ${OHAENG_DETAIL[strongest].excess.split('.')[0]}. 그 사람과 있으면 처음엔 뜨겁지만, 같은 기운끼리 부딪히면 둘 다 지칩니다.` },
-        { t: 'p', v: missing.length
-          ? `오래 가는 사람은 반대예요. 당신에게 없는 ${missing.join('·')} 기운을 가진 사람 — ${missing.map((o) => OHAENG_DETAIL[o].need).join(' / ')} 같은 결을 가진 사람이 마음을 편하게 만듭니다.`
-          : '오행이 고르게 있어 어느 쪽과도 시작할 수 있는 사주예요. 대신 상대의 온도에 끌려가지 않으려면 내 기준을 먼저 세워야 합니다.' },
+        { t: 'sub', v: '어떤 사람에게 끌리나' },
+        { t: 'li', v: [
+          `끌리는 사람 — 당신에게 강하게 끌리는 쪽은 ${strongest} 기운이 넘치는 사람이에요. ${OHAENG_DETAIL[strongest].excess.split('.')[0]}. 그 사람과 있으면 처음엔 뜨겁지만, 같은 기운끼리 부딪히면 둘 다 지칩니다.`,
+          missing.length
+            ? `오래 가는 사람 — 당신에게 없는 ${missing.join('·')} 기운을 가진 사람. ${missing.map((o) => OHAENG_DETAIL[o].need).join(' / ')} 같은 결을 가진 사람이 마음을 편하게 만듭니다.`
+            : '오래 가는 사람 — 오행이 고르게 있어 어느 쪽과도 시작할 수 있는 사주예요. 대신 상대의 온도에 끌려가지 않으려면 내 기준을 먼저 세워야 합니다.',
+        ] },
         { t: 'chips', v: [
           `인연의 별 ${s1}·${s2} × ${starCount}`,
           `끌림: ${strongest} 과다`,
           `안정: ${missing.length ? missing.join('·') : '균형'}`,
         ] },
+        { t: 'sub', v: '마음이 식는 순간' },
+        { t: 'p', v: COOL_TRIGGER[chart.dayMaster.ko] },
+        { t: 'p', v: il.love[1] },
+        { t: 'q', v: '끌림은 시작이고, 식는 순간을 아는 게 오래 가는 법이에요. 식기 전에 한 번만 말해 보세요.' },
       ],
     },
     {
@@ -177,17 +251,18 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
         { t: 'sub', v: `${timing.fromLabel} ~ ${timing.toLabel} — 달마다의 인연` },
         {
           t: 'p',
-          v: `결제일(${timing.basis.label})을 기준으로 석 달 전부터 여섯 달 뒤까지, 열 달의 월건(月建)을 세워 봤어요. 지난 달들은 이미 지나간 자리이니 그때 누가 스쳐 갔는지 떠올려 보고, 앞으로의 달은 약속을 잡는 데 쓰면 좋습니다.`,
+          v: `결제일(${timing.basis.label})을 기준으로 석 달 전부터 여섯 달 뒤까지, 열 달의 인연 흐름을 봤어요. 지난 달들은 그때 누가 스쳐 갔는지 떠올려 보고, 앞으로의 달은 약속을 잡는 데 쓰면 좋습니다.`,
         },
         {
           t: 'kv',
           v: [
-            ['가장 문이 열린 달', timing.best ? `${timing.best.label}(${timing.best.ko}월)` : '—'],
-            [timing.worstLabel, timing.worst ? `${timing.worst.label}(${timing.worst.ko}월)` : '—'],
-            ['내 인연의 별', `${timing.spouseStars.join('·')} · 내 일지 ${timing.dayBranchKo}`],
+            ['가장 문이 열린 달', timing.best ? timing.best.label : '—'],
+            [timing.worstLabel, timing.worst ? timing.worst.label : '—'],
+            ['열 달', '지난 3개월 + 이번 달 + 앞으로 6개월'],
           ],
         },
-        { t: 'li', v: timing.months.map((m) => m.text) },
+        { t: 'bar', v: timing.months.map((m) => ({ label: m.label, value: TIER_SCORE[m.tier] ?? 45, max: 100, note: LOVE_TIERS[m.tier].title, color: TIER_COLOR[m.tier] || '#AEB6C2' })) },
+        { t: 'li', v: timing.months.map((m) => `${m.label} — ${LOVE_TIERS[m.tier].title}`) },
         { t: 'p', v: `달이 비켜 가는 때는 운이 아니라 내가 만드는 자리가 먼저예요. ${timing.best ? `가장 문이 열린 ${timing.best.label}에 모임·소개·약속을 몰아 두세요.` : ''}` },
         { t: 'q', v: '인연은 찾아오는 게 아니라, 내가 나가 있는 자리에서 만납니다.' },
       ],
@@ -199,6 +274,9 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
       locked: true,
       freeBlocks: 1,
       blocks: [
+        { t: 'p', v: '이 내용은 자미두수에서 가져왔어요. 사주가 "나"를 본다면, 자미두수는 "나와 사람 사이"를 보는 지도예요. 그래서 배우자 자리는 사주가 아니라 자미두수로 읽습니다.' },
+        { t: 'sub', v: '배우자궁(부처궁)이란?' },
+        { t: 'p', v: '자미두수 12궁 중 세 번째 자리로, 명궁에서 두 칸 떨어진 곳에 있어요. 배우자·연애·결혼의 자리를 보는 궁으로, 여기에 어떤 별이 앉아 있느냐에 따라 끌리는 사람의 결이 달라져요. 별이 없으면(공궁) 맞은편 자리의 기운을 빌려 봐요.' },
         { t: 'p', v: bu
           ? `자미두수 부처궁은 ${bu.branchKo}(${bu.branchHan}) 자리, ${buStars.length ? `${starLine(buStars)}${starJosa(buStars, '이', '가')} 앉아 있어요.` : '비어 있어 맞은편 기운을 빌려 씁니다.'} ${buStars.length ? JAMI_STAR_MEANING[buStars[0]] : '배우자의 형태를 스스로 정하는 사주라, 내가 어떤 사람에게 문을 여는지가 곧 배우자상이 됩니다.'}`
           : '시간을 몰라 자미두수는 계산하지 않았어요. 시간을 넣으면 배우자 자리까지 읽어 드립니다.' },
@@ -206,20 +284,6 @@ export function loveSections(chart, jami, { freeBlocks = 2, now } = {}) {
           buStars.length ? `${buStars[0]}의 결 — ${JAMI_STAR_MEANING[buStars[0]]}` : '공궁 — 상대의 조건보다 내 삶의 형태가 먼저 정해집니다.',
           `띠로 보는 인연 — ${TTI[chart.dii].charm}`,
           '이 사람과 맞는지 볼 때는 첫인상보다 "대화가 끝난 뒤의 피로감"을 보세요.',
-        ] },
-      ],
-    },
-    {
-      id: 'lf-guide',
-      heading: '연애 처방 세 가지',
-      kicker: 'GUIDE',
-      locked: true,
-      freeBlocks: 1,
-      blocks: [
-        { t: 'li', v: [
-          chart.ohaeng.count.화 === 0 ? '좋아하면 말로 하세요. 이 사주는 티가 안 나서, 표현하지 않으면 없는 것과 같아요.' : '감정이 올라온 날의 고백과 이별 통보는 하루 미루세요. 이 사주의 화는 식는 데 시간이 걸리지 않습니다.',
-          sc['정인'] || sc['편인'] ? '혼자 있는 시간을 달라고 미리 말해 두세요. 설명 없는 침묵은 이 사주에게 가장 큰 오해를 만듭니다.' : '상대의 사정을 상상하지 말고 물어보세요. 이 사주는 눈치가 빨라서 혼자 결론을 내리기 쉽습니다.',
-          `지금 대운(${cur.ko})에서는 ${curTone.up} 그 리듬에 사람을 얹으면 관계가 자연스럽게 자랍니다.`,
         ] },
         { t: 'q', v: '사랑은 온도가 아니라 방향이에요. 같은 곳을 보고 있는지가 먼저입니다.' },
       ],
