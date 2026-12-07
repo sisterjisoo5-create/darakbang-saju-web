@@ -692,7 +692,7 @@
   background: linear-gradient(168deg, #fdf9ee 0%, #f8efdc 58%, #f2e8d2 100%);
   font-variant-numeric: tabular-nums;
 }
-.money-receipt__brand { font-size: 9px; letter-spacing: 0.2em; color: #9a7f45; }
+.money-receipt__brand { font-size: 8.5px; letter-spacing: 0.14em; color: #9a7f45; white-space: nowrap; }
 .money-receipt__title {
   margin: 7px 0 11px;
   font-family: var(--serif);
@@ -712,9 +712,9 @@
 .money-receipt__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
 .money-receipt__line { display: flex; align-items: baseline; gap: 6px; }
 .money-receipt__no { font-size: 9px; letter-spacing: 0.06em; color: #b3a68c; flex: 0 0 auto; }
-.money-receipt__name { font-size: 13.5px; font-weight: 600; color: #16203a; letter-spacing: -0.01em; }
+.money-receipt__name { font-size: 13.5px; font-weight: 600; color: #16203a; letter-spacing: -0.01em; word-break: keep-all; }
 .money-receipt__lead { flex: 1 1 auto; min-width: 10px; height: 1px; border-bottom: 1px dotted rgba(120, 88, 30, 0.42); transform: translateY(-4px); }
-.money-receipt__pct { flex: 0 0 auto; font-size: 15px; font-weight: 700; color: #16203a; }
+.money-receipt__pct { flex: 0 0 auto; font-size: 15px; font-weight: 700; color: #16203a; white-space: nowrap; }
 .money-receipt__bar { height: 5px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: rgba(120, 88, 30, 0.14); }
 .money-receipt__bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #b8933f, #e6c378); }
 .money-receipt__sub { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: 5px; }
@@ -723,20 +723,16 @@
 .money-receipt__total { display: flex; justify-content: space-between; align-items: baseline; }
 .money-receipt__total span { font-size: 12px; color: #6b6250; letter-spacing: 0.02em; }
 .money-receipt__total b { font-family: var(--serif); font-size: 20px; color: #16203a; }
+/* 누수 지수 줄 — 합계 줄처럼 좌우 양끝 정렬 (왼쪽 라벨, 오른쪽 점수·단계) */
 .money-receipt__index {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
-  margin-top: 12px;
-  padding: 11px 13px;
-  border-radius: 12px;
-  border: 1px solid rgba(150, 60, 40, 0.22);
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin-top: 12px; padding: 11px 13px;
+  border-radius: 12px; border: 1px solid rgba(150, 60, 40, 0.22);
   background: rgba(230, 195, 120, 0.18);
+  font-size: 12px; color: #16203a;
 }
-.money-receipt__index-row { display: flex; align-items: baseline; gap: 3px; font-size: 10.5px; color: #8a7440; }
-.money-receipt__index-row b { margin-left: 6px; font-size: 30px; line-height: 1; color: #8a3b2c; }
-.money-receipt__index-row em { font-style: normal; font-size: 10px; color: #8a8272; }
-.money-receipt__index-grade { grid-column: 2; grid-row: 1; align-self: center; text-align: right; font-size: 11.5px; font-weight: 600; line-height: 1.5; color: #16203a; }
+.money-receipt__index > span { color: #8a7440; }
+.money-receipt__index > b { font-weight: 700; white-space: nowrap; }
 .money-receipt__cut { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; font-size: 12px; color: #9a7f45; }
 .money-receipt__cut::before,
 .money-receipt__cut::after { content: ''; flex: 1 1 auto; border-top: 1px dashed rgba(120, 88, 30, 0.42); }
@@ -761,10 +757,10 @@
 @media (max-width: 620px) {
   .money-receipt__inner { padding: 17px 15px 15px; }
   .money-receipt__title { font-size: 18.5px; }
-  .money-receipt__name { font-size: 12.8px; }
+  .money-receipt__name { font-size: 13px; }
   .money-receipt__pct { font-size: 14px; }
   .money-receipt__desc { font-size: 10px; }
   .money-receipt__jani p { font-size: 13.5px; }
-  .money-receipt__index-row b { font-size: 27px; }
+  .money-receipt__index { font-size: 11px; padding: 10px 12px; }
 }
 

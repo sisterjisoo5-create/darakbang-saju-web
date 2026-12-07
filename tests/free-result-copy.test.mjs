@@ -102,35 +102,65 @@ test('자미두수 무료 카드 — 신궁 대신 복덕궁(마음·행복 포�
   assert.ok(start > 0 && end > start, 'jamiSlimHTML 블록을 찾을 수 있다');
   const slim = mainJs.slice(start, end);
 
-  // 부제 · 안내 문구에 신궁이 남지 않는다
-  assert.ok(slim.includes('복덕궁 ${esc(bk.branchKo)}</small>'), '부제에 복덕궁 자리가 들어간다');
-  assert.ok(slim.includes('무료 카드에서는 명궁·복덕궁까지만 보여 드려요.'), '잠금 안내 문구가 명궁·복덕궁 기준이다');
+  // 제목·부제 — 앱과 동일 (간지·오행국·배우자 운 표기 없음)
+  assert.ok(slim.includes('나의 핵심 별자리'), '제목이 나의 핵심 별자리');
+  assert.ok(slim.includes('타고난 중심과 마음·행복의 자리'), '부제가 타고난 중심과 마음·행복의 자리');
+  assert.ok(!slim.includes('명궁 ${'), '제목에 명궁 자리 표기가 남지 않는다');
+  assert.ok(!slim.includes('배우자 운'), '부제에 배우자 운이 남지 않는다');
+  assert.ok(slim.includes('무료에서는 핵심 두 자리만 먼저 열려요.'), '잠금 안내 작은 글씨가 핵심 두 자리 기준이다');
   assert.ok(!slim.replace(/^\/\*\*[^]*?\*\//, '').includes('신궁'), '무료 카드에 신궁 문구가 남지 않는다 (주석 제외)');
   assert.ok(!slim.includes('나이가 들수록 마음이 기우는 방향'), '옛 신궁 설명 문구가 남지 않는다');
   assert.ok(!slim.includes('jami.sinBranch'), '신궁 지지 데이터를 쓰지 않는다');
 
-  // 두 박스 — 명궁(나의 캐릭터) + 복덕궁(마음·행복 포인트)
-  assert.ok(slim.includes('<b>명궁</b><span class="jami3__desc">(나의 캐릭터)</span>'), '명궁 박스 유지');
-  assert.ok(slim.includes('<b>복덕궁</b><span class="jami3__desc">(마음·행복 포인트)</span>'), '복덕궁 박스 신설');
+  // 두 박스 — 명궁(나의 핵심 자리) + 복덕궁(마음·행복 자리), 톤 통일 (둘 다 금색)
+  assert.ok(slim.includes('<b>명궁</b><span class="jami3__desc">(나의 핵심 자리)</span>'), '명궁 박스 유지');
+  assert.ok(slim.includes('<b>복덕궁</b><span class="jami3__desc">(마음·행복 자리)</span>'), '복덕궁 박스 신설');
   assert.ok(slim.includes('jami.bokdeokPalace'), '엔진의 복덕궁 데이터를 그대로 쓴다');
-  assert.match(slim, /bk\.main\.length \? '' : ' · 빌려옴'/, '공궁이면 빌려옴 표시');
+  assert.equal((slim.match(/jami3__item--main/g) || []).length, 2, '명궁·복덕궁 둘 다 같은 금색 톤');
+  assert.ok(!slim.includes('빌려옴'), '빌려옴 표기가 남지 않는다');
+  assert.ok(slim.includes('반대편 자리의 별 기운을 함께 읽어 풀이했어요.'), '공궁이면 반대편 자리 안내');
+  assert.ok(!slim.includes('branchHan'), '별 이름 뒤 한자 표기가 남지 않는다');
   assert.ok(slim.includes('마음의 온도가 상황에 따라 크게 달라지는 편이에요.'), '빈 복덕궁 설명이 있다');
 
   // 잠금 박스 제목·이어지는 문구 정리
-  assert.ok(slim.includes('부처궁(배우자 자리) · 12궁 전체 지도'), '잠금 박스 제목 유지');
+  assert.ok(slim.includes('배우자 자리 · 12가지 전체 별자리'), '잠금 박스 제목 유지');
   const lockedP = slim.slice(slim.indexOf('jami3__locked"'), slim.indexOf('</div>`;'));
   assert.ok(!lockedP.includes('신궁'), '잠금 박스 문구에 신궁 언급이 없다');
-  assert.ok(lockedP.includes('배우자가 들어오는 자리와 12궁 전체, 재백궁·관록궁·대운까지는'), '이어지는 문구 유지');
+  assert.ok(!lockedP.includes('재백궁') && !lockedP.includes('관록궁') && !lockedP.includes('질액궁'), '잠금 박스 문구에 어려운 궁 이름이 없다');
+  assert.ok(!lockedP.includes('무료 시트') && !lockedP.includes('심층 리포트'), '잠금 박스 문구에 웹사이트 표현이 없다');
+  assert.ok(lockedP.includes("배우자가 들어오는 자리부터 재물·직업·건강까지 12가지 전체 풀이는 운세 탭의 '자미두수 심층'에서 이어서 볼 수 있어요."), '이어지는 문구 유지');
 });
 
-test('자미두수 무료 카드 — 복덕궁 14주성 한 줄 설명이 준비되어 있다', () => {
-  const start = mainJs.indexOf('function BOKDEOK_LINE');
-  const end = mainJs.indexOf('function jamiSlimHTML');
-  assert.ok(start > 0 && end > start, 'BOKDEOK_LINE 블록을 찾을 수 있다');
-  const fn = mainJs.slice(start, end);
-  for (const star of ['자미', '천기', '태양', '무곡', '천동', '염정', '천부', '태음', '탐랑', '거문', '천상', '천량', '칠살', '파군']) {
-    assert.match(fn, new RegExp(`${star}: `), `복덕궁 설명에 ${star} 이 없다`);
+test('자미두수 무료 카드 — 14주성 풀이가 3~4문장 합쇼체로 준비되어 있다', () => {
+  const stars = ['자미', '천기', '태양', '무곡', '천동', '염정', '천부', '태음', '탐랑', '거문', '천상', '천량', '칠살', '파군'];
+  for (const [fn, label] of [
+    ['MINGONG_STAR_LINE', '명궁'],
+    ['MINGONG_STAR_BLEND', '명궁 두 번째 별'],
+    ['BOKDEOK_STAR_LINE', '복덕궁'],
+    ['BOKDEOK_STAR_BLEND', '복덕궁 두 번째 별'],
+  ]) {
+    const start = mainJs.indexOf(`function ${fn}`);
+    assert.ok(start > 0, `${fn} 블록을 찾을 수 있다`);
+    const end = mainJs.indexOf('\n}\n', start);
+    const block = mainJs.slice(start, end);
+    for (const star of stars) {
+      assert.match(block, new RegExp(`${star}: `), `${label} 설명에 ${star} 이 없다`);
+    }
   }
+  // 명궁·복덕궁 본풀이는 3~4문장 합쇼체 (짧은 추상 문장이 아니다)
+  for (const fn of ['MINGONG_STAR_LINE', 'BOKDEOK_STAR_LINE']) {
+    const start = mainJs.indexOf(`function ${fn}`);
+    const end = mainJs.indexOf('\n}\n', start);
+    const block = mainJs.slice(start, end);
+    for (const star of stars) {
+      const m = block.match(new RegExp(`${star}: '([^']*)'`));
+      assert.ok(m && m[1].length > 100, `${fn} ${star} 풀이가 3~4문장 분량이다`);
+      assert.ok((m[1].match(/니다\./g) || []).length >= 2, `${fn} ${star} 풀이가 합쇼체이다`);
+    }
+  }
+  // 별이 2개면 두 번째 별 핵심 포인트를 이어 붙인다
+  assert.ok(mainJs.includes("stars[1] ? MINGONG_STAR_BLEND(stars[1]) : ''"), '명궁 두 번째 별 조합');
+  assert.ok(mainJs.includes("stars[1] ? BOKDEOK_STAR_BLEND(stars[1]) : ''"), '복덕궁 두 번째 별 조합');
 });
 
 test('유료 자미두수 — 신궁은 심층 리포트와 명반판에 그대로 남는다', () => {

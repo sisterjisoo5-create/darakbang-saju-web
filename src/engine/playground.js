@@ -765,7 +765,7 @@ export function moneyLeak(chart, { now = new Date() } = {}) {
     `1위 ${top.short} ${top.percent}%`,
     `2위 ${holes[1].short} ${holes[1].percent}% · 3위 ${holes[2].short} ${holes[2].percent}%`,
     `월 누수 지수 ${index}/100 (${grade.step}단계 ${grade.label})`,
-    `자니 왈: “${top.roast}”`,
+    `자니 한마디: “${top.roast}”`,
     '',
     '@3f.zanie #사주보는3층다락방 #돈새는구멍',
   ].join('\n');

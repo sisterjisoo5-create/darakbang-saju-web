@@ -60,6 +60,30 @@ test("05 돈 새는 구멍 영수증 — 허브 카드·라우트·이미지·X 
   assert.ok(/class="money-receipt"/.test(mainJs));
 });
 
+test('05 돈 새는 구멍 영수증 — 문구·모바일 줄바꿈 (시발비용 삭제·자니 한마디)', () => {
+  const css = readFileSync(new URL('../src/styles/playground.css', import.meta.url), 'utf8');
+  /* 문구 — 시발비용 삭제, 태그 끝맺음, 자니 한마디 */
+  assert.ok(!contentJs.includes('시발비용'), '시발비용이 남지 않는다');
+  assert.ok(!mainJs.includes('시발비용'), '허브 설명에도 시발비용이 남지 않는다');
+  assert.ok(contentJs.includes("name: '욱해서 지른 충동비용'"), 'stress 이름');
+  assert.ok(contentJs.includes("short: '충동비용'"), 'stress 짧은 이름');
+  assert.ok(contentJs.includes('낮에 열받은 일이 있으면 밤에 쇼핑몰을 엽니다. 산 물건보다 결제 알림이 더 짜릿해서 그렇습니다.'), 'stress line');
+  assert.ok(contentJs.includes('친구가 힘들다 하면 먼저 밥부터 삽니다. 정산은 "됐어"로 끝냅니다. 기억은 안 하는데 카드값은 기억합니다.'), 'hukung line');
+  for (const tag of ['내가 먼저 카드 꺼내는 습관', '낮에 당한 걸 밤에 내 돈으로 푸는 습관', '밤 11시에 배달 앱부터 켜는 습관', '사진 각 나오면 일단 지르는 습관', '카톡방 정보로 들어갔다가 물리는 패턴', '결제만 하고 안 보는 구독 습관']) {
+    assert.ok(contentJs.includes(tag), `태그 끝맺음: ${tag}`);
+  }
+  assert.ok(engineJs.includes('자니 한마디: “${top.roast}”'), '영수증 인스타 문구는 자니 한마디');
+  assert.ok(mainJs.includes('<span>자니 한마디</span>'), '영수증 화면 자니 라벨');
+  assert.ok(cardJs.includes("text(ctx, '자니 한마디'"), '공유 이미지 자니 라벨');
+  /* 모바일 줄바꿈 — 금액 nowrap, 항목명 keep-all, 브랜드 한 줄, 지수 줄 양끝 정렬 */
+  assert.match(css, /\.money-receipt__pct\s*\{[^}]*white-space:\s*nowrap/, '퍼센트 줄바꿈 없음');
+  assert.match(css, /\.money-receipt__amt\s*\{[^}]*white-space:\s*nowrap/, '금액 줄바꿈 없음');
+  assert.match(css, /\.money-receipt__name\s*\{[^}]*word-break:\s*keep-all/, '항목명 한 글자 떨어짐 방지');
+  assert.match(css, /\.money-receipt__brand\s*\{[^}]*white-space:\s*nowrap/, '브랜드 한 줄');
+  assert.match(css, /\.money-receipt__index\s*\{[^}]*display:\s*flex[^}]*justify-content:\s*space-between/, '지수 줄 양끝 정렬');
+  assert.ok(mainJs.includes('<b>${r.leak.index} · 탕진 경보 ${r.leak.step}단계 (${esc(r.leak.label)})</b>'), '지수 줄 한 줄 구조');
+});
+
 test('이미지 저장 — iOS 공유 시트(파일) → 다운로드/미리보기 순서', () => {
   assert.ok(mainJs.includes('navigator.canShare({ files: [file] })'), '파일 공유 지원 확인');
   assert.ok(mainJs.includes('navigator\n      .share({ files: [file]'), '파일을 공유 시트로 넘긴다');

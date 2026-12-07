@@ -123,8 +123,8 @@ test('입력 화면 — 무료 안내는 금빛 한 줄 + 전체풀이 한 줄�
 });
 
 test('자미두수 카드 — 명궁·복덕궁 설명이 궁 이름과 같은 줄에 온다', () => {
-  assert.match(mainJs, /<div class="jami3__head"><b>명궁<\/b><span class="jami3__desc">\(나의 캐릭터\)<\/span><\/div>/);
-  assert.match(mainJs, /<div class="jami3__head"><b>복덕궁<\/b><span class="jami3__desc">\(마음·행복 포인트\)<\/span><\/div>/);
+  assert.match(mainJs, /<div class="jami3__head"><b>명궁<\/b><span class="jami3__desc">\(나의 핵심 자리\)<\/span><\/div>/);
+  assert.match(mainJs, /<div class="jami3__head"><b>복덕궁<\/b><span class="jami3__desc">\(마음·행복 자리\)<\/span><\/div>/);
   assert.match(css, /\.jami3__head\s*\{[^}]*flex-direction:\s*row/, '궁 이름과 설명을 가로로');
   assert.match(css, /\.jami3__desc\s*\{[^}]*display:\s*inline/, '설명은 인라인 (줄바꿈 없음)');
   assert.ok(!/\.jami3__desc\s*\{[^}]*display:\s*block/.test(css), '예전 세로 배치가 남지 않는다');

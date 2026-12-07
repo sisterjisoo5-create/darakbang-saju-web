@@ -798,7 +798,7 @@ function drawReceipt(ctx, data) {
   ctx.fillText('✂', x, cutY - 12);
 
   /* 자니 팩폭 · 돈 지키는 처방 */
-  text(ctx, "JANI'S CALL · 팩폭", x, cutY + 14, { size: 16, color: '#9a7f45', maxWidth: inner, maxLines: 1 });
+  text(ctx, '자니 한마디', x, cutY + 14, { size: 16, color: '#9a7f45', maxWidth: inner, maxLines: 1 });
   const roastEnd = text(ctx, `“${data.jani || ''}”`, x, cutY + 34, {
     size: 27, serif: true, color: INK, maxWidth: inner, lineHeight: 1.45, maxLines: 2,
   });
