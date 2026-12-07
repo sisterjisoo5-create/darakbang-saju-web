@@ -47,7 +47,7 @@ import { renderPlayCard, playCardFile, downloadPlayCard, PLAY_KIND_META } from '
 import { charmReading, secretNote, readSignal, readScenery, moneyLeak } from './engine/playground.js';
 import {
   SIGNAL_STYLE, HTP_ITEMS, HTP_BY_KEY, HTP_SIZE_LABEL,
-  MONEY_RECEIPT_NOTE, MONEY_RECEIPT_KICKER,
+  MONEY_RECEIPT_NOTE, MONEY_RECEIPT_KICKER, SIPSUNG_NATURE,
 } from './content/playground.js';
 import { pushChemistry, otakuType, heavyLoveType, charmJp, jpShareText, buildXIntent } from './engine/jp.js';
 import { JP_COPY, OTAKU_QUESTIONS } from './content/jp.js';
@@ -779,14 +779,15 @@ function faqHTML() {
 
 /* ────────────────────────────────────────────
    다락방 무료 놀이터
-   01 매력살 뜯어보기 · 02 비밀 쪽지 · 03 찐심·밀당 판독기 · 04 풍경 심리테스트
+   01 타고난 십성 성향 · 02 비밀 쪽지 · 03 찐심·밀당 판독기 · 04 풍경 심리테스트
+   매력살(6종)은 놀이터 목록에서 빠졌지만 #/play/charm 화면과 #/free 원국 아래에 그대로 있다
    결제·서버 없음 — 계산은 engine/playground.js, 문장은 content/playground.js
    ──────────────────────────────────────────── */
 
 const SAL_SHORT = { dohwa: '도화', hongyeom: '홍염', cheoneul: '천을', munchang: '문창', hwagae: '화개', yeokma: '역마' };
-/* 결과 화면에 보이는 핵심 4종 — 나머지 두 살은 계산·판독에는 그대로 쓰고 화면에서만 덜어낸다.
-   무료에서는 이름과 한 줄까지만, '언제 연애·재물로 터지는지'는 990원 리포트로 넘긴다 (2026-11-24 시연 님 지시). */
-const SAL_CORE = ['dohwa', 'hongyeom', 'cheoneul', 'yeokma'];
+/* 결과 화면에 보이는 매력살 6종 전부 — 엔진이 계산하는 6가지를 화면에서도 덜어내지 않는다.
+   무료에서는 이름과 한 줄까지만, '언제 연애·재물로 터지는지'는 990원 리포트로 넘긴다 (2026-12-07 시연 님 지시 — 4종 필터 해제). */
+const SAL_CORE = ['dohwa', 'hongyeom', 'cheoneul', 'munchang', 'hwagae', 'yeokma'];
 
 /** 살 카드 한 줄 — 찾았으면 짧은 결, 없으면 짧은 이유 */
 function salOneLine(it) {
@@ -795,10 +796,10 @@ function salOneLine(it) {
 
 const PLAY_CARDS = [
   {
-    no: '01', href: '#/play/charm', char: 'snake', tag: '도화 · 홍염 · 귀인',
-    title: '내 사주 매력살 뜯어보기',
-    desc: '자니가 내 원국에서 ‘남들이 나한테 홀리는 포인트’를 콕 집어줘요. 도화·홍염·귀인이 어느 자리에 앉았는지까지.',
-    more: '매력살 뜯어보기',
+    no: '01', href: '#/play/sipsung', char: 'tiger', tag: '힘이 센 자리 3가지',
+    title: '타고난 십성 성향',
+    desc: '내 원국에서 힘이 센 자리 셋만 골라 타고난 성향을 카드로 보여줘요. 월지부터 연지까지, 중복 없이 최대 3개.',
+    more: '성향 보기',
   },
   {
     no: '02', href: '#/play/note', char: 'jani', tag: '오늘 하루 · 행운 색',
@@ -855,7 +856,7 @@ function playHubView() {
     </section>`;
 }
 
-/* ── 01. 내 사주 매력살 뜯어보기 ───────────── */
+/* ── 내 사주 매력살 뜯어보기 (놀이터 목록에서는 빠졌지만 #/play/charm · #/free에 그대로) ───────────── */
 
 function charmFormView() {
   return `
@@ -863,9 +864,9 @@ function charmFormView() {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">만세력 계산 · 결제 없음</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터</span><span class="chip">만세력 계산 · 결제 없음</span></div>
             <h1>내 사주 매력살 뜯어보기</h1>
-            <p>도화·홍염·천을귀인·역마 — 핵심 4종이 내 원국 어디에 앉았는지 자니가 뜯어봐요. 계산은 진짜 만세력으로 해요.</p>
+            <p>도화·홍염·천을귀인·문창·화개·역마 — 6종이 내 원국 어디에 앉았는지 자니가 뜯어봐요. 계산은 진짜 만세력으로 해요.</p>
           </div>
         </div>
         <div class="sheet">
@@ -929,7 +930,7 @@ function charmResultHTML(r) {
       </div>
       <div class="play-lock">
         <span class="play-lock__k">여기서부터는 990원</span>
-        <p>${r.count > core.length ? `원국에 앉은 ${r.count}개 중 <b>핵심 4종</b>만 먼저 보여 줬어요. ` : ''}이 매력살이 <b>언제 연애·재물로 터지는지</b>, 배우자 자리는 어떤지는 리포트에서 이어 읽어요.</p>
+        <p>이 매력살이 <b>언제 연애·재물로 터지는지</b>, 배우자 자리는 어떤지는 리포트에서 이어 읽어요.</p>
       </div>
       <div class="play-cta">
         <a class="btn btn--primary btn--sm" href="${productHref('love')}">연애운 990원</a>
@@ -950,12 +951,124 @@ function charmView() {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
             <h1>내 사주 매력살 뜯어보기</h1>
-            <p>도화·홍염·천을귀인·역마 핵심 4종을 원국의 자리까지 뜯어봤어요. 매력 온도부터 봐요.</p>
+            <p>도화·홍염·천을귀인·문창·화개·역마 6종을 원국의 자리까지 뜯어봤어요. 매력 온도부터 봐요.</p>
           </div>
         </div>
         ${charmResultHTML(r)}
+        <div class="play-back">
+          <a href="#/play">← 놀이터로</a>
+          <a href="#/input">생년월일 바꾸기</a>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* ── 01. 타고난 십성 성향 (최애톡 원국 보기와 같은 기준) ───────────── */
+
+/* 힘이 센 자리 순서: 월지 → 월간 → 일지 → 시간 → 시지 → 년간 → 연지.
+   중복 없이 최대 3개. 태어난 시간을 모르면 시주(시간·시지)는 null이라 자연히 빠진다. */
+const SIPSUNG_SEATS = [
+  ['monthBranch', '월지'], ['month', '월간'], ['dayBranch', '일지'],
+  ['hour', '시간'], ['hourBranch', '시지'], ['year', '년간'], ['yearBranch', '연지'],
+];
+function sipsungNature(chart) {
+  if (!chart || !chart.ok || !chart.sipsung) return null;
+  const seen = new Set();
+  const items = [];
+  for (const [key, label] of SIPSUNG_SEATS) {
+    const name = chart.sipsung[key];
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const meta = SIPSUNG_NATURE[name];
+    if (!meta) continue;
+    items.push({ name, seat: label, title: meta.title, first: meta.first, points: meta.points });
+    if (items.length >= 3) break;
+  }
+  if (!items.length) return null;
+  return { items, dayStem: chart.dayMaster.ko, dayOhaeng: chart.dayMaster.ohaeng };
+}
+
+function sipsungFormView() {
+  return `
+    <section class="result-page play-page">
+      <div class="wrap-narrow">
+        <div class="result-head">
+          <div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">만세력 계산 · 결제 없음</span></div>
+            <h1>타고난 십성 성향</h1>
+            <p>내 원국에서 힘이 센 자리 셋만 골라 타고난 성향을 보여줘요. 월지부터 연지까지, 중복 없이 최대 3개.</p>
+          </div>
+        </div>
+        <div class="sheet">
+          <div class="sheet__head">
+            <div><div class="sheet__kicker">MYEONG · 내 원국</div><div class="sheet__title">생년월일시를 알려줘</div></div>
+            <div class="sheet__stamp">십성<br />성향</div>
+          </div>
+          ${birthFormHTML(null, {
+            form: 'play-sipsung',
+            submitLabel: '내 타고난 십성 보기 <span style="opacity:.6">→</span>',
+            note: '이 생년월일은 내 원국으로 저장돼요 · 시간을 몰라도 계산됩니다',
+          })}
+        </div>
+        <p class="play-hint">이미 내 사주를 넣어 두었다면 곧바로 결과가 열려요. 다른 사람 생년월일을 넣으면 내 원국이 바뀌니, 내 것만 넣어 주세요.</p>
+        <div class="play-back"><a href="#/play">← 놀이터로</a><span>힘이 센 자리부터 최대 세 가지</span></div>
+      </div>
+    </section>`;
+}
+
+function sipsungResultHTML(r) {
+  const cards = r.items.map((it) => `
+      <div class="sip-card">
+        <div class="sip-card__top">
+          <span class="sip-card__name">${esc(it.name)}</span>
+          <span class="sip-card__seat">${esc(it.seat)}</span>
+        </div>
+        <b class="sip-card__title">${esc(it.title)}</b>
+        <p class="sip-card__first">${esc(it.first)}</p>
+        <ul class="play-points sip-card__points">${it.points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>
+      </div>`).join('');
+
+  return `
+    <div class="sheet">
+      <div class="sheet__head">
+        <div>
+          <div class="sheet__kicker">SIPSUNG · 타고난 십성 성향</div>
+          <div class="sheet__title">${esc(r.dayStem)}일간의 원국<small>힘이 센 자리부터 최대 세 가지 · ${esc(r.dayOhaeng)} 일간</small></div>
+        </div>
+        <div class="sheet__stamp">${r.items.length}가지<br />성향</div>
+      </div>
+      <div class="sip-grid">${cards}</div>
+      <div class="play-lock">
+        <span class="play-lock__k">여기서부터는 990원</span>
+        <p>이 십성이 <b>언제 연애·재물로 터지는지</b>, 내 사주의 흐름은 어떤지는 리포트에서 이어 읽어요.</p>
+      </div>
+      <div class="play-cta">
+        <a class="btn btn--primary btn--sm" href="${productHref('love')}">연애운 990원</a>
+        <a class="btn btn--ghost btn--sm" href="${productHref('saju')}">정통 사주 990원</a>
+        <a class="btn btn--quiet btn--sm" href="${productHref('compat')}">1:1 궁합 무료</a>
+      </div>
+      ${playShareHTML('sipsung')}
+      <p class="play-hint">놀이터 결과는 재미로 봐 주세요. 사주는 정해진 답이 아니라 나를 이해하는 지도예요.</p>
+    </div>`;
+}
+
+function sipsungView() {
+  if (!state.chart) return sipsungFormView();
+  const r = sipsungNature(state.chart);
+  if (!r) return sipsungFormView();
+  return `
+    <section class="result-page play-page">
+      <div class="wrap-narrow">
+        <div class="result-head">
+          <div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
+            <h1>타고난 십성 성향</h1>
+            <p>원국에서 힘이 센 자리 셋만 골랐어요. 타고난 성향, 카드로 확인해요.</p>
+          </div>
+        </div>
+        ${sipsungResultHTML(r)}
         <div class="play-back">
           <a href="#/play">← 놀이터로</a>
           <a href="#/input">생년월일 바꾸기</a>
@@ -1489,6 +1602,22 @@ function handlePlayCharmSubmit(form) {
   setTimeout(() => toast(`${test.dayMaster.ko}일간 · 매력살 ${r ? r.count : 0}개를 찾았어요.`, 3200), 160);
 }
 
+function handlePlaySipsungSubmit(form) {
+  const profile = readBirthForm(form);
+  const test = computeChart(profile);
+  if (!test.ok) {
+    toast(test.errors[0] || '입력값을 확인해 주세요.');
+    return;
+  }
+  state.data.profile = profile;
+  state.data.createdAt = state.data.createdAt || new Date().toISOString();
+  save();
+  syncCharts();
+  render();
+  const r = sipsungNature(state.chart);
+  setTimeout(() => toast(`${test.dayMaster.ko}일간 · 타고난 십성 ${r ? r.items.length : 0}가지를 골랐어요.`, 3200), 160);
+}
+
 function handlePlayReceiptSubmit(form) {
   const profile = readBirthForm(form);
   const test = computeChart(profile);
@@ -1620,6 +1749,16 @@ function playCopyText(kind) {
       '@3f.zanie #사주보는3층다락방 #매력살',
     ].join('\n');
   }
+  if (kind === 'sipsung') {
+    const r = sipsungNature(state.chart);
+    if (!r) return '';
+    return [
+      '✨ 타고난 십성 성향',
+      ...r.items.map((it) => `${it.name}(${it.seat}) — ${it.title}`),
+      '',
+      '@3f.zanie #사주보는3층다락방 #십성',
+    ].join('\n');
+  }
   return '';
 }
 
@@ -1665,6 +1804,14 @@ function playCardData(kind) {
       sals: r.items
         .filter((i) => SAL_CORE.includes(i.key))
         .map((i) => ({ name: i.name, found: i.found, line: salOneLine(i) })),
+    };
+  }
+  if (kind === 'sipsung') {
+    const r = sipsungNature(state.chart);
+    if (!r) return null;
+    return {
+      dayStem: r.dayStem,
+      items: r.items.map((it) => ({ name: it.name, seat: it.seat, title: it.title, first: it.first })),
     };
   }
   if (kind === 'note') {
@@ -2176,6 +2323,7 @@ function resultView() {
   }
   const chart = state.chart;
   const jami = state.jami;
+  const charm = charmReading(chart);
   /* 원형 배지 = 일주(일지) 동물 — 년지 띠가 아니라 내 일주의 동물 하나만 */
   const dayZ = zodiacByBranch(chart.pillars.day.branch);
 
@@ -2207,6 +2355,9 @@ function resultView() {
           ${ohaengBarsHTML(chart)}
 ${zodiacIljuHTML(chart)}
         </div>
+
+        <!-- 원국 아래 매력살 6종 — 놀이터 01번이던 매력살을 무료 맛보기에서도 그대로 (2026-12-07 시연 님 지시) -->
+        ${charm ? charmResultHTML(charm) : ''}
 
         <!-- 오늘의 운세 카드는 무료 원국 화면에서 제거 — 최애궁합 화면에서 다시 쓴다 -->
 
@@ -3075,6 +3226,7 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'partner') handlePartnerSubmit(form);
   if (form.dataset.form === 'bias') handleBiasSubmit(form);
   if (form.dataset.form === 'play-charm') handlePlayCharmSubmit(form);
+  if (form.dataset.form === 'play-sipsung') handlePlaySipsungSubmit(form);
   if (form.dataset.form === 'play-receipt') handlePlayReceiptSubmit(form);
   if (form.dataset.form === 'play-note') handlePlayNoteSubmit(form);
   if (form.dataset.form === 'play-signal') handlePlaySignalSubmit(form);
@@ -4874,6 +5026,7 @@ function route() {
   if (path.startsWith('/product/')) return { name: 'product', id: path.split('/')[2] };
   if (path === '/play') return { name: 'play' };
   if (path === '/play/charm') return { name: 'play-charm' };
+  if (path === '/play/sipsung') return { name: 'play-sipsung' };
   if (path === '/play/note') return { name: 'play-note' };
   if (path === '/play/signal') return { name: 'play-signal' };
   if (path === '/play/scenery') return { name: 'play-scenery' };
@@ -4927,6 +5080,7 @@ function render() {
   if (r.name === 'product') view.innerHTML = productView(r.id);
   else if (r.name === 'play') view.innerHTML = playHubView();
   else if (r.name === 'play-charm') view.innerHTML = charmView();
+  else if (r.name === 'play-sipsung') view.innerHTML = sipsungView();
   else if (r.name === 'play-note') view.innerHTML = noteView();
   else if (r.name === 'play-signal') view.innerHTML = signalView();
   else if (r.name === 'play-scenery') view.innerHTML = sceneryView();

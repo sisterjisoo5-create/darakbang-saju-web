@@ -562,11 +562,31 @@
 .play-page .play-verdict span { font-size: 8.5px; margin-bottom: 2px; }
 .play-page .play-verdict b { font-size: 13px; line-height: 1.6; }
 
-/* 핵심 4종 — 폰에서도 2×2 로 두어 세로 길이를 줄인다 */
+/* 매력살 6종 — 폰에서도 2열로 두어 세로 길이를 줄인다 */
 .sal-grid--core { grid-template-columns: 1fr 1fr; }
 @media (max-width: 720px) {
   .sal-grid--core { grid-template-columns: 1fr 1fr; gap: 6px; }
   .play-page .sal-card { padding: 8px 9px; }
+}
+
+/* 타고난 십성 성향 — 최대 3개 나란히, 폰에서는 세로로 쌓는다 */
+.sip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 2px 0 16px; }
+.sip-card {
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 239, 226, 0.08);
+  background: rgba(9, 14, 27, 0.5);
+}
+.sip-card:first-child { border-color: rgba(230, 195, 120, 0.45); }
+.sip-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.sip-card__name { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+.sip-card__seat { font-size: 9.5px; padding: 2px 8px; border-radius: 999px; flex: none; border: 1px solid rgba(230, 195, 120, 0.45); color: var(--gold, #e6c378); }
+.sip-card__title { display: block; font-size: 13.5px; line-height: 1.6; color: var(--ink); margin-bottom: 6px; }
+.sip-card__first { font-size: 12.2px; line-height: 1.75; color: var(--text-dim); margin-bottom: 8px; }
+.sip-card__points li { font-size: 11.8px; line-height: 1.7; }
+@media (max-width: 720px) {
+  .sip-grid { grid-template-columns: 1fr; }
+  .play-page .sip-card { padding: 10px 11px; }
 }
 
 /* 990원으로 넘기는 자리 */

@@ -30,7 +30,8 @@ const SERIF = "'Darakbang Serif', 'Noto Serif KR', '나눔명조', serif";
 const SANS = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif";
 
 const KIND_META = {
-  charm: { no: '01', label: 'CHARM · 매력살', title: '내 사주 매력살 뜯어보기', name: '매력살' },
+  charm: { no: '—', label: 'CHARM · 매력살', title: '내 사주 매력살 뜯어보기', name: '매력살' },
+  sipsung: { no: '01', label: 'SIPSUNG · 타고난 십성', title: '타고난 십성 성향', name: '타고난 십성' },
   note: { no: '02', label: 'LETTER · 비밀 쪽지', title: '자니의 다락방 비밀 쪽지', name: '비밀 쪽지' },
   signal: { no: '03', label: 'SIGNAL · 찐심 판독', title: '일주 기반 찐심·밀당 판독기', name: '찐심 판독' },
   scenery: { no: '04', label: 'SCENERY · 풍경', title: '자니의 다락방 풍경 심리테스트', name: '풍경' },
@@ -279,15 +280,15 @@ function drawCharm(ctx, data) {
 
   const sals = data.sals || [];
   let y = PANEL.y + 314;
-  for (const sal of sals.slice(0, 4)) {
-    text(ctx, sal.name, x, y, { size: 34, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
-    pill(ctx, sal.found ? '있음' : '없음', x + inner - 108, y + 8, {
+  for (const sal of sals.slice(0, 6)) {
+    text(ctx, sal.name, x, y, { size: 30, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
+    pill(ctx, sal.found ? '있음' : '없음', x + inner - 108, y + 6, {
       bg: sal.found ? GOLD : 'rgba(120, 88, 30, 0.1)',
       fg: sal.found ? '#20180a' : MUTED,
       size: 19,
     });
-    text(ctx, sal.line, x, y + 48, { size: 24, color: sal.found ? INK_SOFT : '#8a8272', maxWidth: inner, lineHeight: 1.5, maxLines: 2 });
-    y += 122;
+    text(ctx, sal.line, x, y + 38, { size: 22, color: sal.found ? INK_SOFT : '#8a8272', maxWidth: inner, lineHeight: 1.5, maxLines: 1 });
+    y += 78;
   }
 
   ctx.fillStyle = 'rgba(230, 195, 120, 0.18)';
@@ -295,6 +296,43 @@ function drawCharm(ctx, data) {
   ctx.fill();
   text(ctx, data.headline || '', x + 20, PANEL.y + 812, {
     size: 28, serif: true, color: INK, maxWidth: inner - 40, lineHeight: 1.6, maxLines: 3,
+  });
+}
+
+/* ────────────────────────────────────────────
+   01 타고난 십성 성향
+   ──────────────────────────────────────────── */
+
+function drawSipsung(ctx, data) {
+  drawCreamPanel(ctx);
+  const x = PANEL.x + 56;
+  const inner = PANEL.w - 112;
+
+  text(ctx, 'SIPSUNG · 타고난 십성 성향', x, PANEL.y + 52, {
+    size: 21, color: MUTED, maxWidth: inner,
+  });
+  text(ctx, `${data.dayStem || ''}일간의 원국 — 힘이 센 자리부터 최대 세 가지`, x, PANEL.y + 92, {
+    size: 30, serif: true, color: INK, maxWidth: inner, maxLines: 1,
+  });
+
+  hairline(ctx, x, PANEL.y + 152, inner);
+
+  const items = data.items || [];
+  let y = PANEL.y + 190;
+  items.slice(0, 3).forEach((it, idx) => {
+    text(ctx, it.name, x, y, { size: 40, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
+    pill(ctx, it.seat || '', x + inner - 108, y + 8, { bg: GOLD, fg: '#20180a', size: 19 });
+    text(ctx, it.title || '', x, y + 54, { size: 30, serif: true, color: INK, maxWidth: inner, maxLines: 1 });
+    text(ctx, it.first || '', x, y + 104, { size: 24, color: INK_SOFT, maxWidth: inner, lineHeight: 1.5, maxLines: 2 });
+    if (idx < items.length - 1) hairline(ctx, x, y + 196, inner);
+    y += 220;
+  });
+
+  ctx.fillStyle = 'rgba(230, 195, 120, 0.18)';
+  roundRect(ctx, x - 8, PANEL.y + 858, inner + 16, 108, 18);
+  ctx.fill();
+  text(ctx, '타고난 성향 3가지 — 이 십성이 언제 연애·재물로 터지는지는 990원 리포트에서 이어 읽어요.', x + 20, PANEL.y + 882, {
+    size: 25, serif: true, color: INK, maxWidth: inner - 40, lineHeight: 1.55, maxLines: 2,
   });
 }
 
@@ -796,7 +834,7 @@ export const PLAY_IMAGE = { width: W, height: H };
 
 /**
  * 결과 카드 한 장을 PNG dataURL 로 그린다 (동기).
- * @param {'charm'|'note'|'signal'|'scenery'} kind
+ * @param {'charm'|'sipsung'|'note'|'signal'|'scenery'} kind
  * @param {object} data 화면과 같은 계산 결과 값
  * @returns {{url:string,name:string,title:string,width:number,height:number}}
  */
@@ -811,6 +849,7 @@ export function renderPlayCard(kind, data = {}) {
   drawNight(ctx, `${kind}${data.score || ''}${data.shortDate || ''}`);
   drawHeader(ctx, kind);
   if (kind === 'charm') drawCharm(ctx, data);
+  else if (kind === 'sipsung') drawSipsung(ctx, data);
   else if (kind === 'note') drawNote(ctx, data);
   else if (kind === 'signal') drawSignal(ctx, data);
   else if (kind === 'receipt') drawReceipt(ctx, data);

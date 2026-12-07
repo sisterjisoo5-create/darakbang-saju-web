@@ -8,12 +8,13 @@
   · 홈은 중복 놀이터 섹션 없이 히어로 → 990원 상품 섹션으로 바로 이어짐 · 허브 이동
   · 히어로 오른쪽 위 '오락하는 자니' 무료 놀이터 버튼(두둥실 애니메이션)
   · 라우트 이동은 늘 화면 맨 위(scrollY 0) — 놀이터 카드를 눌러도 에스크로 부근으로 내려가지 않는다
-  · 01 매력살: 생년월일 입력 → 실제 원국 4기둥 · 핵심 살 4종만 · 990원 잠금 안내 · CTA
+  · 01 타고난 십성 성향: 생년월일 입력 → 힘이 센 자리 최대 3개 십성 카드 · 990원 잠금 안내 · CTA
+  · 매력살 6종(#/play/charm · #/free 원국 아래): 생년월일 입력 → 실제 원국 4기둥 · 6종 카드 전부 · 990원 잠금 안내 · CTA
   · 02 비밀 쪽지: 이름 입력 → 양피지 쪽지 · 행운 색/띠(중복 접두사 없음)/피할 한 마디 · 숨긴 인용 박스
   · 03 찐심 판독: 점수 → 자니 처방 → 990원 CTA → 이미지 저장·카톡 공유 순서 · 일주 상세·판독 근거 없음
   · 04 풍경: 스티커 추가 · 끌어서 이동 · 크기 변경 → 통합 스티커 목록 · 자미두수 CTA · 공유
   · 05 돈 새는 구멍 영수증은 scripts/check-receipt.py 가 따로 깊게 본다
-  · 놀이터 4종 — '이미지로 저장' 이 1080×1350 PNG 를 내려받고, '카카오톡으로 공유' 가 링크·문구를 복사
+  · 놀이터 5종 — '이미지로 저장' 이 1080×1350 PNG 를 내려받고, '카카오톡으로 공유' 가 링크·문구를 복사
   · 모바일 390: 가로 넘침 0 · 놀이터 카드 1열 · 풍경 무대 정사각 · 탭 선택 + 방향 이동
 """
 import http.server
@@ -186,20 +187,39 @@ def run_desktop(browser):
     check(page.locator('.play-grid--hub .play-card').count() == 5, '허브 카드 5장')
     shot(page, 'darakbang-play-hub.png')
 
-    # ③ 매력살
+    # ③ 01 타고난 십성 성향
+    goto(page, '/play/sipsung')
+    check(page.locator('form[data-form="play-sipsung"]').count() == 1, '십성 — 생년월일 폼')
+    fill_birth(page, 1991, 5, 7, 18, 22)
+    page.locator('form[data-form="play-sipsung"] button[type="submit"]').click()
+    settle(page, 500)
+    sip_n = page.locator('.sip-card').count()
+    check(1 <= sip_n <= 3, f'십성 — 힘이 센 자리 최대 3개 카드 ({sip_n}장)')
+    sip_names = page.locator('.sip-card__name').all_inner_texts()
+    check(len(sip_names) == len(set(sip_names)), f'십성 — 중복 없이 {sip_names}')
+    check(all(page.locator('.sip-card').nth(i).locator('.sip-card__points li').count() == 3 for i in range(sip_n)), '십성 — 카드마다 포인트 3개')
+    check(page.locator('.play-lock').count() == 1 and '언제 연애' in page.locator('.play-lock').inner_text(), '십성 — 990원 잠금 안내')
+    check(page.locator('.play-cta a[href*="product/love"]').count() == 1, '십성 — 연애운 CTA')
+    check(page.locator('[data-action="play-save-image"][data-kind="sipsung"]').count() == 1, '십성 — 이미지로 저장 버튼')
+    check(page.locator('[data-action="play-kakao-share"][data-kind="sipsung"]').count() == 1, '십성 — 카카오톡 공유 버튼')
+    shot(page, 'darakbang-play-sipsung.png', full=True)
+    overflow(page, 'sipsung')
+
+    # ③-b 매력살 6종 (허브에서는 빠졌지만 #/play/charm 화면 유지) — 프로필을 비워 폼부터 다시 확인
+    page.evaluate('localStorage.clear()')
     goto(page, '/play/charm')
     check(page.locator('form[data-form="play-charm"]').count() == 1, '매력살 — 생년월일 폼')
     fill_birth(page, 1991, 5, 7, 18, 22)
     page.locator('form[data-form="play-charm"] button[type="submit"]').click()
     settle(page, 500)
     check(page.locator('.play-ming__cell').count() == 4, '매력살 — 원국 4기둥 카드')
-    check(page.locator('.sal-card').count() == 4, '매력살 — 핵심 살 4종 카드만')
+    check(page.locator('.sal-card').count() == 6, '매력살 — 6종 카드 전부')
     txt = page.locator('.sal-grid').inner_text()
-    check(all(n in txt for n in ['도화살', '홍염살', '천을귀인', '역마살']), '매력살 — 도화·홍염·천을귀인·역마 4종')
-    check('문창성' not in txt and '화개살' not in txt, '매력살 — 문창·화개는 화면에서 덜어낸다')
+    check(all(n in txt for n in ['도화살', '홍염살', '천을귀인', '문창성', '화개살', '역마살']), '매력살 — 도화·홍염·천을귀인·문창·화개·역마 6종')
     check('있음' in txt, '매력살 — 찾은 살 표시')
     check(page.locator('.play-verdict').count() == 1 and page.locator('.play-score').count() == 1, '매력살 — 자니 한 줄 + 매력 온도')
     check(page.locator('.play-lock').count() == 1 and '언제 연애' in page.locator('.play-lock').inner_text(), '매력살 — 990원 잠금 안내')
+    check('핵심 4종' not in page.locator('#view').inner_text(), '매력살 — 핵심 4종 문구 없음')
     check(page.locator('.play-points').count() == 0, '매력살 — 긴 포인트 목록 없음(간결화)')
     check(page.locator('.play-cta a[href*="product/love"]').count() == 1, '매력살 — 연애운 CTA')
     check(page.locator('.play-cta a[href*="product/saju"]').count() == 1 and page.locator('.play-cta a[href*="product/compat"]').count() == 1, '매력살 — 정통사주·궁합 CTA')
@@ -329,6 +349,10 @@ def run_desktop(browser):
     settle(page, 500)
     check('#/free' in page.url, '기존 입력 → 무료 결과(#/free) 이동')
     check(page.locator('.ming__cell').count() == 4, '기존 무료 원국 4기둥 유지')
+    check(page.locator('.sal-card').count() == 6, '무료 맛보기 — 원국 아래 매력살 6종')
+    order = page.evaluate("""() => [...document.querySelectorAll('#view .sheet__kicker')].map(e => e.textContent.trim())""")
+    check('MYEONG · 원국' in order and 'CHARM · 매력살' in order and order.index('MYEONG · 원국') < order.index('CHARM · 매력살'), f'무료 맛보기 — 원국 → 매력살 순서 {order}')
+    check('ZIWEI · 자미두수' in order and order.index('CHARM · 매력살') < order.index('ZIWEI · 자미두수'), f'무료 맛보기 — 매력살 → 자미두수 순서 {order}')
 
     ctx.close()
 
@@ -363,6 +387,25 @@ def run_mobile(browser):
     shot(page, 'darakbang-play-mobile-hub.png')
     overflow(page, 'mobile hub')
 
+    goto(page, '/play/sipsung')
+    check(page.locator('form[data-form="play-sipsung"]').count() == 1, '모바일 — 십성 입력 폼')
+    page.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(200)
+    shot(page, 'darakbang-play-mobile-sipsung-form.png')
+    overflow(page, 'mobile sipsung form')
+
+    fill_birth(page, 1991, 5, 7, 18, 22)
+    page.locator('form[data-form="play-sipsung"] button[type="submit"]').click()
+    settle(page, 500)
+    sip_n = page.locator('.sip-card').count()
+    check(1 <= sip_n <= 3, f'모바일 — 십성 결과 최대 3장 ({sip_n}장)')
+    page.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(200)
+    shot(page, 'darakbang-play-mobile-sipsung.png')
+    overflow(page, 'mobile sipsung')
+
+    # 십성 제출로 프로필이 저장됐으니 비워서 매력살 폼부터 다시 확인
+    page.evaluate('localStorage.clear()')
     goto(page, '/play/charm')
     check(page.locator('form[data-form="play-charm"]').count() == 1, '모바일 — 매력살 입력 폼')
     page.evaluate('window.scrollTo(0, 0)')
@@ -373,7 +416,7 @@ def run_mobile(browser):
     fill_birth(page, 1991, 5, 7, 18, 22)
     page.locator('form[data-form="play-charm"] button[type="submit"]').click()
     settle(page, 500)
-    check(page.locator('.sal-card').count() == 4, '모바일 — 매력살 결과 4장(핵심 4종)')
+    check(page.locator('.sal-card').count() == 6, '모바일 — 매력살 결과 6장(6종 전부)')
     page.evaluate('window.scrollTo(0, 0)')
     page.wait_for_timeout(200)
     shot(page, 'darakbang-play-mobile-charm.png')
