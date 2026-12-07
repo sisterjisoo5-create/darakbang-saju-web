@@ -276,26 +276,27 @@ function drawCharm(ctx, data) {
     size: 25, color: INK_SOFT, maxWidth: inner - 186, lineHeight: 1.5, maxLines: 2,
   });
 
-  hairline(ctx, x, PANEL.y + 282, inner);
+  hairline(ctx, x, PANEL.y + 268, inner);
 
   const sals = data.sals || [];
-  let y = PANEL.y + 314;
+  let y = PANEL.y + 282;
   for (const sal of sals.slice(0, 6)) {
-    text(ctx, sal.name, x, y, { size: 30, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
+    text(ctx, sal.name, x, y, { size: 28, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
     pill(ctx, sal.found ? '있음' : '없음', x + inner - 108, y + 6, {
       bg: sal.found ? GOLD : 'rgba(120, 88, 30, 0.1)',
       fg: sal.found ? '#20180a' : MUTED,
       size: 19,
     });
-    text(ctx, sal.line, x, y + 38, { size: 22, color: sal.found ? INK_SOFT : '#8a8272', maxWidth: inner, lineHeight: 1.5, maxLines: 1 });
-    y += 78;
+    /* 2026-12-08 시연 님 문구 — 두 문장이라 2줄까지, 행 간격 92px */
+    text(ctx, sal.line, x, y + 34, { size: 19, color: sal.found ? INK_SOFT : '#8a8272', maxWidth: inner, lineHeight: 1.45, maxLines: 2 });
+    y += 92;
   }
 
   ctx.fillStyle = 'rgba(230, 195, 120, 0.18)';
-  roundRect(ctx, x - 8, PANEL.y + 786, inner + 16, 132, 18);
+  roundRect(ctx, x - 8, PANEL.y + 845, inner + 16, 127, 18);
   ctx.fill();
-  text(ctx, data.headline || '', x + 20, PANEL.y + 812, {
-    size: 28, serif: true, color: INK, maxWidth: inner - 40, lineHeight: 1.6, maxLines: 3,
+  text(ctx, data.headline || '', x + 20, PANEL.y + 855, {
+    size: 24, serif: true, color: INK, maxWidth: inner - 40, lineHeight: 1.5, maxLines: 3,
   });
 }
 
