@@ -128,7 +128,8 @@ test('자미두수 무료 카드 — 신궁 대신 복덕궁(마음·행복 포�
   assert.ok(!lockedP.includes('신궁'), '잠금 박스 문구에 신궁 언급이 없다');
   assert.ok(!lockedP.includes('재백궁') && !lockedP.includes('관록궁') && !lockedP.includes('질액궁'), '잠금 박스 문구에 어려운 궁 이름이 없다');
   assert.ok(!lockedP.includes('무료 시트') && !lockedP.includes('심층 리포트'), '잠금 박스 문구에 웹사이트 표현이 없다');
-  assert.ok(lockedP.includes("배우자가 들어오는 자리부터 재물·직업·건강까지 12가지 전체 풀이는 운세 탭의 '자미두수 심층'에서 이어서 볼 수 있어요."), '이어지는 문구 유지');
+  assert.ok(lockedP.includes("배우자가 들어오는 자리부터 재물·직업·건강까지 12가지 전체 풀이는 '자미두수 심층'에서 이어서 볼 수 있어요."), '이어지는 문구 유지');
+  assert.ok(!lockedP.includes('운세 탭'), '잠금 박스 문구에 운세 탭 언급이 없다(웹사이트에는 운세 탭이 없음)');
 });
 
 test('자미두수 무료 카드 — 14주성 풀이가 3~4문장 합쇼체로 준비되어 있다', () => {
