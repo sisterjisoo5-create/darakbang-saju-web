@@ -128,7 +128,7 @@ test('리포트 제목도 같은 이름 — 카드와 리포트가 어긋나지 
   const may = buildReport('newyear', chart, { now: new Date('2027-05-15T00:00:00Z') });
   eq(may.title, '일년 운세');
   // 본문의 월별 열두 달은 시즌과 무관하게 결제일 기준 그대로 (27.05 ~ 28.04)
-  ok(may.subtitle.includes('2027년 5월 ~ 2028년 4월'), `부제 ${may.subtitle}`);
+  ok(may.subtitle.includes('2027년 5월 – 2028년 4월'), `부제 ${may.subtitle}`);
   const monthSec = may.sections.find((s) => s.id === 'ny-months');
   const bar = monthSec.blocks.find((b) => b.t === 'bar');
   eq(bar.v.length, 12);

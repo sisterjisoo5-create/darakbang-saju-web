@@ -227,11 +227,11 @@ export function secJami(chart, jami, { freeBlocks = 1 } = {}) {
   };
 }
 
-/** 앞으로 열두 달 — 결제일(서울 오늘) 기준 월별 운세. 신년·월별 운세와 평생 종합 리포트가 함께 쓴다. */
-function sewoonSections(chart, { freeBlocks = 2 } = {}) {
+/** 앞으로 열두 달 — 온도 점수(십성 보정 + 일지·년지 관계 + 달 자체의 흔들림).
+   흔들림은 (연·월)로만 정해져서, 같은 달은 누가 언제 열람해도 같은 온도가 나온다.
+   신년 운세(newYearSections)와 평생 종합 리포트(sewoonSections)가 같은 점수를 쓴다. */
+function sewoonScores(chart) {
   const sw = chart.sewoon;
-  /* 온도 점수 — 십성 보정 + 일지·년지 관계 + 달 자체의 흔들림.
-     흔들림은 (연·월)로만 정해져서, 같은 달은 누가 언제 열람해도 같은 온도가 나온다 */
   const scores = sw.list.map((m) => {
     let s = 62;
     const key = m.sipsung;
@@ -247,6 +247,334 @@ function sewoonSections(chart, { freeBlocks = 2 } = {}) {
   const byDate = (a, b) => a.year * 12 + a.month - (b.year * 12 + b.month);
   const worst = [...scores].sort((a, b) => a.score - b.score || byDate(a, b)).slice(0, 3).sort(byDate);
   const best = [...scores].sort((a, b) => b.score - a.score || byDate(a, b)).slice(0, 3).sort(byDate);
+  return { scores, best, worst };
+}
+
+/** 신년 운세 전용 열두 달 — 최애톡 앱(server/src/products.ts buildNewYearDetail)과 같은 문구.
+   앱 원본을 그대로 가져온 것이며, 문구를 새로 짓지 않았다.
+   점수·절기·오행·십성 계산은 sewoonScores(웹사이트 식 그대로)를 쓰고, 문구·표시만 바꾼다.
+   본문·월별 풀이 어디에도 월건·십성 같은 명리 용어와 오행 이름(목·화·토·금·수)을 직접 쓰지 않는다. */
+function newYearSections(chart, { freeBlocks = 2 } = {}) {
+  const sw = chart.sewoon;
+  const { scores, best, worst } = sewoonScores(chart);
+  // 화면에는 월건(경자 등)을 노출하지 않고 "2026년 12월"처럼만 적는다.
+  const fmt = (m) => m.label;
+
+  // 달 묶음 — 내부 십성·관계 계산으로만 나누고, 화면 문구에는 전문 용어를 쓰지 않는다.
+  // 지지 관계는 월지의 인덱스(m.branch)에서 구한다. sewoonScores가 달고 오는 m.relation은
+  // 월건 표에 없는 branchKo를 넘겨 늘 null이라, 신년 운세에서는 여기서 직접 계산한다
+  // (평생 종합 리포트의 sewoonSections는 기존 동작 그대로 둔다).
+  const relationOf = (m) => branchRelation(BRANCHES[m.branch].ko, chart.pillars.day.branchKo);
+  const moneyMonths = scores.filter((m) => ['정재', '편재'].includes(m.sipsung));
+  const leakMonths = scores.filter((m) => ['상관', '겁재', '편인'].includes(m.sipsung));
+  const hapMonths = scores.filter((m) => { const r = relationOf(m); return r === '육합' || r === '삼합'; });
+  const clashMonths = scores.filter((m) => { const r = relationOf(m); return r != null && ['충', '형', '파', '원진'].includes(r); });
+  const studyMonths = scores.filter((m) => ['정인', '편인'].includes(m.sipsung));
+  const workMonths = scores.filter((m) => ['정관', '편관'].includes(m.sipsung));
+  const prevOf = (m) => {
+    const { year, month } = addMonths(m.year, m.month, -1);
+    const p = monthPillar(year, month);
+    return `${year}년 ${p.month}월`;
+  };
+
+  // 열두 달에 가장 많이 들어오는 오행 (천간+지지 오행 합산, 동률은 목·화·토·금·수 순)
+  const ohaengCount = {};
+  for (const m of scores) {
+    ohaengCount[m.stemOhaeng] = (ohaengCount[m.stemOhaeng] || 0) + 1;
+    ohaengCount[m.branchOhaeng] = (ohaengCount[m.branchOhaeng] || 0) + 1;
+  }
+  const top2 = Object.entries(ohaengCount).sort(
+    (a, b) => b[1] - a[1] || OHAENG.indexOf(a[0]) - OHAENG.indexOf(b[0]),
+  );
+  const topElem = top2[0][0];
+  const dayElem = chart.dayMaster.ohaeng;
+  const keyword = ILGAN[chart.dayMaster.ko].keyword;
+
+  // 올해 들어오는 기운을 쉬운 말로 푼다. 오행 이름(목·화·토·금·수)은 화면 문구에 직접 쓰지 않는다.
+  const elemWord = {
+    목: '쑥쑥 자라는 기운',
+    화: '활활 타오르는 기운',
+    토: '차곡차곡 다지는 기운',
+    금: '단단하게 벼리는 기운',
+    수: '유연하게 흐르는 기운',
+  };
+  // 사주 기운별 비유 — 올해 가장 많이 들어오는 기운으로 고르고,
+  // 그 기운이 내 기본 성향과 맞으면 첫 번째, 다르면 두 번째 문장을 쓴다.
+  const metaphorTable = {
+    목: ['잠자던 씨앗이 봄비를 만나는 해예요.', '마른 가지에 새순이 돋는 해예요.'],
+    화: ['작은 불씨가 바람을 만나 등불이 되는 해예요.', '꺼져가던 불에 장작이 들어가는 해예요.'],
+    토: ['흩어지던 흙이 다져져 단단한 땅이 되는 해예요.', '발 디딜 땅이 새로 다져지는 해예요.'],
+    금: ['거친 원석이 빛을 보기 시작하는 해예요.', '무뎌졌던 칼날이 다시 벼려지는 해예요.'],
+    수: ['흩어지던 물길이 하나로 모이는 해예요.', '막혔던 물꼬가 트이는 해예요.'],
+  };
+  const metaphor = metaphorTable[topElem][dayElem === topElem ? 0 : 1];
+  const paceWord =
+    chart.ohaeng.temp >= 31
+      ? '올해는 유난히 움직임이 많고 빠른 해예요.'
+      : chart.ohaeng.temp >= 25.5
+        ? '올해는 할 일이 꾸준히 들어오는 바쁜 해예요.'
+        : chart.ohaeng.temp >= 19
+          ? '올해는 무리 없이 흘러가는 무난한 해예요.'
+          : '올해는 조용히 흘러가는 차분한 해예요.';
+
+  // 올해 총운 3문단 (총 15문장) — ① 전체 흐름 ② 대인관계·협력 ③ 조심할 점과 태도.
+  // 결제일·온도 같은 시스템 설명은 넣지 않고, 존댓말·해요체로 쓴다.
+  const openLines = [
+    `올해는 ${elemWord[topElem]}이 가장 많이 들어오는 해예요. ${paceWord} 당신은 원래 ${keyword} 같은 사람이라, 올해 기운과 만나면 미뤄 두던 일에 손이 먼저 가요. 가장 좋은 달은 ${best[0].label}이에요. 미뤄 둔 결정이 있다면 이 달에 하세요.`,
+    [
+      hapMonths.length
+        ? `마음이 맞는 사람과 가까워지기 좋은 달, ${hapMonths.map(fmt).join(', ')}에는 먼저 연락해 보세요.`
+        : '올해는 운이 문을 열어주기보다 당신이 먼저 다가가야 하는 해예요.',
+      '도움이 필요하면 미루지 말고 먼저 말을 꺼내 보세요.',
+      clashMonths.length
+        ? `${clashMonths.map(fmt).join(', ')}에는 말이 부딪히기 쉬우니, 확인하고 통보하는 말은 한 번 더 생각하고 하세요.`
+        : '크게 부딪히는 달은 없으니 평소대로 대하면 무난히 흘러가요.',
+      chart.ohaeng.count.화 === 0
+        ? '올해는 사람의 온기가 유난히 절실해지는 해예요.'
+        : '바쁜 와중에도 고마운 사람에게 짧게라도 연락해 보세요.',
+      '한 달에 한 번 먼저 연락할 사람을 정해두세요.',
+    ].join(' '),
+    [
+      '조심할 건 딱 세 가지예요. 큰 결제, 큰 말, 큰 결심은 점수가 낮은 달에는 미뤄두세요.',
+      leakMonths.length
+        ? `${leakMonths.map(fmt).join(', ')}에는 돈이 새기 쉬우니 큰 결제는 한 번 자고 결정하세요.`
+        : '크게 돈이 새는 달은 없으니 감정이 올라온 날의 결제만 피하세요.',
+      `${worst[0].label}에는 새 일보다 정리와 휴식에 쓰세요.`,
+      '작은 약속 하나를 지키는 게 다음 해로 이어지는 가장 확실한 방법이에요.',
+    ].join(' '),
+  ];
+  const openKv = [
+    { label: '가장 좋은 달', value: best.map(fmt).join(', ') },
+    { label: '힘을 빼야 할 달', value: worst.map(fmt).join(', ') },
+  ];
+  const monthsSub = `${sw.fromLabel} – ${sw.toLabel}. 점수가 높을수록 기운이 잘 붙는 달이에요.`;
+
+  const cautionLineNy = (m) =>
+    m.branch === (chart.dayBranch + 6) % 12
+      ? '마음이 맞는 사람과도 말이 부딪히기 쉬운 달이에요. 말다툼과 계약 변경은 천천히 하세요.'
+      : m.sipsung === '편관'
+        ? '압박이 커지기 쉬운 달이에요. 몸이 보내는 신호를 먼저 확인하고, 무리한 약속은 줄이세요.'
+        : m.sipsung === '상관'
+          ? '말이 세지기 쉬운 달이에요. 맞는 말도 부드럽게 전하세요.'
+          : m.sipsung === '겁재'
+            ? '사람과 돈이 얽히는 달이에요. 보증과 대여는 피하세요.'
+            : '에너지가 안쪽으로 도는 달이에요. 새 일보다 정리와 휴식에 쓰세요.';
+  const cautionLines = worst.map((m) => `${m.label} — ${cautionLineNy(m)}`);
+  const cautionNote =
+    '이 달들은 "안 좋은 달"이 아니에요. 에너지가 새기 쉬운 달일 뿐이에요. 큰 결제와 큰 말, 큰 결심만 미뤄 두세요.';
+
+  // 다섯 가지 올해 운세 — 각 5~6줄. 타고난 평생 사주가 아니라 올해 1년의 흐름과 행동 팁만 쓴다
+  // (990원 유료 상품인 평생 재물·연애·이직운과 겹치지 않게, 시기와 행동 위주로만).
+  const fiveAreas = [
+    {
+      sub: '애정·대인운',
+      lines: [
+        hapMonths.length
+          ? `마음이 맞는 사람과 가까워지기 좋은 달이 있어요. ${hapMonths.map(fmt).join(', ')}에는 먼저 연락해 보세요.`
+          : '올해는 운이 문을 열어주기보다 당신이 먼저 다가가야 하는 해예요. 먼저 안부를 묻는 사람이 관계를 만들어요.',
+        `새로운 사람을 만나고 싶다면 ${best[0].label}쯤에 모임이나 소개 자리에 나가보세요. 거창한 만남보다 가벼운 자리가 잘 맞아요.`,
+        clashMonths.length
+          ? `짝이 있는 분은 ${clashMonths.map(fmt).join(', ')}에는 확인하고 통보하는 말을 피하세요. 서운한 건 그날 바로 풀지 말고, 하루 자고 이야기하세요.`
+          : '짝이 있는 분은 서운한 걸 쌓아두지 말고 그날 가볍게 이야기하세요. 미뤄 둔 대화가 커지기 전에 풀어요.',
+        '바쁜 와중에도 고마운 사람에게 짧게라도 연락해 보세요. 작은 인사가 관계를 지켜줘요.',
+        chart.ohaeng.count.화 === 0
+          ? '올해는 사람의 온기가 유난히 절실해지는 해예요. 가까운 사람과 밥 한 끼 먹는 것만으로도 마음이 풀려요.'
+          : '혼자 끙끙대지 말고, 마음이 무거울 땐 가까운 사람에게 먼저 말을 꺼내 보세요.',
+        '한 달에 한 번, 먼저 연락할 사람을 정해두세요. 관계는 거창한 이벤트보다 꾸준한 안부에서 자라요.',
+      ],
+    },
+    {
+      sub: '재물운',
+      lines: [
+        moneyMonths.length
+          ? `이 열두 달 중 돈이 도는 달은 ${moneyMonths.map(fmt).join(', ')}이에요. 미뤄 둔 정산과 청구는 이 달로 모으세요.`
+          : '돈이 크게 들어오는 달이 적어요. 벌이보다 새는 곳을 막는 쪽이 이득인 해예요.',
+        leakMonths.length
+          ? `반대로 ${leakMonths.map(fmt).join(', ')}에는 돈이 새기 쉬워요. 큰 결제는 한 번 자고 결정하세요.`
+          : '크게 돈이 새는 달은 없어요. 그래도 감정이 올라온 날의 결제는 피하세요.',
+        `큰 결제나 계약은 ${best[0].label}에, 정리는 ${worst[0].label}에 배치하세요. 좋은 달에 벌고, 조용한 달에 다잡는 게 올해 돈의 리듬이에요.`,
+        chart.ohaeng.count.금 >= 2
+          ? '지출 결단이 빠른 편이에요. 사고 싶은 게 생기면 장바구니에 하루만 담아두세요. 다음 날도 갖고 싶으면 그때 사도 늦지 않아요.'
+          : '구독과 고정비를 한 번 정리하면 체감이 커요. 쓰지 않는 구독 하나만 끊어도 한 달이 가벼워져요.',
+        '돈이 들어오는 달에는 들어온 만큼 일부를 따로 떼어두세요. 통장을 나누는 것만으로도 새는 돈을 줄일 수 있어요.',
+        "올해 재물운의 핵심은 '버는 속도'가 아니라 '새지 않게 지키는 습관'이에요. 작은 습관 하나가 연말에 큰 차이가 돼요.",
+      ],
+    },
+    {
+      sub: '직장·일운',
+      lines: [
+        `제안이나 지원, 발표처럼 앞에 나서는 일은 ${best[0].label}에 배치하세요. 그 앞 달인 ${prevOf(best[0])}에 서류와 실적을 정리해 두면 수월해요.`,
+        best[1]
+          ? `${best[1].label}도 같은 결이에요. 두 달 중 하나를 고르면 돼요.`
+          : '좋은 달이 하나뿐인 해예요. 그 달에 힘을 모으세요.',
+        workMonths.length
+          ? `일과 관련된 움직임이 커지는 달이 있어요. ${workMonths.map(fmt).join(', ')}에는 맡은 일을 끝까지 밀어붙여 보세요.`
+          : '일에서 큰 변화가 몰리는 달은 적어요. 지금 하는 일을 깊게 다지는 해예요.',
+        clashMonths.length
+          ? `${clashMonths.map(fmt).join(', ')}에는 보고나 전달할 말이 꼬이기 쉬워요. 중요한 이야기는 글로 정리해서 전하세요.`
+          : '동료나 상사와 크게 부딪히는 달은 없어요. 평소대로 대하면 무난히 흘러가요.',
+        '옮기거나 새로 시작하는 건 점수가 높은 달에 움직이세요. 점수가 낮은 달에는 준비만 하고, 결정은 미뤄두는 게 좋아요.',
+        '아침 10분, 오늘 할 일 세 가지만 적어보세요. 올해 일운은 거창한 계획보다 작은 루틴에서 올라와요.',
+      ],
+    },
+    {
+      sub: '학업·시험운',
+      lines: [
+        studyMonths.length
+          ? `배움이 잘 붙는 달이 있어요. ${studyMonths.map(fmt).join(', ')}에는 시험이나 면접 준비, 새로운 배움을 시작해 보세요.`
+          : '배움이 몰아치는 달은 적지만, 꾸준히 하면 붙는 해예요. 매일 조금씩이 답이에요.',
+        `시험이나 면접, 발표가 있다면 ${best[0].label}에 맞추세요. 그 달에는 준비한 만큼 결과가 따라와요.`,
+        `집중이 안 되는 달에는 양을 줄이고 복습 위주로 가세요. ${worst[0].label}에는 새 진도보다 지금까지 한 걸 다지는 게 좋아요.`,
+        "공부할 땐 '짧게, 자주'가 좋아요. 30분 집중하고 10분 쉬는 걸 세 번만 해도 하루 분량이 돼요.",
+        '배운 걸 누군가에게 설명하듯 정리해 보세요. 말로 풀어보는 게 외우는 것보다 오래 남아요.',
+        "올해는 '잘하는 것'보다 '꾸준히 하는 것'이 점수가 되는 해예요. 하루 빠졌다고 포기하지 말고, 다음 날 다시 앉으면 돼요.",
+      ],
+    },
+    {
+      sub: '건강·컨디션운',
+      lines: [
+        chart.ohaeng.temp >= 31
+          ? '올해는 움직임이 많고 빠른 해라 체력 관리가 관건이에요. 바쁘다고 잠을 줄이면 바로 몸에 티가 나요.'
+          : chart.ohaeng.temp >= 25.5
+            ? '올해는 할 일이 꾸준히 들어오는 해예요. 체력이 받쳐줘야 일이 따라오니, 컨디션을 먼저 챙기세요.'
+            : chart.ohaeng.temp >= 19
+              ? '올해는 무리 없이 흘러가는 해예요. 컨디션도 무난하지만, 무기력해지기 쉬우니 몸을 조금씩 움직여 주세요.'
+              : '올해는 조용히 흘러가는 해예요. 겉으로 티는 안 나도 피로가 쌓이기 쉬우니, 쉬는 날을 일부러 만들어두세요.',
+        `조심할 달은 ${worst.map(fmt).join(', ')}이에요. 이 달에는 무리한 약속을 줄이고, 잠자는 시간을 먼저 지키세요.`,
+        '가벼운 걷기나 스트레칭을 하루 20분만 넣어보세요. 거창한 운동보다 매일 하는 작은 움직임이 컨디션을 지켜줘요.',
+        '계절이 바뀌는 달에는 컨디션이 흔들리기 쉬워요. 잠, 물, 햇빛 세 가지만 챙겨도 반은 해결돼요.',
+        '마음이 무거울 땐 혼자 끙끙대지 말고 가까운 사람과 이야기하세요. 말로 꺼내는 것만으로도 마음이 가벼워져요.',
+        "올해 건강운의 핵심은 '버티는 체력'이 아니라 '회복하는 리듬'이에요. 잘 쉬는 것도 실력이에요.",
+      ],
+    },
+  ];
+
+  // 월별 풀이 — 달마다 4줄 (그 달의 기운 + 해야 할 일 + 조심할 일 + 계절 팁).
+  const monthTheme = (m) =>
+    ['정재', '편재'].includes(m.sipsung)
+      ? 'money'
+      : ['정관', '편관'].includes(m.sipsung)
+        ? 'work'
+        : ['정인', '편인'].includes(m.sipsung)
+          ? 'study'
+          : ['식신', '상관'].includes(m.sipsung)
+            ? 'express'
+            : 'people';
+  const monthSeasonTip = {
+    1: '새해 첫 달이에요. 거창한 계획보다 이번 달 지킬 약속 하나만 정하세요.',
+    2: '겨울의 끝자락이에요. 미뤄 둔 정리와 마무리를 해두면 봄이 가벼워요.',
+    3: '새로 시작하는 게 많은 달이에요. 욕심내지 말고 하나씩 하세요.',
+    4: '날이 풀리는 시기예요. 몸을 움직이면 마음도 같이 풀려요.',
+    5: '모임이 많아지는 달이에요. 사람 만나는 일정에 체력을 조금 남겨두세요.',
+    6: '상반기를 돌아보기 좋은 달이에요. 잘한 일 세 가지를 적어보세요.',
+    7: '더위와 함께 지치기 쉬운 달이에요. 물 자주 마시고, 잠자는 시간을 지키세요.',
+    8: '휴가와 쉼이 필요한 달이에요. 아무것도 안 하는 하루를 일정에 넣어두세요.',
+    9: '선선해지면서 마음이 정리되는 달이에요. 하반기 목표를 한 번 다시 정하세요.',
+    10: '결실의 시기예요. 올해 해낸 일을 스스로에게 칭찬해 주세요.',
+    11: '연말이 다가오는 달이에요. 미뤄 둔 약속과 정산을 미리 챙기세요.',
+    12: '한 해를 마무리하는 달이에요. 고마웠던 사람들에게 먼저 연락하세요.',
+  };
+  const monthDetail = (m) => {
+    const theme = monthTheme(m);
+    const isBest = m.short === best[0].short;
+    const isWorst = m.short === worst[0].short;
+    const energy =
+      (isBest ? '올해 가장 좋은 달이에요. 미뤄 둔 결정을 이 달에 하세요. ' : '') +
+      (m.score >= 85
+        ? '기운이 크게 트이는 달이에요. 미뤄 둔 일을 꺼내기 좋아요.'
+        : m.score >= 75
+          ? '기운이 잘 붙는 달이에요. 미뤄 둔 일을 꺼내기 좋아요.'
+          : m.score >= 60
+            ? '무난하게 흐르는 달이에요. 일상을 차근차근 쌓기 좋아요.'
+            : '속도를 조금 줄이고 쉬어 가면 좋은 달이에요.') +
+      ' ' +
+      {
+        money: '돈과 관련된 움직임이 커지는 달이에요.',
+        work: '일과 관련된 움직임이 커지는 달이에요.',
+        study: '배움과 관련된 움직임이 커지는 달이에요.',
+        express: '말과 표현이 빛나는 달이에요.',
+        people: '사람들과의 관계가 활발해지는 달이에요.',
+      }[theme];
+    const action =
+      m.score < 60
+        ? '새 일보다 정리와 복습에 쓰세요. 지금 있는 걸 다지는 게 다음 달의 힘이 돼요.'
+        : {
+            money: '정산, 청구, 저축 점검을 이 달에 몰아서 하세요. 들어올 돈이 있다면 먼저 챙기세요.',
+            work: '제안, 지원, 발표처럼 앞에 나서는 일은 이 달에 배치하세요.',
+            study: '시험이나 면접 준비, 새로운 배움은 이 달에 시작하면 힘이 덜 들어요.',
+            express: '글, 말, 작품으로 나를 보여주는 일을 해보세요. 생각만 하던 걸 밖으로 꺼내기 좋은 달이에요.',
+            people: '먼저 연락하고, 고마운 사람에게 밥 한 끼 사세요. 관계가 일보다 먼저 풀리는 달이에요.',
+          }[theme];
+    const caution =
+      isWorst
+        ? '올해 가장 힘을 빼야 하는 달이에요. 큰 결제, 큰 말, 큰 결심은 미뤄두세요.'
+        : m.branch === (chart.dayBranch + 6) % 12
+          ? '마음이 맞는 사람과도 말이 부딪히기 쉬운 달이에요. 확인하고 통보하는 말은 한 번 더 생각하고 하세요.'
+          : m.sipsung === '겁재'
+            ? '사람과 돈이 얽히기 쉬운 달이에요. 보증, 대여, 함께하는 돈거래는 피하세요.'
+            : m.sipsung === '상관'
+              ? '말이 세지기 쉬운 달이에요. 맞는 말도 부드럽게 전하세요.'
+              : m.sipsung === '편관'
+                ? '압박이 커지기 쉬운 달이에요. 몸이 보내는 신호를 먼저 확인하고, 무리한 약속은 줄이세요.'
+                : m.sipsung === '편재'
+                  ? '돈이 크게 돌지만 나갈 곳도 많아요. 큰 결제는 한 번 자고 결정하세요.'
+                  : '에너지가 안쪽으로 도는 달이에요. 새 일보다 정리와 휴식에 쓰세요.';
+    return [energy, action, caution, monthSeasonTip[m.month] || ''].filter(Boolean);
+  };
+
+  return [
+    {
+      id: 'ny-open',
+      heading: '앞으로 열두 달의 문',
+      kicker: 'TWELVE',
+      locked: true,
+      freeBlocks,
+      blocks: [
+        { t: 'q', v: metaphor },
+        { t: 'p', v: openLines[0] },
+        { t: 'p', v: openLines[1] },
+        { t: 'kv', v: openKv.map((kv) => [kv.label, kv.value]) },
+        { t: 'p', v: openLines[2] },
+      ],
+    },
+    {
+      id: 'ny-months',
+      heading: '월별 흐름 12개',
+      kicker: 'MONTHLY',
+      locked: true,
+      freeBlocks: 1,
+      blocks: [
+        { t: 'sub', v: monthsSub },
+        { t: 'bar', v: scores.map((m) => ({ label: m.short, value: m.score, max: 100 })) },
+        ...scores.map((m) => ({ t: 'box', title: `${m.label} — ${m.score}점`, v: monthDetail(m) })),
+      ],
+    },
+    {
+      id: 'ny-caution',
+      heading: '주의할 달 3곳',
+      kicker: 'CAUTION',
+      locked: true,
+      freeBlocks: 1,
+      blocks: [
+        { t: 'li', v: cautionLines },
+        { t: 'p', v: cautionNote },
+      ],
+    },
+    {
+      id: 'ny-five',
+      heading: '다섯 가지 올해 운세',
+      kicker: 'FIVE',
+      locked: true,
+      freeBlocks: 2,
+      blocks: fiveAreas.flatMap((a) => [{ t: 'sub', v: a.sub }, ...a.lines.map((line) => ({ t: 'p', v: line }))]),
+    },
+  ];
+}
+
+/** 앞으로 열두 달 — 결제일(서울 오늘) 기준 월별 운세. 평생 종합 리포트가 쓴다. */
+function sewoonSections(chart, { freeBlocks = 2 } = {}) {
+  const sw = chart.sewoon;
+  const { scores, best, worst } = sewoonScores(chart);
   const tag = (m) => `${m.short}(${m.ko})`;
   /** '26.11(을해)'처럼 괄호로 끝나는 달 목록 뒤에 붙일 조사 — 괄호가 아니라 마지막 달의 소리(간지)를 따른다 */
   const tagJosa = (list, withBatchim, withoutBatchim) => withJosa(list[list.length - 1].ko, withBatchim, withoutBatchim);
@@ -673,11 +1001,11 @@ function buildReportRaw(productId, chartInput, extras = {}) {
     return {
       product,
       title: product.name,
-      subtitle: `${chart.pillars.day.ko}일간 · ${chart.dii}띠 — ${sw.fromLabel} ~ ${sw.toLabel}`,
-      summary: `결제일(${sw.basis.label}) 기준 이번 달부터 열두 달. 어느 달에 문이 열리고 어느 달에 힘을 빼야 하는지 담았습니다.`,
+      subtitle: `${chart.pillars.day.ko}일간 · ${chart.dii}띠 — ${sw.fromLabel} – ${sw.toLabel}`,
+      summary: '지금부터 열두 달, 어느 달에 문이 열리고 어느 달에 힘을 빼야 하는지 담았어요.',
       sections: [
         secWonyouk(chart, { free: true }),
-        ...sewoonSections(chart, { freeBlocks: 2 }),
+        ...newYearSections(chart, { freeBlocks: 2 }),
       ],
     };
   }

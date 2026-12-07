@@ -2709,8 +2709,15 @@ function productView(id) {
               </div>`
         }
 
+        ${product.id === 'newyear'
+          ? `<p style="font-size:14px;line-height:1.75;color:var(--text-dim);margin:2px 0 0">${esc(report.summary)}</p>`
+          : ''}
 
         ${secHTML}
+
+        ${product.id === 'newyear'
+          ? `<p style="text-align:center;font-size:12px;line-height:1.7;color:var(--text-mute);margin:2px 0 0">입력한 생년월일과 오늘 날짜로 계산한 운세예요. 같은 입력이면 같은 결과가 나와요.</p>`
+          : ''}
 
         <div class="report-actions" data-capture-skip>
           ${

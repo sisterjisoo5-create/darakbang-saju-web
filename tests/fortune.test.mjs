@@ -337,8 +337,12 @@ test('무료 맛보기 — 잠금 전에는 첫 카드의 한 줄 글만, 두 �
 test('직업 · 이직운 — 일의 그릇·이직 온도는 같은 입력에 항상 같고, 5장으로 만들어진다', () => {
   const c = chartOf(ME);
   const j = jamiOf(c, 'female');
-  const a = careerReading(c, j);
-  const b = careerReading(c, j);
+  // 리포트는 2026-11-20 기준 창으로 만들므로, 요약과 비교하는 판정도 같은 창에서 계산한다.
+  // 이직 온도는 창 안의 달 수에 따라 달라져서, 오늘 기준 창(12월)과 비교하면 어긋난다.
+  const cNov = computeChart(ME, { now: new Date('2026-11-20T08:00:00+09:00') });
+  eq(cNov.ok, true, (cNov.errors || []).join(', '));
+  const a = careerReading(cNov, j);
+  const b = careerReading(cNov, j);
   eq(a.fit, b.fit);
   eq(a.move, b.move);
   ok(a.fit >= 30 && a.fit <= 96, `일의 그릇 ${a.fit}`);

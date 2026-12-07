@@ -5,8 +5,10 @@
   · #/product/{newyear,lifetime} (검수 미리보기 ?preview=3f990)
     · 제목이 시즌 규칙을 따른다 — 11~2월 `2027 신년 운세`, 3~10월 `일년 운세`
     · 「월별 흐름 12개」 막대 12개 — 이름이 `26.11` 꼴(연.월)이고, 첫 달은 **오늘(서울)이 속한 달**
-    · 표 12행 — `연.월` 칸이 막대와 같고, 월건은 절기 기준 엔진과 일치
-    · 소제목이 `{오늘} ~ {열한 달 뒤}` · 요약 3칸(가장 좋은 달·힘을 빼야 할 달·기준일)
+    · [신년] 달마다 4줄 풀이 카드 12개 — 제목이 `{연}년 {월}월 — {점}점`, 월건·십성 표 없음
+    · [신년] 소제목이 `{오늘} – {열한 달 뒤}. 점수가 높을수록 기운이 잘 붙는 달이에요.` · 요약 2칸(가장 좋은 달·힘을 빼야 할 달)
+    · [평생] 표 12행 — `연.월` 칸이 막대와 같고, 월건은 절기 기준 엔진과 일치
+    · [평생] 소제목이 `{오늘} ~ {열한 달 뒤}` · 요약 3칸(가장 좋은 달·힘을 빼야 할 달·기준일)
     · 2027년 하드코딩(`2027 정미년`, `2027년은`) 없음
     · 375·390px 가로 넘침 0 · 콘솔 오류 0
   · 두 리포트 모두 `이미지 저장` → PNG(860px) 실제 생성
@@ -173,13 +175,17 @@ def main():
                     label: r.querySelector('.bar-row__label').textContent.trim(),
                     note: r.querySelector('.bar-row__note') ? r.querySelector('.bar-row__note').textContent.trim() : '',
                   }));
-                  const rows = [...table.querySelectorAll('tbody tr')].map((tr) =>
-                    [...tr.querySelectorAll('td')].map((td) => td.textContent.trim()));
+                  const rows = table ? [...table.querySelectorAll('tbody tr')].map((tr) =>
+                    [...tr.querySelectorAll('td')].map((td) => td.textContent.trim())) : [];
+                  const boxes = [...sec.querySelectorAll('.rp-box')].map((b) => ({
+                    title: b.querySelector('.rp-box__title') ? b.querySelector('.rp-box__title').textContent.trim() : '',
+                    lines: [...b.querySelectorAll('.rp-box__p')].map((p) => p.textContent.trim()),
+                  }));
                   return {
                     title: head ? head.textContent.trim() : '',
                     sub: sub ? sub.textContent.trim() : '',
-                    heads: [...table.querySelectorAll('th')].map((th) => th.textContent.trim()),
-                    bars, rows, kv,
+                    heads: table ? [...table.querySelectorAll('th')].map((th) => th.textContent.trim()) : [],
+                    bars, rows, boxes, kv,
                     openText: open.innerText,
                     over: document.documentElement.scrollWidth - window.innerWidth,
                   };
@@ -190,22 +196,36 @@ def main():
                 check(not errs, f'{tag} — 콘솔 오류 없음 {errs[:2]}')
                 if pid == 'newyear':
                     check(data['title'] == screen_title, f'{tag} — 제목 「{data["title"]}」')
-                check(data['sub'].startswith(f'{from_label} ~ {to_label}'), f'{tag} — 소제목 「{data["sub"]}」')
+                    check(data['sub'] == f'{from_label} – {to_label}. 점수가 높을수록 기운이 잘 붙는 달이에요.', f'{tag} — 소제목 「{data["sub"]}」')
+                else:
+                    check(data['sub'].startswith(f'{from_label} ~ {to_label}'), f'{tag} — 소제목 「{data["sub"]}」')
                 check([b['label'] for b in data['bars']] == shorts,
                       f'{tag} — 막대 {len(data["bars"])}개 {[b["label"] for b in data["bars"]][:3]}…')
-                check(all(b['note'] for b in data['bars']), f'{tag} — 막대 메모(월건·십성) 있음')
-                check(data['heads'][:3] == ['연.월', '월건', '십성'], f'{tag} — 표 머리 {data["heads"]}')
-                check(len(data['rows']) == 12, f'{tag} — 표 {len(data["rows"])}행')
-                check([r[0] for r in data['rows']] == shorts, f'{tag} — 표의 달 = 막대의 달')
-                bad = []
-                for row, (y, m) in zip(data['rows'], months):
-                    if row[1] != month_pillar(y, m):
-                        bad.append(f'{row[0]} {row[1]}≠{month_pillar(y, m)}')
-                    if not all(row):
-                        bad.append(f'{row[0]} 빈 칸')
-                check(not bad, f'{tag} — 월건·빈 칸 {bad[:3]}')
-                check(len(data['kv']) == 3, f'{tag} — 요약 {len(data["kv"])}칸 {data["kv"]}')
-                check(basis_label in (data['kv'][-1][1] if data['kv'] else ''), f'{tag} — 기준일 칸')
+                if pid == 'newyear':
+                    check(all(not b['note'] for b in data['bars']), f'{tag} — 막대 메모 없음(월건·십성 노출 금지)')
+                    check(len(data['boxes']) == 12, f'{tag} — 달 풀이 카드 {len(data["boxes"])}개')
+                    check(all(len(b['lines']) == 4 and all(b['lines']) for b in data['boxes']), f'{tag} — 카드마다 4줄')
+                    check([b['title'].split(' — ')[0] for b in data['boxes']] == [f'{y}년 {m}월' for y, m in months],
+                          f'{tag} — 카드의 달 = 막대의 달')
+                    check(not data['heads'], f'{tag} — 월건·십성 표 없음')
+                    check(len(data['kv']) == 2, f'{tag} — 요약 {len(data["kv"])}칸 {data["kv"]}')
+                    check([k for k, _ in data['kv']] == ['가장 좋은 달', '힘을 빼야 할 달'], f'{tag} — 요약 칸 이름')
+                    check('기준일' not in data['openText'] and '결제일' not in data['openText'] and '월건' not in data['openText'],
+                          f'{tag} — 결제일·기준일·월건 없음')
+                else:
+                    check(all(b['note'] for b in data['bars']), f'{tag} — 막대 메모(월건·십성) 있음')
+                    check(data['heads'][:3] == ['연.월', '월건', '십성'], f'{tag} — 표 머리 {data["heads"]}')
+                    check(len(data['rows']) == 12, f'{tag} — 표 {len(data["rows"])}행')
+                    check([r[0] for r in data['rows']] == shorts, f'{tag} — 표의 달 = 막대의 달')
+                    bad = []
+                    for row, (y, m) in zip(data['rows'], months):
+                        if row[1] != month_pillar(y, m):
+                            bad.append(f'{row[0]} {row[1]}≠{month_pillar(y, m)}')
+                        if not all(row):
+                            bad.append(f'{row[0]} 빈 칸')
+                    check(not bad, f'{tag} — 월건·빈 칸 {bad[:3]}')
+                    check(len(data['kv']) == 3, f'{tag} — 요약 {len(data["kv"])}칸 {data["kv"]}')
+                    check(basis_label in (data['kv'][-1][1] if data['kv'] else ''), f'{tag} — 기준일 칸')
                 check('2027 정미년' not in data['openText'] and '2027년은' not in data['openText'],
                       f'{tag} — 2027년 하드코딩 없음')
                 if width == 390:

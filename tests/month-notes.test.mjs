@@ -138,7 +138,10 @@ test('모든 리포트 — 문구 열이 상수 하나로 떨어지지 않는다
       );
     }
   }
-  assert.ok(checked.length >= 8, `검사한 문구 열 ${checked.length}개\n${checked.join('\n')}`);
+  // 신년 운세는 2026-12-08 앱 동일 문구로 바뀌면서 월건·십성 표가 달마다 4줄 풀이 카드로
+  // 바뀌어 '한 줄' 열이 없다 (평생 종합의 같은 표는 그대로 둔다). 달별 풀이 다양성은
+  // sewoon-window.test.mjs에서 카드 12개 × 4줄로 본다.
+  assert.ok(checked.length >= 7, `검사한 문구 열 ${checked.length}개\n${checked.join('\n')}`);
 });
 
 test('모든 리포트 — 월별 표의 달 칸이 비지 않고 12달이 모두 있다', () => {
