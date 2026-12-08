@@ -69,7 +69,7 @@ test('신년운세 「내 원국 여덟 글자」 — 표·kv 카드 대신 4기
   assert.deepEqual(section.blocks[1].v, [
     '25.6°C · 따뜻한 사주',
     '양띠 × 붉은 소',
-    '입하 이후 — 계사월',
+    '입하 이후',
   ]);
   assert.equal(section.blocks[2].t, 'q', '일간 인용은 그대로');
   assert.ok(section.blocks[2].v.includes('일간은 정(丁)'), section.blocks[2].v);
@@ -92,7 +92,7 @@ test('기본·신년·대운·평생 리포트가 모두 같은 4기둥 카드 +
     assert.equal(section.blocks[0].t, 'ming', `${id} — 4기둥 카드`);
     assert.equal(section.blocks[1].t, 'oneline', `${id} — 한 줄 요약`);
     assert.equal(section.blocks.some((b) => b.t === 'table' || b.t === 'kv'), false, `${id} — 표·kv 없음`);
-    assert.deepEqual(section.blocks[1].v, ['25.6°C · 따뜻한 사주', '양띠 × 붉은 소', '입하 이후 — 계사월']);
+    assert.deepEqual(section.blocks[1].v, ['25.6°C · 따뜻한 사주', '양띠 × 붉은 소', '입하 이후']);
   }
 });
 

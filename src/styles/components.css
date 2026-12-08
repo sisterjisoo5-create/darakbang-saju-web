@@ -255,6 +255,10 @@
   font-family: var(--serif); font-size: 14.5px; line-height: 1.5; letter-spacing: -0.01em;
   color: #f1e0c1; margin-bottom: 10px;
 }
+.rp-box__sub {
+  font-size: 12.5px; line-height: 1.6; letter-spacing: 0.01em;
+  color: rgba(230, 195, 120, 0.92); margin: -6px 0 10px;
+}
 .rp-box__p { font-size: 13.5px; line-height: 1.92; color: #e3dccb; margin: 0 0 10px; }
 .rp-box__p:last-child { margin-bottom: 0; }
 .rp-box__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }

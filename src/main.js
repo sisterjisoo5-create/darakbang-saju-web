@@ -62,6 +62,7 @@ const STORE_KEY = 'darakbang.v2';
 const DEFAULT_DATA = {
   profile: null,
   partner: null,
+  partnerRelation: 'none',
   bias: null,
   beads: 0,
   orders: [],
@@ -2120,6 +2121,7 @@ function renderBlock(b) {
        rows 의 세 번째 값이 배열이면 dd 아래에 줄 목록으로 붙인다(설렘 요약의 멘트·데이트·커플룩) */
     case 'box': {
       const title = b.title ? `<div class="rp-box__title">${esc(b.title)}</div>` : '';
+      const sub = b.sub ? `<div class="rp-box__sub">${esc(b.sub)}</div>` : '';
       const rowBody = ([k, v, list]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${Array.isArray(list)
         ? `<ul class="rp-box__lines">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
         : ''}</dd></div>`;
@@ -2128,7 +2130,7 @@ function renderBlock(b) {
         : b.list
           ? `<ul class="rp-box__list">${b.v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
           : b.v.map((x) => `<p class="rp-box__p">${esc(x)}</p>`).join('');
-      return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${body}</div>`;
+      return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${sub}${body}</div>`;
     }
     case 'jami':
       return renderJamiBoard(b.jami || b);
@@ -2470,10 +2472,19 @@ function MINGONG_STAR_BLEND(star) {
 /* ────────────────────────────────────────────
    상품(리포트) 화면
    ──────────────────────────────────────────── */
-function partnerFormHTML(partner) {
+/* 1:1 사주 궁합 관계 선택 — 앱 COMPAT_RELATIONS와 같은 id·라벨 */
+const COMPAT_RELATIONS = [
+  { id: 'none', label: '선택 안 함' },
+  { id: 'lover', label: '연인·썸' },
+  { id: 'friend', label: '친구' },
+  { id: 'family', label: '가족' },
+  { id: 'work', label: '직장·동료' },
+];
+
+function partnerFormHTML(partner, relation = 'none') {
   const p = partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
   return `
-    <form class="birth-card" data-form="partner" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}">
+    <form class="birth-card" data-form="partner" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}" data-relation="${relation}">
       <div class="birth-card__row" style="margin-bottom:10px">
         <div class="seg" data-seg="calendar">
           <button type="button" data-action="seg" data-seg-value="solar" class="${p.calendar === 'solar' ? 'is-on' : ''}">양력</button>
@@ -2482,6 +2493,12 @@ function partnerFormHTML(partner) {
         <div class="seg" data-seg="gender" style="margin-left:auto">
           <button type="button" data-action="seg" data-seg-value="female" class="${p.gender === 'female' ? 'is-on' : ''}">여성</button>
           <button type="button" data-action="seg" data-seg-value="male" class="${p.gender === 'male' ? 'is-on' : ''}">남성</button>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div class="field" style="margin-bottom:6px"><label>어떤 사이인가요?</label></div>
+        <div class="seg" data-seg="relation" style="flex-wrap:wrap">
+          ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="seg" data-seg-value="${r.id}" class="${relation === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
         </div>
       </div>
       <div class="birth-card__row">
@@ -2599,7 +2616,7 @@ function productView(id) {
               <div><div class="sheet__kicker">PARTNER</div><div class="sheet__title">상대방 생년월일시</div></div>
               <div class="sheet__stamp">1:1<br />궁합</div>
             </div>
-            ${partnerFormHTML(state.data.partner)}
+            ${partnerFormHTML(state.data.partner, state.data.partnerRelation || 'none')}
             <p style="margin-top:14px;font-size:12.5px;color:var(--text-mute)">상대방의 생년월일시도 이 브라우저에만 저장됩니다. 저장을 원치 않으면 결과를 본 뒤 “기록 지우기”를 눌러 주세요.</p>
           </div>
         </div>
@@ -2620,6 +2637,7 @@ function productView(id) {
     partnerJami: state.partnerJami,
     bias: state.biasChart,
     biasName: state.data.bias ? state.data.bias.name : '',
+    relation: state.data.partnerRelation || 'none',
     now: new Date(),
   });
   if (!report || report.needPartner || report.needBias) return '';
@@ -2711,6 +2729,15 @@ function productView(id) {
 
         ${product.id === 'newyear'
           ? `<p style="font-size:14px;line-height:1.75;color:var(--text-dim);margin:2px 0 0">${esc(report.summary)}</p>`
+          : ''}
+
+        ${product.id === 'compat'
+          ? `<div class="sheet" data-capture-skip style="padding:13px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span style="font-size:12px;color:var(--text-dim)">어떤 사이인가요?</span>
+              <div class="seg" style="flex-wrap:wrap">
+                ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="compat-relation" data-relation="${r.id}" class="${(state.data.partnerRelation || 'none') === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
+              </div>
+            </div>`
           : ''}
 
         ${secHTML}
@@ -3257,6 +3284,7 @@ function handlePartnerSubmit(form) {
     return;
   }
   state.data.partner = profile;
+  state.data.partnerRelation = form.dataset.relation || 'none';
   save();
   syncCharts();
   render();
@@ -3428,12 +3456,20 @@ document.addEventListener('click', (e) => {
     const form = t.closest('form');
     if (!seg || !form) return;
     const key = seg.dataset.seg;
-    form.dataset[key === 'calendar' ? 'calendar' : 'gender'] = t.dataset.segValue;
+    if (key === 'calendar' || key === 'gender' || key === 'relation') form.dataset[key] = t.dataset.segValue;
     $$('button', seg).forEach((b) => b.classList.toggle('is-on', b === t));
     if (key === 'calendar') {
       const leapWrap = $('[data-leap-wrap]', form);
       if (leapWrap) leapWrap.style.display = t.dataset.segValue === 'lunar' ? '' : 'none';
     }
+    return;
+  }
+
+  /* ── 1:1 궁합 관계 바꾸기 ─────────────────── */
+  if (a === 'compat-relation') {
+    state.data.partnerRelation = t.dataset.relation || 'none';
+    save();
+    render();
     return;
   }
 

@@ -1,6 +1,21 @@
 // 궁합(두 사람) 계산 — 결정론적 점수 · 근거 문장
 import { STEMS, BRANCHES, SANGSAENG, SANGGEUK } from './constants.js';
-import { COMPAT_LINE } from '../content/data.js';
+
+/** 오행 이름(목·화·토·금·수)을 쉬운 기운 말로 푼다. (최애톡 앱 ELEM_PLAIN 그대로) */
+const ELEM_PLAIN = { 목: '자라는 기운', 화: '따뜻한 기운', 토: '다지는 기운', 금: '단단한 기운', 수: '흐르는 기운' };
+
+/** 일간 합 풀이 — 앱 HAP_SUM 그대로 (합쇼체). 앞의 "갑과 기는" 같은 천간 이름 부분은 hapSumPlain이 뗀다. */
+const HAP_SUM = {
+  갑기: '갑과 기는 본래 한 몸이던 짝입니다. 서로 다른 듯 정확히 맞물립니다.',
+  을경: '을과 경은 칼과 넝쿨의 짝입니다. 끊을 듯 붙는 긴장이 관계를 놓치지 않게 합니다.',
+  병신: '병과 신은 서로 다른 온도의 합입니다. 화려함과 냉정함이 만나 균형을 이룹니다.',
+  정임: '정과 임은 어둠과 물의 짝입니다. 말하지 않아도 통합니다.',
+  무계: '무와 계는 산과 비의 짝입니다. 이 사람 앞에서는 마음이 고요해집니다.',
+};
+function hapSumPlain(a, b) {
+  const s = HAP_SUM[pairKey(STEMS[a].ko, STEMS[b].ko)];
+  return s ? s.replace(/^.{2} .{2} /, '') : null;
+}
 
 const HAP_STEM = { 갑기: 1, 을경: 1, 병신: 1, 정임: 1, 무계: 1 };
 const CHUNG_STEM = { 갑경: 1, 을신: 1, 병임: 1, 정계: 1 };
@@ -80,50 +95,52 @@ export function computeCompat(A, B, jA = null, jB = null) {
 
   const evidence = [];
 
-  // 1) 오행 보완
+  // 1) 기운 보완
   const gap = Math.abs(A.ohaeng.temp - B.ohaeng.temp);
   let energy = 100 - gap * 3.2;
   const fill = [];
+  const heShe = (c) => (c.input.gender === 'male' ? '그' : '그녀');
   for (const o of A.ohaeng.missing) {
-    if (B.ohaeng.count[o] >= 2) fill.push(`${B.input.gender === 'male' ? '그' : '그녀'}의 ${withJosa(o, '이', '가')} ${A.input.gender === 'male' ? '그' : '그녀'}의 빈자리를 채워요`);
+    if (B.ohaeng.count[o] >= 2) fill.push(`${heShe(B)}에게 있는 ${ELEM_PLAIN[o] || o}이 ${heShe(A)}의 빈자리를 채워 줍니다`);
   }
   for (const o of B.ohaeng.missing) {
-    if (A.ohaeng.count[o] >= 2) fill.push(`${A.input.gender === 'male' ? '그' : '그녀'}의 ${withJosa(o, '이', '가')} 반대편 빈자리를 채워요`);
+    if (A.ohaeng.count[o] >= 2) fill.push(`${heShe(A)}에게 있는 ${ELEM_PLAIN[o] || o}이 상대의 빈자리를 채워 줍니다`);
   }
   energy += fill.length * 4;
   energy = clamp(energy, 42, 97);
   if (fill.length) evidence.push(...fill);
   evidence.push(`사주의 온도 ${A.ohaeng.temp}°C · ${B.ohaeng.temp}°C (차이 ${Math.round(gap * 10) / 10}도)`);
 
-  // 2) 천간 관계 (일간)
+  // 2) 천간 관계 (타고난 결)
   let mind = 62;
   const stemKey = pairKey(stemA, stemB);
-  if (HAP_STEM[stemKey]) {
+  const sum = hapSumPlain(A.dayStem, B.dayStem);
+  if (sum) {
     mind += 20;
-    evidence.push(`일간 합 — ${stemA}${stemB}${COMPAT_LINE.sum[stemKey] ? '' : ''}`);
+    evidence.push(`타고난 결이 잘 맞는 짝입니다. ${sum}`);
   } else if (CHUNG_STEM[stemKey]) {
     mind -= 12;
-    evidence.push(`일간 충 — ${stemA}${stemB}, 끌림과 부딪힘이 함께 있어요`);
+    evidence.push(`타고난 결이 부딪히는 지점이 있습니다. 끌림과 부딪힘이 함께 있습니다`);
   } else if (STEMS[A.dayStem].ohaeng === STEMS[B.dayStem].ohaeng) {
     mind += 8;
-    evidence.push(`일간이 같은 ${STEMS[A.dayStem].ohaeng} — 말이 잘 통하는 사이`);
+    evidence.push(`타고난 결이 같은 기운이라 말이 잘 통하는 사이입니다`);
   } else if (SANGSAENG[STEMS[A.dayStem].ohaeng] === STEMS[B.dayStem].ohaeng) {
     mind += 10;
-    evidence.push(`${withJosa(stemA, '이', '가')} ${withJosa(stemB, '을', '를')} 낳는 상생 — 한쪽이 자연스럽게 힘이 돼요`);
+    evidence.push(`한쪽이 다른 한쪽을 키워 주는 사이입니다. 한쪽이 자연스럽게 힘이 됩니다`);
   } else if (SANGGEUK[STEMS[B.dayStem].ohaeng] === STEMS[A.dayStem].ohaeng) {
     mind -= 4;
-    evidence.push(`${withJosa(stemB, '이', '가')} ${withJosa(stemA, '을', '를')} 누르는 구조 — 상대의 기준이 나를 조여요`);
+    evidence.push(`상대의 기준이 나를 조이는 지점이 있습니다`);
   }
 
   // 3) 자미두수 교차
   if (jA && jB) {
-    if (jA.bucheoPalace.branch === jB.myeong) { mind += 6; evidence.push('내 부처궁이 상대 명궁과 겹쳐요 — 배우자 자리에 상대가 들어와 있습니다'); }
-    if (jB.bucheoPalace.branch === jA.myeong) { mind += 6; evidence.push('상대의 배우자 자리에 내가 들어와 있어요'); }
-    if (jA.myeong === jB.myeong) { mind += 4; evidence.push('명궁이 같은 자리 — 결이 닮아 편한 사이예요'); }
+    if (jA.bucheoPalace.branch === jB.myeong) { mind += 6; evidence.push('내 배우자 자리에 상대가 들어와 있습니다'); }
+    if (jB.bucheoPalace.branch === jA.myeong) { mind += 6; evidence.push('상대의 배우자 자리에 내가 들어와 있습니다'); }
+    if (jA.myeong === jB.myeong) { mind += 4; evidence.push('타고난 중심이 같은 자리라 결이 닮아 편한 사이입니다'); }
   }
   mind = clamp(mind, 40, 98);
 
-  // 4) 지지 관계 (일지)
+  // 4) 지지 관계 (속마음 자리)
   const yh = yukhap(branchA, branchB);
   const sh = samhap(branchA, branchB);
   const ch = chung(branchA, branchB);
@@ -133,19 +150,19 @@ export function computeCompat(A, B, jA = null, jB = null) {
 
   let life = 64;
   let talk = 70;
-  if (yh) { life += 12; talk += 4; evidence.push(`일지 ${yh} — 생활 리듬이 붙는 결혼의 결`); }
-  if (sh) { life += 9; evidence.push(`일지 ${sh} — 목표가 같은 방향을 봐요`); }
-  if (ch) { life -= 12; talk -= 16; evidence.push(`일지 ${ch} — 서로 정면으로 부딪히는 지점`); }
-  if (hy) { life -= 5; talk -= 9; evidence.push(`일지 ${hy} — 같은 실수를 반복하는 지점`); }
-  if (wj) { mind -= 3; talk -= 7; evidence.push(`일지 ${wj} — 이유 없이 서운해지는 순간`); }
-  if (paR) { life -= 4; evidence.push(`일지 ${paR} — 시작은 좋은데 마무리가 흐려요`); }
+  if (yh) { life += 12; talk += 4; evidence.push(`속마음 자리가 잘 붙는 사이입니다. 생활 리듬이 맞아 함께 있으면 편합니다`); }
+  if (sh) { life += 9; evidence.push(`속마음 자리가 같은 방향을 보는 사이입니다. 목표가 겹치면 힘이 커집니다`); }
+  if (ch) { life -= 12; talk -= 16; evidence.push(`속마음 자리가 정면으로 부딪히는 지점이 있습니다. 사소한 습관에서 크게 부딪힐 수 있어요`); }
+  if (hy) { life -= 5; talk -= 9; evidence.push(`속마음 자리가 같은 실수를 반복하는 지점입니다. 서로의 약점을 정확히 아는 사이예요`); }
+  if (wj) { mind -= 3; talk -= 7; evidence.push(`속마음 자리가 이유 없이 서운해지는 지점입니다. 설명하지 않고 넘기면 오해가 쌓여요`); }
+  if (paR) { life -= 4; evidence.push(`속마음 자리는 시작은 좋지만 마무리가 흐려지는 지점입니다. 약속은 말보다 기록으로 남기세요`); }
 
   // 5) 띠 관계
   const yA = BRANCHES[A.yearBranch].ko;
   const yB = BRANCHES[B.yearBranch].ko;
-  if (yukhap(yA, yB)) { life += 4; evidence.push(`띠 ${yA}${yB} 육합 — 집안·가족 사이가 좋아요`); }
-  if (samhap(yA, yB)) { life += 3; evidence.push(`띠 ${yA}${yB} 삼합 — 오래 봐도 편해요`); }
-  if (chung(yA, yB)) { life -= 4; talk -= 6; evidence.push(`띠 ${yA}${yB} 충 — 명분보다 습관이 부딪쳐요`); }
+  if (yukhap(yA, yB)) { life += 4; evidence.push(`띠가 잘 붙는 사이입니다. 집안·가족 사이가 좋습니다`); }
+  if (samhap(yA, yB)) { life += 3; evidence.push(`띠가 같은 방향을 보는 사이입니다. 오래 봐도 편합니다`); }
+  if (chung(yA, yB)) { life -= 4; talk -= 6; evidence.push(`띠가 부딪히는 지점이 있습니다. 명분보다 습관이 부딪칩니다`); }
 
   life = clamp(life, 42, 97);
   talk = clamp(talk, 38, 95);
@@ -156,7 +173,7 @@ export function computeCompat(A, B, jA = null, jB = null) {
     axes: [
       { key: 'life', label: '생활 가치관', value: life },
       { key: 'mind', label: '속마음 끌림', value: mind },
-      { key: 'energy', label: '오행 보완', value: energy },
+      { key: 'energy', label: '기운 보완', value: energy },
       { key: 'talk', label: '갈등 소통', value: talk },
     ],
     evidence,

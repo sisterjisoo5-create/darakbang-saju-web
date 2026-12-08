@@ -273,6 +273,11 @@ export function computeChart(input, { now = new Date() } = {}) {
   if (!Number.isInteger(year) || year < 1900 || year > 2049) errors.push('출생 연도는 1900년~2049년까지 계산할 수 있어요.');
   if (!Number.isInteger(month) || month < 1 || month > 12) errors.push('월을 다시 확인해 주세요.');
   if (!Number.isInteger(day) || day < 1 || day > 31) errors.push('일을 다시 확인해 주세요.');
+  // 양력은 달력에 없는 날짜(2월 31일 등)를 여기서 막는다 — 앱 invalidPartnerBirth와 같은 검증.
+  if (!errors.length && calendar !== 'lunar') {
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (day > daysInMonth) errors.push('없는 날짜예요. 다시 확인해 주세요.');
+  }
   if (errors.length) return { ok: false, errors };
 
   let solarDate;
