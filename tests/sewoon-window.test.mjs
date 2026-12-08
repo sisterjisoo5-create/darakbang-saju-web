@@ -151,15 +151,29 @@ test('신년 리포트 — 2027년 5월에 열람하면 27.05 ~ 28.04가 나온�
 });
 
 test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 담는다', () => {
-  const { report, bar, table } = sectionsOf('lifetime', NOW);
-  eq(bar.v.length, 12);
-  eq(bar.v[0].label, '26.11');
-  eq(bar.v[11].label, '27.10');
-  eq(table.rows.length, 12);
+  // 앱 구조에서는 월별 흐름이 그래프·박스 없이 li 12줄만이다
+  // ("YYYY년 M월 · 간지월 · NN점 — 한 줄 결")
+  const { report } = sectionsOf('lifetime', NOW);
+  const monthSec = report.sections.find((s) => s.id === 'ny-months');
+  assert.ok(monthSec, '월별 흐름 섹션');
+  const list = monthSec.blocks.find((b) => b.t === 'li');
+  assert.ok(list, '월별 흐름 12줄');
+  eq(list.v.length, 12);
+  eq(list.v[0].slice(0, 9), '2026년 11월');
+  eq(list.v[11].slice(0, 9), '2027년 10월');
+  for (const text of list.v) {
+    assert.match(text, /^\d{4}년 \d{1,2}월 · \S+월 · \d+점 — .+/, `월별 줄 「${text}」`);
+    const score = Number(text.match(/· (\d+)점 —/)[1]);
+    assert.ok(score >= 0 && score <= 100, `월별 점수 ${score}`);
+  }
   const ids = report.sections.map((s) => s.id);
   ok(ids.includes('ny-open') && ids.includes('ny-months'), `섹션 ${ids.join(',')}`);
-  const text = blockText(report.sections.find((s) => s.id === 'ny-points'));
-  ok(text.length > 100, '재물·관계·일 문단이 있다');
+  // '다섯 가지 올해 운세' 대신 앱 구성 '재물 · 관계 · 일' 3분야가 들어간다
+  const points = report.sections.find((s) => s.id === 'ny-points');
+  assert.ok(points, '재물 · 관계 · 일 섹션');
+  assert.deepEqual(points.blocks.filter((b) => b.t === 'sub').map((b) => b.v), ['재물', '관계', '일']);
+  const text = blockText(points);
+  ok(text.length > 100, '재물 · 관계 · 일 문단이 있다');
   ok(!text.includes('2027년은') && !text.includes('2027 정미년'), '해를 박은 옛 문장이 없다');
 });
 
@@ -190,19 +204,17 @@ test('신년 운세 — 본문·월별 풀이에 명리 용어 0건 (원국 블�
 });
 
 test('재회운 — 표와 흐름이 같은 창(결제일부터 열두 달)을 쓴다', () => {
+  // 앱 구조에서는 월별 표가 걷어지고 월별 흐름 li 12줄만 남는다
   const report = buildReport('reunion', chart, { now: NOW });
   const sec = report.sections.find((s) => s.id === 'rj-when');
-  const table = sec.blocks.find((b) => b.t === 'table');
   const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12 && b.v.every((x) => x.includes(' 기운 — ')));
   ok(list, '열두 달 흐름 목록');
-  eq(table.rows.length, 12, '표 12행');
   const sw = rollingMonths(chart.dayStem, { now: NOW });
-  eq(table.rows.map((r) => r[0]).join(' '), sw.list.map((m) => m.short).join(' '), '표의 달 = 결제일 기준 열두 달');
   for (const [i, text] of list.v.entries()) {
     ok(text.startsWith(`${sw.list[i].label} · `), `${sw.list[i].label} 문장 「${text.slice(0, 20)}」`);
   }
   const sub = sec.blocks.find((b) => b.t === 'sub');
-  ok(sub.v.includes('2026년 11월 ~ 2027년 10월'), `소제목 ${sub.v}`);
-  // 지난 달을 권하지 않는다 — 표에 past 가 없다
-  ok(!table.rows.some((r) => r[0].startsWith('26.08') || r[0].startsWith('26.09')), '지난 달이 표에 없다');
+  ok(sub.v.includes('2026년 11월') && sub.v.includes('2027년 10월'), `소제목 ${sub.v}`);
+  // 지난 달을 권하지 않는다 — 첫 달이 결제일이 속한 달이다
+  ok(list.v[0].startsWith('2026년 11월'), `첫 달 ${list.v[0].slice(0, 10)}`);
 });

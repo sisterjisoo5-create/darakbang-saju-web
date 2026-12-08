@@ -101,9 +101,9 @@ test('조사와 문장부호가 깨지지 않는다 — 자리표시자·undefin
     assert.equal(quotes % 2, 0, t);
   }
   // 받침에 따른 서술격 조사
-  assert.match(ALL[0].paragraphs.together, /쥐예요/);
-  assert.match(ALL[13].paragraphs.together, /소예요/);
-  assert.match(ALL[26].paragraphs.together, /호랑이예요/);
+  assert.match(ALL[0].paragraphs.together, /쥐입니다/);
+  assert.match(ALL[13].paragraphs.together, /소입니다/);
+  assert.match(ALL[26].paragraphs.together, /호랑이입니다/);
   assert.match(ALL[91].oneLine, /'[^']+'으로 기억하지만|'[^']+'로 기억하지만/);
 });
 
@@ -163,23 +163,27 @@ test('유료 리포트 — 두 얼굴·관계·매력 포인트 3장이 맛보�
 
   const r = buildReport('zodiac-ilju', chart, {});
   assert.ok(r, '리포트가 없다');
-  assert.equal(r.title, '원숭이띠 × 쥐 일주');
-  assert.equal(r.sections.length, 7);
-  assert.deepEqual(r.sections.map((s) => s.id), ['zi-face', 'zi-rel', 'zi-charm', 'zi-collab', 'zi-inside', 'zi-strong', 'zi-match']);
+  assert.equal(r.title, '12띠 × 일주동물');
+  assert.equal(r.subtitle, '원숭이띠 × 쥐 일주');
+  assert.equal(r.summary, null, '앱과 같이 요약 없음');
+  assert.equal(r.sections.length, 6);
+  assert.deepEqual(r.sections.map((s) => s.id), ['zi-face', 'zi-collabo', 'zi-rel', 'zi-traits', 'zi-match', 'zi-charm']);
 
-  const [face, rel, charm] = r.sections;
-  assert.equal(face.freeBlocks, 0, '첫 블록이 표라서 맛보기 블록은 0 — 두 번째 카드부터도 0');
+  const [face, collabo, rel] = r.sections;
+  assert.equal(face.heading, '겉모습 × 속마음', '앱 1장 제목');
+  assert.equal(face.freeBlocks, 2, '첫 장 맛보기는 한 줄 요약 + 첫 문단');
   assert.ok(face.blocks.length > face.freeBlocks, '잠금 블록이 있어야 한다');
   const reverse = face.blocks.map((b) => b.v).join(' ');
   assert.ok(reverse.includes('몰래 계산하는 승부사'), '반전 매력이 리포트에 없다');
 
-  const rows = rel.blocks.find((b) => b.t === 'table').rows;
-  assert.equal(rows.length, 2);
-  assert.ok(rows[0][1].includes('뱀띠') && rows[1][1].includes('소띠'), rows.map((x) => x[1]).join(' / '));
+  const jami = rel.blocks.find((b) => b.t === 'jami');
+  assert.ok(jami && jami.items.length === 2, '남이 보는 나 · 진짜 나 두 자리');
+  assert.deepEqual(jami.items.map((it) => it.label), ['남이 보는 나', '진짜 나']);
 
+  const charm = r.sections.find((s) => s.id === 'zi-charm');
   const appeals = charm.blocks.find((b) => b.t === 'li').v;
   assert.equal(appeals.length, 3);
-  assert.ok(charm.blocks.some((b) => b.t === 'q' && b.v.length > 10), '연애 팁이 없다');
+  assert.ok(appeals.every((a) => a.length > 15), '매력 포인트 3줄');
 
   // 미결제 상태에서는 첫 카드도 표·리스트를 통째로 내보내지 않는다 (2026-11-23 정책)
   const visible = r.sections.reduce((n, s) => n + Math.min(s.freeBlocks, s.blocks.length), 0);
@@ -205,19 +209,19 @@ test('유료 리포트 — 콜라보·겉과 속·장단점·성격 궁합 4장�
   const r = buildReport('zodiac-ilju', chart, {});
   const byId = Object.fromEntries(r.sections.map((s) => [s.id, s]));
 
-  // 5장 겉과 속 — 제목은 '남이 보는 나와 진짜 나, 그 사이' (구 '관계-겉과 속이 만나는 방식'은 쓰지 않는다)
-  assert.equal(byId['zi-inside'].heading, '남이 보는 나와 진짜 나, 그 사이');
+  // 2장 콜라보 · 3장 겉과 속 · 4장 장단점 · 5장 성격 궁합 (앱 6장 구성)
+  assert.equal(byId['zi-rel'].heading, '남이 보는 나와 진짜 나, 그 사이');
   assert.ok(!r.sections.some((s) => s.heading.includes('관계-겉과 속이 만나는 방식')), '옛 제목이 남았다');
-  assert.ok(byId['zi-inside'].blocks.some((b) => b.t === 'kv'), '겉·속 요약표 없음');
-  assert.ok(byId['zi-inside'].blocks.some((b) => b.t === 'li' && b.v.length === 3), '찔리는 특징 3 없음');
+  assert.ok(byId['zi-rel'].blocks.some((b) => b.t === 'jami' && b.items.length === 2), '남이 보는 나 · 진짜 나 목록 없음');
 
-  // 4장 콜라보 · 6장 장단점 · 7장 성격 궁합
-  assert.ok(byId['zi-collab'].heading.includes('두 동물이 만나면'), byId['zi-collab'].heading);
-  assert.ok(byId['zi-strong'].blocks.some((b) => b.t === 'p' && b.v.length > 10), '단점 문단 없음');
-  assert.ok(byId['zi-strong'].blocks.some((b) => b.t === 'p' && b.v.includes('지치면')), '지칠 때 문단 없음');
-  const table = byId['zi-match'].blocks.find((b) => b.t === 'table');
-  assert.ok(table && table.rows.length === 3, '성격 궁합 표(3행) 없음');
-  assert.ok(table.rows[2][1].includes('띠'), '부딪히는 띠 없음');
+  // 2장 콜라보 · 4장 장단점 · 5장 성격 궁합
+  assert.ok(byId['zi-collabo'].heading.includes('두 동물이 만난'), byId['zi-collabo'].heading);
+  assert.deepEqual(byId['zi-traits'].blocks.filter((b) => b.t === 'sub').map((b) => b.v),
+    ['나의 장점', '조심하면 좋은 단점', '스트레스 받을 때 · 지칠 때']);
+  assert.ok(byId['zi-traits'].blocks.some((b) => b.t === 'p' && b.v.includes('지치는 순간의 내 반응')), '지칠 때 마무리 문단 없음');
+  const matchKv = byId['zi-match'].blocks.find((b) => b.t === 'kv');
+  assert.ok(matchKv && matchKv.v[0][0] === '잘 맞는 띠' && matchKv.v[0][1].includes('뱀띠'), '잘 맞는 띠 없음');
+  assert.ok(byId['zi-match'].blocks.some((b) => b.t === 'p' && b.v.includes('부딪히기 쉬운 쪽은 말 일주')), '부딪히는 일주 없음');
 
   // 144조합 전수 — 새 4장 모두 블록이 있고, 문장이 깨지지 않는다
   for (const rr of ALL) {

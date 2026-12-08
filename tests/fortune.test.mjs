@@ -40,6 +40,8 @@ function jamiOf(c, gender) {
 }
 
 function blockText(b) {
+  if (b.t === 'score') return `${b.label} ${b.note}`;
+  if (Array.isArray(b.items)) return b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ');
   if (b.v == null) return '';
   return typeof b.v === 'string' ? b.v : JSON.stringify(b.v);
 }
@@ -299,7 +301,10 @@ test('재회운 — 점수는 같은 입력에 항상 같고 0~100 안에 있다
   ok(a.longing >= 20 && a.longing <= 97);
   ok(a.band.title.length > 0);
   const r = buildReport('reunion', c, { jami: j });
-  ok(r.summary.includes(`${a.score}점`), '리포트 요약에 점수 반영');
+  eq(r.summary, null, '앱과 같이 요약 없음');
+  const scoreBlock = r.sections.flatMap((s) => s.blocks).find((b) => b.t === 'score');
+  ok(scoreBlock && scoreBlock.value === a.score, '리포트 점수 블록에 점수 반영');
+  ok(scoreBlock.label.includes(a.band.title), '리포트 점수 블록에 판정 반영');
 });
 
 test('재물운 — 재물 그릇 점수 범위와 통로 판정', () => {
@@ -309,7 +314,9 @@ test('재물운 — 재물 그릇 점수 범위와 통로 판정', () => {
   ok(['재성', '식상', '인성', '비겁', '관성'].includes(w.gate));
   ok(w.jae + w.sik + w.bi >= 0);
   const r = buildReport('wealth', c, {});
-  ok(r.subtitle.includes(`${w.vessel}점`));
+  ok(r.subtitle.includes('일간') && r.subtitle.includes(c.iljuAnimal), `부제 ${r.subtitle}`);
+  const vesselBlock = r.sections[0].blocks.find((b) => b.t === 'score');
+  ok(vesselBlock && vesselBlock.value === w.vessel, '재물 그릇 점수가 본문에 없다');
 });
 
 test('무료 맛보기 — 잠금 전에는 첫 카드의 한 줄 글만, 두 번째 카드부터는 0블록', () => {
@@ -355,11 +362,14 @@ test('직업 · 이직운 — 일의 그릇·이직 온도는 같은 입력에 �
   eq(r.title, '직업 · 이직운');
   eq(r.sections.length, 5, '일의 그릇·판·지금·타이밍·체크리스트');
   eq(r.sections.map((s) => s.id).join(','), 'cr-vessel,cr-field,cr-now,cr-move,cr-decide');
-  ok(r.summary.includes(`${a.fit}점`) && r.summary.includes(`${a.move}점`), `요약 ${r.summary}`);
+  eq(r.summary, null, '앱과 같이 요약 없음');
+  const scores = r.sections.flatMap((s) => s.blocks).filter((b) => b.t === 'score');
+  eq(scores.find((b) => b.label.startsWith('일의 그릇 점수')).value, a.fit, '일의 그릇 점수');
+  eq(scores.find((b) => b.label.startsWith('이직 온도')).value, a.move, '이직 온도');
   const text = r.sections.map((s) => s.blocks.map(blockText).join(' ')).join(' ');
   ok(text.includes('이직'), '이직 이야기가 없다');
   ok(text.includes(a.band.title), '일의 그릇 판정이 본문에 없다');
-  ok(text.includes('관록궁') || text.includes('자미두수'), '자미두수 관록궁 언급이 없다');
+  ok(text.includes('일 자리'), '일 자리 언급이 없다');
   // 시주가 없어도(시간 미상) 리포트가 만들어진다
   const noHour = chartOf({ calendar: 'solar', year: 1997, month: 3, day: 30, timeUnknown: true, gender: 'male' });
   const r2 = buildReport('career', noHour, {});

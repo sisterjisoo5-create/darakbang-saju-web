@@ -181,8 +181,8 @@ test('일지 관계 제목 뒤 이라/라 — 받침 없는 파는 라, 나머�
     const expect = kind === 'none' ? '라' : '이라';
     assert.equal(withJosa(info.title, '이라', '라'), `${info.title}${expect}`, info.title);
   }
-  assert.equal(withJosa(ILJU_REL.파.title, '이라', '라'), '일지 파라');
-  assert.equal(withJosa(ILJU_REL.충.title, '이라', '라'), '일지 충이라');
+  assert.equal(withJosa(ILJU_REL.파.title, '이라', '라'), '시작은 좋은 사이라');
+  assert.equal(withJosa(ILJU_REL.충.title, '이라', '라'), '정면으로 부딪히는 사이라');
 });
 
 /* ── 6. 유료 리포트 12종 전체 문장 ────────────────────────── */
@@ -204,7 +204,10 @@ const jami = computeJami({
 const extras = { jami, partner, partnerJami: null, bias: biasChart, biasName: '차은우', now: new Date('2026-11-23T09:00:00+09:00') };
 
 const reportText = (report) => report.sections
-  .map((sec) => [sec.heading, ...sec.blocks.map((b) => (Array.isArray(b.v) ? b.v.flat().join(' ') : b.v || ''))].join(' '))
+  .map((sec) => [sec.heading, ...sec.blocks.map((b) => {
+    if (Array.isArray(b.items)) return b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ');
+    return Array.isArray(b.v) ? b.v.flat().join(' ') : b.v || '';
+  })].join(' '))
   .join(' ');
 
 /** 리포트에서 실제로 쓰는 낱말들 — 이 뒤에 붙은 조사를 본다
@@ -273,11 +276,15 @@ test('자미두수 명반 — 「{별}이 앉았습니다」가 별 이름 받�
 });
 
 test('자미두수 별 「…앉아 있어요」 — 설명 끝소리에 따라 이/가가 갈린다', () => {
+  // 2026-12-08 앱 미러링 결정: 앱은 starWithLine("천부(창고의 기운)") 전체에
+  // particle을 걸어 마지막 문자 ')' 때문에 항상 '가'를 붙인다
+  // ("창고의 기운)가 앉아 있습니다"). 과제 지시 1번도 이 조사 1곳을 앱으로
+  // 맞추라고 했으므로, 테스트도 앱 형식을 기준으로 삼는다.
   const withStars = (main) => ({ ...jami, bucheoPalace: { ...jami.bucheoPalace, empty: false, main, borrowed: [] } });
   const noBatchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['태양']) }));
-  assert.match(noBatchim, /한낮의 해\)가 앉아 있어요/, '태양(한낮의 해) → 가');
+  assert.match(noBatchim, /한낮의 해\)가 앉아 있습니다/, '태양(한낮의 해) → 가');
   const batchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['천부']) }));
-  assert.match(batchim, /창고의 기운\)이 앉아 있어요/, '천부(창고의 기운) → 이');
+  assert.match(batchim, /창고의 기운\)가 앉아 있습니다/, '천부(창고의 기운) → 앱은 괄호 끝이라 가');
 
   const board = renderJamiBoard({ ...jami, myeongPalace: { ...jami.myeongPalace, empty: false, main: ['천부'] } });
   assert.match(board, /천부가 앉았습니다/, '명궁 천부 → 천부가 앉았습니다');

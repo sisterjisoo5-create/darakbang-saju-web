@@ -63,7 +63,7 @@ export const PRODUCTS = [
     id: 'newyear',
     /* 기본값은 비시즌 이름 — 화면에 올릴 때 newYearName()이 그 달의 시즌 이름을 입힌다 */
     name: '일년 운세',
-    hook: ['밀어붙일 달과 조심할 달,', '결제일부터 열두 달'],
+    hook: ['밀어붙일 달과 조심할 달,', '오늘부터 열두 달'],
     free: true, // 무료 오픈 (2026-12-03)
     price: 990,
     beads: 1,
@@ -71,7 +71,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'sheep', // 표시할 때 그 해 띠로 바뀐다 (newYearChar)
     requirePartner: false,
-    features: ['세운 총평', '결제일부터 열두 달 흐름', '주의할 달 3곳', '재물·관계·일 포인트', '월별 실행 문장'],
+    features: ['세운 총평', '오늘부터 열두 달 흐름', '주의할 달 3곳', '재물·관계·일 포인트', '월별 실행 문장'],
   },
   {
     id: 'compat',
@@ -84,7 +84,7 @@ export const PRODUCTS = [
     freeTag: '점수는 무료',
     char: 'rabbit',
     requirePartner: true,
-    features: ['오행 온도 비교', '궁합 점수 4축', '일간·일지 합충 분석', '자미두수 부처궁 교차', '갈등 지점과 처방'],
+    features: ['오행 온도 비교', '궁합 점수 4축', '속마음 자리 분석', '자미두수 배우자 자리 교차', '갈등 지점과 처방'],
   },
   {
     id: 'zodiac-ilju',
@@ -96,12 +96,12 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'monkey',
     requirePartner: false,
-    features: ['내 띠 × 일주 동물 조합', '사람들이 보는 첫인상', '연애에서 드러나는 반전 매력', '이성에게 어필되는 포인트 3', '합·충·상생으로 본 인연의 띠'],
+    features: ['내 띠 × 일주 동물 조합', '사람들이 보는 첫인상', '연애에서 드러나는 반전 매력', '이성에게 어필되는 포인트 3', '잘 맞는 인연의 띠'],
   },
   {
     id: 'bias',
     name: '최애궁합',
-    hook: ['최애의 삼주육자로 읽는', '우리의 첫만남부터', '덕질 설렘읽기'],
+    hook: ['최애의 여섯 글자로 읽는', '우리의 첫만남부터', '덕질 설렘읽기'],
     price: 990,
     beads: 1,
     badge: 'NEW!',
@@ -109,7 +109,7 @@ export const PRODUCTS = [
     char: 'horse',
     requirePartner: false,
     requireBias: true,
-    features: ['최애의 삼주육자 읽기', '최애와 찰떡인 일주 TOP 3', '우리의 첫 만남 시나리오', '나랑 연애하면? 궁합 점수', '2026~2027 빛나는 달'],
+    features: ['최애의 여섯 글자 읽기', '최애와 찰떡인 일주 TOP 3', '우리의 첫 만남 시나리오', '나랑 연애하면? 궁합 점수', '둘이 빛나는 달'],
   },
   {
     id: 'love',
@@ -145,7 +145,7 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'tiger',
     requirePartner: false,
-    features: ['명궁·신궁·오행국', '12궁 전체 읽기', '부처궁(배우자 자리)·자녀궁', '재백궁(돈)·관록궁(일)', '길성 지도와 함정'],
+    features: ['삶의 중심·마음의 자리', '12궁 전체 읽기', '배우자 자리·자녀 자리', '돈 자리·일 자리', '길성 지도와 함정'],
   },
   {
     id: 'career',
@@ -181,7 +181,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'ox',
     requirePartner: false,
-    features: ['대운수와 방향', '앞으로 6개 대운 표', '지금 대운의 의미', '내 대운의 농사 계절', '10년 실행 캘린더'],
+    features: ['대운수와 방향', '지금 대운부터 앞으로의 대운 표', '지금 대운의 의미', '내 대운의 농사 계절', '10년 실행 캘린더'],
   },
   {
     id: 'saju',
@@ -205,7 +205,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'dragon',
     requirePartner: false,
-    features: ['정통 사주 해설 전체', '성격·재물·일·연애', '자미두수 명궁·부처궁·재백궁', '앞으로 열두 달 월별', '10년 대운 타임라인', '평생 요약 한 장'],
+    features: ['정통 사주 해설 전체', '성격·재물·일·연애', '자미두수 삶의 중심·배우자·돈 자리', '앞으로 열두 달 월별', '10년 대운 타임라인', '평생 요약 한 장'],
   }
 ];
 

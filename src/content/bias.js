@@ -12,7 +12,7 @@
 //   · 소설은 3장에서 끝. 4장 설렘 요약 네 칸은 ① 해설 없이 장면에서 끊는 한 줄 ② 실제로 건넬 멘트 세 개
 //     ③ 3장의 장소 + 같은 결 두 곳 = 세 곳 ④ 소재·하의·컬러로 나눈 커플룩 나열.
 // 모든 문장은 computeChart / biasReading / idealIlju / firstMeeting 결과에서만 나온다.
-import { ILGAN, JIJI, OHAENG_DETAIL } from './data.js';
+import { ILGAN, JIJI, OHAENG_DETAIL, REL_KIND_PLAIN, SIPSUNG_PLAIN } from './data.js';
 import { OHAENG, OHAENG_META, SANGSAENG, SANGGEUK } from '../engine/constants.js';
 import { todayFortune } from '../engine/today.js';
 import { ILJU_60 } from './ilju-60.js';
@@ -457,7 +457,7 @@ function coupleLookOf(fm, need) {
     `소재 — ${pick.top.join(', ')}`,
     `하의 — ${pick.bottom.join(', ')}`,
     `컬러 — ${pick.colors.join(', ')} (톤온톤 시밀러 룩)`,
-    `포인트 — ${color} 하나를 가방이나 신발에 (${need.primary}(${OHAENG_META[need.primary].han}) 기운의 색)`,
+    `포인트 — ${color} 하나를 가방이나 신발에 (${need.primary} 기운의 색)`,
     `아이템 — ${pick.item.join(', ')}`,
   ];
 }
@@ -491,8 +491,8 @@ function fillFallback(me, bias, need) {
   const mine = me.ohaeng.count[need.primary] || 0;
   const second = me.ohaeng.count[need.secondary] || 0;
   if (mine === 0 && second >= 1) {
-    const primaryLabel = `${need.primary}(${OHAENG_META[need.primary].han})`;
-    const secondLabel = `${need.secondary}(${OHAENG_META[need.secondary].han})`;
+    const primaryLabel = `${need.primary}`;
+    const secondLabel = `${need.secondary}`;
     return `그 사람의 가장 목마른 ${primaryLabel}${tailOf(need.primary, '은', '는')} 내게 없어요. 대신 ${secondLabel}${tailOf(need.secondary, '을', '를')} ${second}개 가진 사람이라, 그 사람이 그쪽으로 지칠 때 내가 먼저 알아챕니다.`;
   }
   if (mine === 0 && second === 0) {
@@ -503,16 +503,13 @@ function fillFallback(me, bias, need) {
       ? `그 사람에게 필요한 ${need.primary}·${need.secondary}를 내가 많이 갖고 있진 않아요. 대신 내 ${myStrong} 기운이 그 사람의 ${theirStrong} 기운을 눌러 균형을 잡아 줍니다.`
       : `그 사람에게 필요한 ${need.primary}·${need.secondary}를 내가 많이 갖고 있진 않아요. 그래서 이 궁합은 채워 주는 관계보다, 서로의 빈칸을 같이 배우는 관계에 가까워요.`;
   }
-  return `그 사람에게 필요한 ${need.primary}(${OHAENG_META[need.primary].han})${tailOf(need.primary, '을', '를')} 나는 ${mine}개 갖고 있어요. 많지는 않지만, 그 하나가 이 궁합에서는 가장 자주 쓰이는 온도예요.`;
+  return `그 사람에게 필요한 ${need.primary}${tailOf(need.primary, '을', '를')} 나는 ${mine}개 갖고 있어요. 많지는 않지만, 그 하나가 이 궁합에서는 가장 자주 쓰이는 온도예요.`;
 }
 
-/** 십성 묶음의 표준 이름 — 화면에는 이 말로 쓴다(품음 같은 새 말을 만들지 않는다) */
-const GROUP_TERM = { 동료: '비겁', 표현: '식상', 벌이: '재성', 책임: '관성', 품음: '인성' };
-
-/** 오행 목록을 '목·수' 처럼 잇는다 */
+/** 오행 목록을 '·'로 이어 쓴다 — '목·수 비어 있음' 형태 */
 const joinOhaeng = (list) => list.join('·');
 
-/** 1장) {이름}의 삼주육자 — 여섯 글자로 읽는 진짜 성격 (가까운 사람만 아는 결) */
+/** 1장) {이름}의 여섯 글자 — 여섯 글자로 읽는 진짜 성격 (가까운 사람만 아는 결) */
 function sixPillars(me, bias, name, ideal, { freeBlocks = 2 } = {}) {
   const six = sixLetterSummary(bias);
   const p = bias.pillars;
@@ -525,29 +522,28 @@ function sixPillars(me, bias, name, ideal, { freeBlocks = 2 } = {}) {
     ? `${joinOhaeng(need.missing)} 비어 있음`
     : '다섯 기운 다 있음';
   const thinWord = need.primaryFrom === 'missing'
-    ? `${need.primary}(${OHAENG_META[need.primary].han}) 기운이 여섯 글자에 아예 없어요`
-    : `${need.primary}(${OHAENG_META[need.primary].han}) 기운이 여섯 글자에서 가장 얇아요`;
-  const members = role.members.join('·');
-  const threePillars = `${p.year.ko}(${p.year.han}) · ${p.month.ko}(${p.month.han}) · ${p.day.ko}(${p.day.han})`;
+    ? `${need.primary} 기운이 여섯 글자에 아예 없어요`
+    : `${need.primary} 기운이 여섯 글자에서 가장 얇아요`;
+  const threePillars = `${p.year.ko} · ${p.month.ko} · ${p.day.ko}${p.hour ? ` · ${p.hour.ko}` : ''}`;
 
   return {
     id: 'bi-six',
-    heading: `${name}의 삼주육자`,
+    heading: `${name}의 여섯 글자`,
     kicker: 'SIX LETTERS',
     locked: true,
     freeBlocks,
     blocks: [
       { t: 'p', v: `사람들 앞의 그 사람과, 단둘이 있을 때의 그 사람이 같은 사람인지 궁금했을 거예요. 여섯 글자는 그 질문에 답하는 가장 오래된 방법이에요.` },
       { t: 'kv', v: [
-        ['삼주육자', threePillars],
-        ['일간', `${bias.dayMaster.ko}(${bias.dayMaster.han}) — ${bIl.keyword}`],
+        ['여섯 글자', threePillars],
+        ['일간', `${bias.dayMaster.ko} — ${bIl.keyword}`],
         ['띠 · 사주 온도', `${bias.dii}띠 · ${bias.ohaeng.temp}°C (${bias.ohaeng.label})`],
         ['기운의 균형', `${bias.ohaeng.strongest} ${strongCount}개 · ${missingText}`],
       ] },
       { t: 'p', v: six.hourKnown
-        ? `${name}는 태어난 시간까지 알려져 있어 여덟 글자로 읽을 수 있어요. 그중에서도 성격의 뼈대는 연·월·일 세 기둥 — 삼주육자에서 거의 다 나옵니다. 이 여섯 글자만 읽어도 사람들 앞의 얼굴과 단둘이 있을 때의 결이 같이 보여요.`
+        ? `${name}는 태어난 시간까지 알려져 있어 여덟 글자로 읽을 수 있어요. 그중에서도 성격의 뼈대는 연·월·일 세 기둥 — 여섯 글자에서 거의 다 나옵니다. 이 여섯 글자만 읽어도 사람들 앞의 얼굴과 단둘이 있을 때의 결이 같이 보여요.`
         : `${name}의 생시는 알려져 있지 않아요. 그래서 우리는 연·월·일 세 기둥, 여섯 글자로 읽어요. 시주 한 칸이 비어 있다고 성격이 비는 건 아니에요 — 이 여섯 글자에 사람들 앞의 얼굴과 단둘이 있을 때의 결이 같이 들어 있어요.` },
-      { t: 'p', v: `여섯 글자에서는 ${GROUP_TERM[role.group]}(${members}) 쪽 기운이 가장 많아요. ${role.line}` },
+      { t: 'p', v: `여섯 글자의 역할군은 '${role.group}' — ${role.line}` },
       { t: 'box', list: true, title: `${name}의 진짜 성격 — 가까운 사람만 아는 다섯 줄`, v: [
         `사람들 앞 — ${DAY_SCENE[bias.dayMaster.ko] || bIl.keyword}`,
         `단둘이 있을 때 — ${PRIVATE[bias.dayMaster.ko]}`,
@@ -555,7 +551,7 @@ function sixPillars(me, bias, name, ideal, { freeBlocks = 2 } = {}) {
         `마음결 — ${thinWord}. ${HOLLOW_LINE[need.primary]}`,
         `가까운 사람만 아는 모습 — ${tempPoint(bias)}`,
       ] },
-      { t: 'p', v: `일지 ${p.day.branchKo}(${p.day.branchHan})의 결은 ‘${bJj.tone}’이에요. ${bJj.line}` },
+      { t: 'p', v: `속마음 자리 ${p.day.branchKo}의 결은 ‘${bJj.tone}’이에요. ${bJj.line}` },
       { t: 'q', v: `사람들 앞의 얼굴은 여섯 글자의 한 면일 뿐이에요. 나머지 다섯 면은 이제부터 단둘이 있을 때 드러나는 이야기예요.` },
     ],
   };
@@ -564,37 +560,37 @@ function sixPillars(me, bias, name, ideal, { freeBlocks = 2 } = {}) {
 /** TOP 3 일주 한 줄 이유 — 계산에 실제로 쓰인 근거만, 읽히는 문장으로 옮긴다 */
 function iljuReason(row, bias, need, name, rank = 1) {
   const their = bias.pillars.day;
-  const theirBranch = `${their.branchKo}(${their.branchHan})`;
-  const stemLabel = `${row.stemKo}(${row.han[0]})`;
-  const branchLabel = `${row.branchKo}(${row.han[1]})`;
+  const theirBranch = `${their.branchKo}`;
+  const stemLabel = `${row.stemKo}`;
+  const branchLabel = `${row.branchKo}`;
   const label = (m) => (m === 'primary'
-    ? `${need.primary}(${OHAENG_META[need.primary].han})`
-    : `${need.secondary}(${OHAENG_META[need.secondary].han})`);
+    ? `${need.primary}`
+    : `${need.secondary}`);
   const needWord = need.primaryFrom === 'missing' ? '비어 있는' : '가장 얇은';
   const stemMatch = row.match.stem;
   const branchMatch = row.match.branch;
 
-  // ① 최애에게 필요한 기운을 내주는 자리 — 일간과 일지가 함께 채우면 그걸 먼저 말한다
+  // ① 최애에게 필요한 기운을 내주는 자리 — 일간과 속마음 자리가 함께 채우면 그걸 먼저 말한다
   // 두 기운을 다 채우는 경우, 2위 문장은 어순을 바꿔 세 줄이 같은 틀로 읽히지 않게 한다
   const needSentence = stemMatch && branchMatch
     ? (rank === 2
-      ? `일지 ${branchLabel}의 ${label(branchMatch)}, 일간 ${stemLabel}의 ${label(stemMatch)} — 필요한 두 기운을 한 사람이 다 갖고 태어났어요`
-      : `일간 ${stemLabel}의 ${label(stemMatch)}, 일지 ${branchLabel}의 ${label(branchMatch)} — 그 사람에게 필요한 두 기운을 한 사람이 다 갖고 태어났어요`)
+      ? `속마음 자리 ${branchLabel}의 ${label(branchMatch)}, 일간 ${stemLabel}의 ${label(stemMatch)} — 필요한 두 기운을 한 사람이 다 갖고 태어났어요`
+      : `일간 ${stemLabel}의 ${label(stemMatch)}, 속마음 자리 ${branchLabel}의 ${label(branchMatch)} — 그 사람에게 필요한 두 기운을 한 사람이 다 갖고 태어났어요`)
     : stemMatch
       ? `일간 ${stemLabel}${tailOf(row.stemKo, '은', '는')} 그 사람에게 ${needWord} ${label(stemMatch)} 기운을 지고 태어났어요`
       : branchMatch
-        ? `일지 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람에게 ${needWord} ${label(branchMatch)} 기운을 지고 태어났어요`
+        ? `속마음 자리 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람에게 ${needWord} ${label(branchMatch)} 기운을 지고 태어났어요`
         : '';
 
-  // ② 일지 관계 — 생활에서 부딪히는지 붙는지
+  // ② 속마음 자리 관계 — 생활에서 부딪히는지 붙는지
   const branchSentence = row.match.branchRel === '육합'
-    ? `일지 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 일지 ${theirBranch}${tailOf(their.branchKo, '과', '와')} 육합 — 생활 리듬이 저절로 맞아요`
+    ? `속마음 자리 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 속마음 자리 ${theirBranch}${tailOf(their.branchKo, '과', '와')} 잘 붙는 사이 — 생활 리듬이 저절로 맞아요`
     : row.match.branchRel === '삼합'
-      ? `일지 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 일지 ${theirBranch}${tailOf(their.branchKo, '과', '와')} 삼합 — 같은 방향을 보는 사이예요`
+      ? `속마음 자리 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 속마음 자리 ${theirBranch}${tailOf(their.branchKo, '과', '와')} 같은 방향을 보는 사이예요`
       : row.match.branchRel === '충'
-        ? '일지는 충이라 생활 습관에서 부딪히지만, 그 부딪힘이 설렘으로 남는 자리예요'
+        ? '속마음 자리가 정면으로 부딪히는 결이라 생활 습관에서 부딪히지만, 그 부딪힘이 설렘으로 남는 자리예요'
         : (row.match.branchRel === '원진' || row.match.branchRel === '형' || row.match.branchRel === '파')
-          ? `일지가 ${row.match.branchRel} — 서운함이 쌓이기 쉬운데, 그만큼 서로를 쉽게 놓지 못해요`
+          ? `속마음 자리가 ${REL_KIND_PLAIN[row.match.branchRel]} 관계라 서운함이 쌓이기 쉬운데, 그만큼 서로를 쉽게 놓지 못해요`
           : '';
 
   // ③ 일간 관계 — 말이 통하는지, 끌리는지
@@ -617,10 +613,10 @@ function iljuReason(row, bias, need, name, rank = 1) {
       ? '서늘한 그 사람의 사주 옆에서 온도를 한 칸 올려 주는 사람이에요'
       : '';
 
-  // 일지 하나가 필요 기운과 관계를 동시에 만들면, 두 문장으로 쪼개지 않고 한 문장에 붙인다
+  // 속마음 자리 하나가 필요 기운과 관계를 동시에 만들면, 두 문장으로 쪼개지 않고 한 문장에 붙인다
   const branchOnly = !stemMatch && branchMatch && branchSentence && row.match.branchRel;
   const combined = branchOnly
-    ? `일지 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 일지 ${theirBranch}${tailOf(their.branchKo, '과', '와')} ${row.match.branchRel}이면서, 그 사람에게 ${needWord} ${label(branchMatch)} 기운을 함께 내줘요`
+    ? `속마음 자리 ${branchLabel}${tailOf(row.branchKo, '이', '가')} 그 사람의 속마음 자리 ${theirBranch}${tailOf(their.branchKo, '과', '와')} ${REL_KIND_PLAIN[row.match.branchRel]} 관계이면서, 그 사람에게 ${needWord} ${label(branchMatch)} 기운을 함께 내줘요`
     : '';
   const first = combined || needSentence || branchSentence || stemSentence || tempSentence;
   const second = (combined ? [stemSentence, tempSentence] : [branchSentence, stemSentence, tempSentence])
@@ -632,7 +628,7 @@ function iljuReason(row, bias, need, name, rank = 1) {
     ' 처음엔 조용하지만, 같이 있을수록 편해지는 자리예요.',
   ];
   const head = [first, second].filter(Boolean).join('. ')
-    || `일간과 일지가 서로 비켜 있어 부딪힘이 적은 자리예요. ${josa(name, '의', '의')} 결을 방해하지 않는 사람입니다`;
+    || `일간과 속마음 자리가 서로 비켜 있어 부딪힘이 적은 자리예요. ${josa(name, '의', '의')} 결을 방해하지 않는 사람입니다`;
   return `${head}.${tails[(rank - 1) % tails.length]}`;
 }
 
@@ -643,13 +639,13 @@ function topIlju(me, bias, name, ideal, { freeBlocks = 4 } = {}) {
   const rankWord = ['1위', '2위', '3위'];
   const pull = PULL[need.primary];
   const needLine = need.primaryFrom === 'missing'
-    ? `${name}에게 ${need.primary}(${OHAENG_META[need.primary].han}) 기운이 아예 없어요`
-    : `${name}에게 ${need.primary}(${OHAENG_META[need.primary].han}) 기운이 가장 얇아요`;
+    ? `${name}에게 ${need.primary} 기운이 아예 없어요`
+    : `${name}에게 ${need.primary} 기운이 가장 얇아요`;
   const blocks = [
-    { t: 'p', v: `${needLine}. 그다음으로 목마른 기운은 ${need.secondary}(${OHAENG_META[need.secondary].han}), 사주 온도는 ${bias.ohaeng.temp}°C예요. 이 세 가지와 일간·일지의 합을 60일주에 하나씩 대입해 봤습니다.` },
+    { t: 'p', v: `${needLine}. 그다음으로 목마른 기운은 ${need.secondary}, 사주 온도는 ${bias.ohaeng.temp}°C예요. 이 세 가지와 일간·속마음 자리의 합을 60일주에 하나씩 대입해 봤습니다.` },
     { t: 'sub', v: `${josa(name, '이', '가')} 끌리는 이상형 포인트` },
     { t: 'li', v: [
-      `기운 — ${need.primary}(${OHAENG_META[need.primary].han}) ${OHAENG_META[need.primary].keyword}. ${pull.temper}`,
+      `기운 — ${need.primary} ${OHAENG_META[need.primary].keyword}. ${pull.temper}`,
       `성격 — ${pull.who}`,
       `말투 — ${pull.talk}`,
       `분위기 — ${pull.mood}`,
@@ -657,7 +653,7 @@ function topIlju(me, bias, name, ideal, { freeBlocks = 4 } = {}) {
   ];
   ideal.top.forEach((row, i) => {
     const nick = ILJU_60[row.ilju] ? ILJU_60[row.ilju].nick : '';
-    blocks.push({ t: 'sub', v: `[${rankWord[i] || `${i + 1}위`}] ${row.ilju}(${row.han})${nick ? ` — ${nick}` : ''}` });
+    blocks.push({ t: 'sub', v: `[${rankWord[i] || `${i + 1}위`}] ${row.ilju}${nick ? ` — ${nick}` : ''}` });
     blocks.push({ t: 'p', v: `${iljuReason(row, bias, need, name, i + 1)}` });
   });
   if (mine) {
@@ -698,7 +694,7 @@ function firstMeetingChapter(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) 
     : s.mineSeason
       ? `내가 태어난 계절이라, 내 쪽이 먼저 그 자리에 서 있는 장면이에요.`
       : s.theirSeason
-        ? `${name}의 월지가 그 계절이라, 그 사람 쪽이 먼저 그 자리에 서 있는 장면입니다.`
+        ? `${josa(name, '이', '가')} 태어난 달이 그 계절이라, 그 사람 쪽이 먼저 그 자리에 서 있는 장면입니다.`
         : `두 사주에서 그 계절의 기운이 가장 두껍게 올라온 자리예요.`;
   const placeWhy = p.sharedThin
     ? '두 사람 모두 비어 있던 기운이 채워지는 자리'
@@ -718,12 +714,12 @@ function firstMeetingChapter(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) 
     locked: true,
     freeBlocks,
     blocks: [
-      { t: 'p', v: `내 월지 ${fm.myMonthBranch} — ${fm.mySeason}, ${josa(name, '의', '의')} 월지 ${fm.theirMonthBranch} — ${fm.theirSeason}. 여기에 서로에게 필요한 ${need.primary}(${OHAENG_META[need.primary].han})·${need.secondary}(${OHAENG_META[need.secondary].han}) 기운을 겹쳐 보니, 두 사람의 첫 장면이 ${josa(s.key, '으로', '로')} 잡혔습니다. ${seasonWhy}` },
+      { t: 'p', v: `내가 태어난 달 ${fm.myMonthBranch} — ${fm.mySeason}, ${josa(name, '의', '의')} 태어난 달 ${fm.theirMonthBranch} — ${fm.theirSeason}. 여기에 서로에게 필요한 ${need.primary}·${need.secondary} 기운을 겹쳐 보니, 두 사람의 첫 장면이 ${josa(s.key, '으로', '로')} 잡혔습니다. ${seasonWhy}` },
       { t: 'kv', v: [
         ['계절', `${s.key} — ${SEASON[s.key].short}`],
         ['장소', `${placeText} (${p.direction} 방향)`],
         ['시간', `${time.clock} — ${time.light}`],
-        ['그날의 기운', `${s.ohaeng}(${OHAENG_META[s.ohaeng].han})의 계절 · ${p.ohaeng}(${OHAENG_META[p.ohaeng].han})의 자리 — ${placeWhy}`],
+        ['그날의 기운', `${s.ohaeng}의 계절 · ${p.ohaeng}의 자리 — ${placeWhy}`],
       ] },
       { t: 'box', tone: 'scene', title: `${s.key}의 ${PLACE_SHORT[p.ohaeng]} — 한 장면`, v: [
         `${SEASON[s.key].prose} 나는 ${time.clock} 무렵 ${placeText}에 도착했어요. ${time.arrive} ${spot.prose}`,
@@ -736,7 +732,7 @@ function firstMeetingChapter(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) 
 }
 
 /** 4장) 그래서 나랑 연애하면 어떨까? — 점수·설렘·빈틈·엇박자·빛나는 달 + 설렘 요약 3줄 */
-function usChemi(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) {
+function usChemi(me, bias, name, r, ideal, { freeBlocks = 2, now = new Date() } = {}) {
   const mIl = ILGAN[me.dayMaster.ko];
   const need = ideal.need;
   const fit = myFit(me, bias, need);
@@ -746,12 +742,12 @@ function usChemi(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) {
   const fitLine = fit.primary >= 1
     ? `내 여섯 글자에는 ${josa(need.primary, '이', '가')} ${fit.primary}개 있어요. 그 사람에게 ${need.primaryFrom === 'missing' ? '비어 있는 쪽' : '가장 얇은 쪽'}을 내가 이미 갖고 태어난 셈입니다.`
     : fit.secondary >= 1
-      ? `그 사람의 첫 번째 자리인 ${need.primary}(${OHAENG_META[need.primary].han})${tailOf(need.primary, '은', '는')} 내게 없고, 대신 두 번째 자리인 ${need.secondary}(${OHAENG_META[need.secondary].han})${tailOf(need.secondary, '을', '를')} ${fit.secondary}개 갖고 있어요. 그 한 칸이 이 궁합의 접점입니다.`
-      : `내 사주에 ${need.primary}(${OHAENG_META[need.primary].han})${tailOf(need.primary, '은', '는')} ${fit.primary}개로 많지 않아요. ${fit.balance
+      ? `그 사람의 첫 번째 자리인 ${need.primary}${tailOf(need.primary, '은', '는')} 내게 없고, 대신 두 번째 자리인 ${need.secondary}${tailOf(need.secondary, '을', '를')} ${fit.secondary}개 갖고 있어요. 그 한 칸이 이 궁합의 접점입니다.`
+      : `내 사주에 ${need.primary}${tailOf(need.primary, '은', '는')} ${fit.primary}개로 많지 않아요. ${fit.balance
         ? `대신 내 ${me.ohaeng.strongest} 기운이 그 사람의 넘치는 ${josa(bias.ohaeng.strongest, '을', '를')} 눌러 균형을 잡아 줍니다.`
         : '그래서 이 궁합은 채워 주는 관계보다, 같이 배우는 관계에 가깝습니다.'}`;
   const fills = fillLines(me, bias, r.fill);
-  const syn = synergyMonths(me, bias);
+  const syn = synergyMonths(me, bias, undefined, now);
   const { best, caution, peak } = syn;
   const pick = [...best, ...caution.slice(0, 2)].sort((a, b) => b.score - a.score);
   const discords = discordLines(me, bias, r);
@@ -774,9 +770,9 @@ function usChemi(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) {
     freeBlocks,
     blocks: [
       { t: 'score', value: r.score, label: r.band.title, note: r.band.line },
-      { t: 'p', v: `그 사람이 끌리는 결로 다시 놓고 봤어요 — ${need.primary}(${OHAENG_META[need.primary].han}) ${OHAENG_META[need.primary].keyword}. ${fitLine}` },
+      { t: 'p', v: `그 사람이 끌리는 결로 다시 놓고 봤어요 — ${need.primary} ${OHAENG_META[need.primary].keyword}. ${fitLine}` },
       { t: 'kv', v: [
-        ['일지 케미', `${me.pillars.day.ko} × ${bias.pillars.day.ko} · ${r.ilju.title}`],
+        ['속마음 자리 케미', `${me.pillars.day.ko} × ${bias.pillars.day.ko} · ${r.ilju.title}`],
         ['일간 케미', r.stem.label],
         ['사주 온도', `${me.ohaeng.temp}°C ↔ ${bias.ohaeng.temp}°C (${r.temp.gap}도 차)`],
         ['설렘 지수', `${r.spark}점`],
@@ -792,17 +788,17 @@ function usChemi(me, bias, name, r, ideal, { freeBlocks = 2 } = {}) {
       { t: 'sub', v: '내가 그 사람의 빈틈을 채우는 방식' },
       { t: 'li', v: fills.length ? fills : [fillFallback(me, bias, need)] },
       { t: 'sub', v: '오행 케미 — 나 · 그 사람' },
-      { t: 'table', head: ['오행', '나 · 그 사람', '읽기'], rows: ohaengCompare(me, bias).map((x) => [`${x.ohaeng}(${OHAENG_META[x.ohaeng].han})`, `나 ${x.mine} · 그 사람 ${x.theirs}`, x.note]) },
+      { t: 'table', head: ['오행', '나 · 그 사람', '메모'], rows: ohaengCompare(me, bias).map((x) => [`${x.ohaeng}`, `${x.mine}개 · ${x.theirs}개`, x.note]) },
       { t: 'sub', v: '조심할 엇박자' },
       { t: 'li', v: miss ? [miss, ...discords] : discords },
-      { t: 'sub', v: '두 사람이 빛나는 달 (2026~2027)' },
+      { t: 'sub', v: `둘이 빛나는 달 (${syn.range[0]}–${syn.range[1]})` },
       { t: 'kv', v: [
         ['가장 빛나는 달', `${peak.label} · ${peak.score}점`],
         ['그다음 달', `${best[1].label} · ${best[1].score}점`],
         ['세 번째 달', `${best[2].label} · ${best[2].score}점`],
         ['숨 고를 달', `${caution[0].label} · ${caution[0].score}점`],
       ] },
-      { t: 'table', head: ['달', '월건', '읽기'], rows: pick.map((m) => [`${m.label} · ${m.score}점`, `${m.ganji} · ${m.mySipsung}/${m.theirSipsung}`, `${m.line}${m.note ? ` (${m.note})` : ''}`]) },
+      { t: 'table', head: ['달', '기운', '읽기'], rows: pick.map((m) => [`${m.label} · ${m.score}점`, `${m.ganji} · ${SIPSUNG_PLAIN[m.mySipsung]}/${SIPSUNG_PLAIN[m.theirSipsung]}`, `${m.line}${m.note ? ` (${m.note})` : ''}`]) },
       { t: 'p', v: `가장 빛나는 달은 ${peak.label}이에요. ${peak.line}. 이 달에는 ${name}의 소식이든 내 쪽의 좋은 일이든 “먼저 반응하는 쪽”이 되어 보세요. 이 궁합은 반응이 오갈 때 온도가 올라갑니다.` },
       { t: 'box', tone: 'warm', title: '설렘 요약 — 이 넷만 기억해요', rows: [
         ['내 앞에서만 보이는 모습', hidden],
@@ -847,11 +843,11 @@ function todayForTwo(me, bias, name, now = new Date()) {
 }
 
 /**
- * 최애궁합 섹션 4장 — ① 삼주육자 ② 찰떡 일주 TOP 3 ③ 우리의 첫 만남은? ④ 그래서 나랑 연애하면?
+ * 최애궁합 섹션 4장 — ① 여섯 글자 ② 찰떡 일주 TOP 3 ③ 우리의 첫 만남은? ④ 그래서 나랑 연애하면?
  * @param {object} me 내 명식
  * @param {object} bias 최애 명식 (시주 없어도 됨)
  * @param {string} biasName 최애 이름
- * @param {object} now 이번 달 기준 (월 흐름은 2026~2027 고정)
+ * @param {object} now 이번 달 기준 (빛나는 달은 오늘 이후로 동적 계산)
  */
 export function biasSections(me, bias, biasName, now = new Date(), { freeBlocks = 2 } = {}) {
   const r = biasReading(me, bias);
@@ -860,6 +856,6 @@ export function biasSections(me, bias, biasName, now = new Date(), { freeBlocks 
     sixPillars(me, bias, biasName, ideal, { freeBlocks }),
     topIlju(me, bias, biasName, ideal, { freeBlocks: Math.max(4, freeBlocks + 2) }),
     firstMeetingChapter(me, bias, biasName, r, ideal, { freeBlocks: Math.max(2, freeBlocks) }),
-    usChemi(me, bias, biasName, r, ideal, { freeBlocks: Math.max(1, freeBlocks) }),
+    usChemi(me, bias, biasName, r, ideal, { freeBlocks: Math.max(1, freeBlocks), now }),
   ];
 }

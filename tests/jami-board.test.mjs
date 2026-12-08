@@ -152,20 +152,22 @@ test('명반판 — 명궁·신궁 배지, 공궁 차입, 사화 배지, 길성�
   assert.ok(html.includes('명궁 未 공궁 · 丑 천동·거문 차입'), '가운데 공궁 안내');
 });
 
-test('명반판 — 자미두수 리포트의 12궁 전체 읽기와 평생 리포트 자미두수 장이 같은 판을 쓴다', () => {
+test('자미두수 목록 — 심층 리포트의 열두 자리 전체 읽기와 평생 리포트 자미두수 장이 같은 목록을 쓴다', () => {
   const jami = buildReport('jami', computeChart(SIYEON), { jami: J });
   const twelve = jami.sections.find((s) => s.id === 'jm-palaces');
   assert.ok(twelve, '12궁 전체 읽기 장이 있다');
-  assert.equal(twelve.blocks[0].t, 'jami', '첫 블록이 명반판');
+  assert.equal(twelve.blocks[0].t, 'jami', '첫 블록이 자미두수 목록');
+  assert.equal(twelve.blocks[0].items.length, 12, '열두 자리 모두');
   assert.equal(twelve.blocks.some((b) => b.t === 'table'), false, '세로 12행 표 없음');
-  assert.equal(twelve.freeBlocks, 0, '미결제 상태에서는 12궁 명반판도 가려야 한다');
-  const html = renderJamiBoard(twelve.blocks[0].jami);
-  assert.equal((html.match(/class="jb-cell/g) || []).length, 12);
+  assert.equal(twelve.freeBlocks, 0, '미결제 상태에서는 12궁 목록도 가려야 한다 — 2장 이후는 제목만');
+  assert.ok(twelve.blocks[0].items.every((it) => !it.label.includes('궁')), '자리 이름에 궁 이름이 없다');
 
   const life = buildReport('lifetime', computeChart(SIYEON), { jami: J, now: new Date('2026-11-22T15:00:00+09:00') });
-  const sec = life.sections.find((s) => s.id === 'jami');
+  const sec = life.sections.find((s) => s.id === 'lt-jami');
   assert.ok(sec, '평생 리포트에 자미두수 장');
-  assert.equal(sec.blocks[1].t, 'jami', '자미두수 장도 명반판 컴포넌트');
+  assert.equal(sec.blocks[0].t, 'jami', '자미두수 장도 목록 형태');
+  assert.equal(sec.blocks[0].items.length, 3, '삶의 중심·배우자·돈 자리 셋');
+  assert.deepEqual(sec.blocks[0].items.map((it) => it.label), ['삶의 중심 자리', '배우자 자리', '돈 자리']);
 });
 
 test('명반판 — 명궁에 주성이 있으면 공궁 문구 없이 주성 이름을 남긴다', () => {

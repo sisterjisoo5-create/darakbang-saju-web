@@ -23,7 +23,8 @@ function chartOf(input) {
 function wonyoukSection(productId) {
   const chart = chartOf(ME);
   const report = buildReport(productId, chart, {});
-  return { chart, section: report.sections.find((s) => s.id === 'wonyouk') };
+  // 유료 3종은 앱 원국 섹션(id 'wonguk'), 신년은 기존 웹 원국(id 'wonyouk')
+  return { chart, section: report.sections.find((s) => s.id === 'wonyouk' || s.id === 'wonguk') };
 }
 
 test('원국 카드 — 년주·월주·일주·시주 4칸이고 결은 천간 색 + 지지 동물이다', () => {
@@ -72,7 +73,7 @@ test('신년운세 「내 원국 여덟 글자」 — 표·kv 카드 대신 4기
     '입하 이후',
   ]);
   assert.equal(section.blocks[2].t, 'q', '일간 인용은 그대로');
-  assert.ok(section.blocks[2].v.includes('일간은 정(丁)'), section.blocks[2].v);
+  assert.ok(section.blocks[2].v.includes('일간은 정 —'), section.blocks[2].v);
 });
 
 test('한 줄 요약 HTML — 값 셋이 한 줄(구분선)로 붙고 <br>·줄바꿈이 없다', () => {
@@ -85,15 +86,32 @@ test('한 줄 요약 HTML — 값 셋이 한 줄(구분선)로 붙고 <br>·줄�
   assert.equal(wonyoukLineHTML([]), '', '값이 없으면 그리지 않는다');
 });
 
-test('기본·신년·대운·평생 리포트가 모두 같은 4기둥 카드 + 한 줄 요약을 쓴다', () => {
-  for (const id of ['saju', 'newyear', 'daewoon', 'lifetime']) {
+test('기본·대운·평생 리포트가 앱 원국(4기둥 카드 + 설명 3줄)을 쓴다', () => {
+  // 2026-12-08 앱 미러링: 유료 3종 원국은 한 줄 요약(oneline)·인용(q)이 아니라
+  // 앱 설명 3줄(간지·일간 / 온도·강한 오행·비어 있는 오행 / 띠·일주 결)이다.
+  // 신년운세는 기존 웹 원국(oneline + q)을 그대로 쓴다 — 아래 테스트 참조.
+  for (const id of ['saju', 'daewoon', 'lifetime']) {
     const { section } = wonyoukSection(id);
     assert.ok(section, `${id} — 원국 섹션`);
+    assert.equal(section.id, 'wonguk', `${id} — 앱 원국 섹션`);
     assert.equal(section.blocks[0].t, 'ming', `${id} — 4기둥 카드`);
-    assert.equal(section.blocks[1].t, 'oneline', `${id} — 한 줄 요약`);
+    assert.equal(section.blocks[1].t, 'p', `${id} — 설명 1줄`);
+    assert.equal(section.blocks[1].v, '신미년 · 계사월 · 정축일 · 기유시. 일간은 정 — 화 기운을 품은 사주입니다.', `${id} — 간지·일간 줄`);
+    assert.equal(section.blocks[2].v, '사주의 온도는 25.6°C, 따뜻한 사주입니다. 토가 가장 강하고 목이 비어 있습니다.', `${id} — 온도·오행 줄`);
+    assert.equal(section.blocks[3].v, '태어난 띠는 양, 일주는 붉은 소입니다.', `${id} — 띠·일주 줄`);
     assert.equal(section.blocks.some((b) => b.t === 'table' || b.t === 'kv'), false, `${id} — 표·kv 없음`);
-    assert.deepEqual(section.blocks[1].v, ['25.6°C · 따뜻한 사주', '양띠 × 붉은 소', '입하 이후']);
+    assert.equal(section.blocks.some((b) => b.t === 'oneline' || b.t === 'q'), false, `${id} — 한 줄 요약·인용 없음`);
   }
+});
+
+test('신년운세는 기존 웹 원국(4기둥 카드 + 한 줄 요약)을 쓴다', () => {
+  const { section } = wonyoukSection('newyear');
+  assert.ok(section, 'newyear — 원국 섹션');
+  assert.equal(section.id, 'wonyouk', 'newyear — 웹 원국 섹션');
+  assert.equal(section.blocks[0].t, 'ming', 'newyear — 4기둥 카드');
+  assert.equal(section.blocks[1].t, 'oneline', 'newyear — 한 줄 요약');
+  assert.equal(section.blocks.some((b) => b.t === 'table' || b.t === 'kv'), false, 'newyear — 표·kv 없음');
+  assert.deepEqual(section.blocks[1].v, ['25.6°C · 따뜻한 사주', '양띠 × 붉은 소', '입하 이후']);
 });
 
 test('무료 원국과 유료 리포트는 한 함수로 그린다 — 같은 사주면 마크업이 같다', () => {

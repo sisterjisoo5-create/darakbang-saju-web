@@ -2,19 +2,22 @@
 // 블록 타입: p(문단) q(인용) li(목록) kv(표) bar(막대) table(표) score(점수) chips(태그) sub(소제목) jami(자미두수 12궁)
 
 import {
-  ILGAN, JIJI, TTI, SIPSUNG_DETAIL, OHAENG_DETAIL, JAMI_STAR_MEANING, DAEWOON_TONE, JAMI_STAR_MEANING as JSM,
+  ILGAN, JIJI, TTI, SIPSUNG_DETAIL, OHAENG_DETAIL, DAEWOON_SIPSUNG, JAMI_STAR_MEANING as JSM,
+  SIPSUNG_PLAIN, SIPSUNG_SHORT, GATE_PLAIN, DAEWOON_FARM, DAEWOON_WORK_LINE, CAREER_GATE_LINES, tempWorkLine,
 } from './data.js';
-import { OHAENG, OHAENG_META, SIPSUNG, BRANCHES } from '../engine/constants.js';
+import { OHAENG, OHAENG_META, BRANCHES } from '../engine/constants.js';
 import { withRollingMonths } from '../engine/saju.js';
 import { computeCompat, compatVerdict, branchRelation, stemRelation, withJosa } from '../engine/compat.js';
+import { seoulNow } from '../engine/clock.js';
 import { addMonths, monthPillar } from '../engine/month-pillar.js';
 import { todayFortune } from '../engine/today.js';
 import { productById } from '../config/products.js';
 import {
   loveSections, reunionSections, reunionReading, wealthSections, wealthReading,
-  jamiDeepSections, careerSections, careerReading,
+  jamiDeepSections, careerSections, careerReading, starLineFor, buStarsOf, currentDaewoon,
 } from './report-extra.js';
 import { biasSections } from './bias.js';
+import { buildPaidReport } from './paid-app.js';
 import { zodiacIljuReading, zodiacIljuSections } from './zodiac-ilju.js';
 import { biasReading } from '../engine/bias.js';
 import { loveMonthTiming, loveMonthLine } from './love-months.js';
@@ -40,11 +43,6 @@ function sipsungCount(chart) {
   return count;
 }
 
-function sipsungText(key) {
-  const c = SIPSUNG[key];
-  return c ? `${key}(${c.han}) — ${c.tag}` : key;
-}
-
 /** ─── 공통 섹션 ─────────────────────────────── */
 
 export function secWonyouk(chart, { free = true } = {}) {
@@ -64,7 +62,7 @@ export function secWonyouk(chart, { free = true } = {}) {
         `${chart.dii}띠 × ${chart.iljuAnimal}`,
         `${chart.monthTerm.ko} 이후`,
       ] },
-      { t: 'q', v: `일간은 ${chart.dayMaster.ko}(${chart.dayMaster.han}) — ${il.keyword}. ${il.charm}` },
+      { t: 'q', v: `일간은 ${chart.dayMaster.ko} — ${il.keyword}. ${il.charm}` },
     ],
   };
 }
@@ -85,10 +83,10 @@ export function secPersonality(chart, { freeBlocks = 1 } = {}) {
       { t: 'sub', v: `${chart.dayMaster.ko}일간의 결` },
       { t: 'p', v: il.personality[1] },
       { t: 'p', v: il.personality[2] },
-      { t: 'sub', v: `일지 ${chart.pillars.day.branchKo}(${chart.pillars.day.branchHan}) — ${jj.tone}` },
+      { t: 'sub', v: `속마음 자리 ${chart.pillars.day.branchKo} — ${jj.tone}` },
       { t: 'p', v: jj.line },
-      { t: 'sub', v: `십성 분포 — ${top ? sipsungText(top[0]) : ''}` },
-      { t: 'li', v: Object.entries(sc).map(([k, v]) => `${sipsungText(k)} × ${v}개`).slice(0, 6) },
+      { t: 'sub', v: `기운 분포 — ${top ? (SIPSUNG_PLAIN[top[0]] ?? top[0]) : ''}` },
+      { t: 'li', v: Object.entries(sc).map(([k, v]) => `${SIPSUNG_PLAIN[k] ?? k} × ${v}개`).slice(0, 6) },
       { t: 'q', v: `${chart.dayMaster.ko}일간이 놓인 자리는 ${top && SIPSUNG_DETAIL[top[0]] ? SIPSUNG_DETAIL[top[0]].line : '고른 기운'}입니다. ${top && SIPSUNG_DETAIL[top[0]] ? SIPSUNG_DETAIL[top[0]].love : ''}` },
       { t: 'sub', v: `오행으로 보는 기질 — ${chart.ohaeng.strongest} ${chart.ohaeng.count[chart.ohaeng.strongest]}개` },
       { t: 'p', v: OHAENG_DETAIL[chart.ohaeng.strongest].excess },
@@ -116,15 +114,15 @@ export function secMoney(chart, { freeBlocks = 1 } = {}) {
     freeBlocks,
     blocks: [
       { t: 'p', v: il.money[0] },
-      { t: 'bar', v: OHAENG.map((o) => ({ label: `${o}(${OHAENG_META[o].han})`, value: chart.ohaeng.count[o] || 0, max: 4, note: OHAENG_META[o].keyword })) },
-      { t: 'kv', v: [['재성(편재+정재)', `${jae}개`], ['식상(식신+상관)', `${sik}개`], ['비겁(비견+겁재)', `${bi}개`]] },
-      { t: 'p', v: `재성이 ${jae}개면 ${jae === 0 ? '스스로 재물을 만들어내는 힘에 비해 재물이 머무는 그릇은 작은 편이에요. 들어오는 길을 의식적으로 만들어야 합니다.' : jae === 1 ? '한 곳에서 새는 구멍을 막는 힘이 좋아요. 크게 벌기보다 안정적으로 모으는 구조가 맞습니다.' : '재물을 다루는 손이 큽니다. 다만 그만큼 새는 곳도 커서, 지출 항목을 나눠두는 것이 중요해요.'}` },
+      { t: 'bar', v: OHAENG.map((o) => ({ label: `${o}`, value: chart.ohaeng.count[o] || 0, max: 4, note: OHAENG_META[o].keyword })) },
+      { t: 'kv', v: [[GATE_PLAIN.재성, `${jae}개`], [GATE_PLAIN.식상, `${sik}개`], [GATE_PLAIN.비겁, `${bi}개`]] },
+      { t: 'p', v: `돈의 기운이 ${jae}개면 ${jae === 0 ? '스스로 재물을 만들어내는 힘에 비해 재물이 머무는 그릇은 작은 편이에요. 들어오는 길을 의식적으로 만들어야 합니다.' : jae === 1 ? '한 곳에서 새는 구멍을 막는 힘이 좋아요. 크게 벌기보다 안정적으로 모으는 구조가 맞습니다.' : '재물을 다루는 손이 큽니다. 다만 그만큼 새는 곳도 커서, 지출 항목을 나눠두는 것이 중요해요.'}` },
       { t: 'p', v: il.money[1] },
       { t: 'sub', v: '내 사주에서 재물이 새는 지점' },
       { t: 'li', v: [
         lack.includes('토') ? '중심(토)이 비어 있어 충동적인 결제로 새기 쉬워요. 결제 전 하루를 두는 규칙이 약이 됩니다.' : '규칙적인 지출 관리가 잘 되는 편이에요. 고정비 점검만으로도 새는 돈이 막힙니다.',
-        bi >= 2 ? '비겁이 강해 사람 때문에 돈이 나가는 구조예요. 보증·대여·동업은 반드시 문서로 남기세요.' : '사람에게 쓰는 돈은 통제가 되는 편이에요.',
-        jae >= 2 ? '재성이 많아 기회가 여러 번 오지만, 잘못 고르면 한 번에 크게 잃어요. 손절 기준을 미리 정하세요.' : '한 번 벌면 오래 지키는 결이에요.',
+        bi >= 2 ? '사람과 돈이 얽히는 기운이 강해 사람 때문에 돈이 나가는 구조예요. 보증·대여·동업은 반드시 문서로 남기세요.' : '사람에게 쓰는 돈은 통제가 되는 편이에요.',
+        jae >= 2 ? '돈의 기운이 많아 기회가 여러 번 오지만, 잘못 고르면 한 번에 크게 잃어요. 손절 기준을 미리 정하세요.' : '한 번 벌면 오래 지키는 결이에요.',
       ] },
       { t: 'q', v: '돈은 "버는 힘"보다 "머무는 그릇"이 먼저예요. 그릇은 습관으로 커집니다.' },
     ],
@@ -144,16 +142,16 @@ export function secJob(chart, { freeBlocks = 1 } = {}) {
     blocks: [
       { t: 'p', v: il.job[0] },
       { t: 'p', v: il.job[1] },
-      { t: 'kv', v: [['관성(편관+정관)', `${gwan}개`], ['일에 강한 결', gwan >= 2 ? '조직·책임·직책' : '자유도·전문성·기획'], ['빛나는 환경', chart.ohaeng.count.화 >= 2 ? '사람 앞, 무대, 전달하는 자리' : '조용히 깊게 파는 자리']] },
+      { t: 'kv', v: [['자리·조직의 기운', `${gwan}개`], ['일에 강한 결', gwan >= 2 ? '조직·책임·직책' : '자유도·전문성·기획'], ['빛나는 환경', chart.ohaeng.count.화 >= 2 ? '사람 앞, 무대, 전달하는 자리' : '조용히 깊게 파는 자리']] },
       { t: 'sub', v: '이 사주가 돈이 되는 방식' },
       { t: 'li', v: [
         `${chart.dayMaster.ko}일간의 강점인 "${il.keyword}"를 직업 언어로 옮기면, ${il.job[0].split('—')[0].trim()} 쪽이에요.`,
-        sc['식신'] || sc['상관'] ? '식상이 있어 "만들어서 내놓는" 일이 재물로 이어져요. 콘텐츠·기술·손재주를 살리세요.' : '식상이 약한 편이라 직접 만드는 일보다 판을 운영하는 자리가 맞아요.',
-        sc['정인'] || sc['편인'] ? '인성이 있어 배움이 곧 실력이 됩니다. 자격·공부에 투자한 만큼 돌아와요.' : '배움보다 실행에서 답을 찾는 사람이에요. 일단 시작하세요.',
+        sc['식신'] || sc['상관'] ? '만드는 힘이 있어 "만들어서 내놓는" 일이 재물로 이어져요. 콘텐츠·기술·손재주를 살리세요.' : '만드는 힘이 약한 편이라 직접 만드는 일보다 판을 운영하는 자리가 맞아요.',
+        sc['정인'] || sc['편인'] ? '배움·사람의 기운이 있어 배움이 곧 실력이 됩니다. 자격·공부에 투자한 만큼 돌아와요.' : '배움보다 실행에서 답을 찾는 사람이에요. 일단 시작하세요.',
       ] },
       { t: 'p', v: `경계할 것 — ${chart.dayMaster.ko}일간은 ${chart.ohaeng.count.금 >= 2 ? '기준이 세서 동료를 지치게 할 수 있어요. 말을 고르는 연습이 필요해요.' : '관계에서 상처받는 걸 두려워해 기회를 미룹니다. 지원하고 실패하는 편이 낫습니다.'}` },
-      { t: 'sub', v: '일에서의 재능 — 십성으로 보기' },
-      { t: 'li', v: Object.entries(sc).filter(([k]) => ['식신', '상관', '정관', '편관', '정인', '편인', '정재', '편재'].includes(k)).map(([k, v]) => `${k} × ${v} — ${SIPSUNG_DETAIL[k].money}`) },
+      { t: 'sub', v: '일에서의 재능 — 기운으로 보기' },
+      { t: 'li', v: Object.entries(sc).filter(([k]) => ['식신', '상관', '정관', '편관', '정인', '편인', '정재', '편재'].includes(k)).map(([k, v]) => `${SIPSUNG_PLAIN[k] ?? k} × ${v} — ${SIPSUNG_DETAIL[k].money}`) },
     ],
   };
 }
@@ -163,7 +161,7 @@ export function secLove(chart, jami, { freeBlocks = 1, now } = {}) {
   const bu = jami ? jami.bucheoPalace : null;
   const buStars = bu ? (bu.empty ? bu.borrowed : bu.main) : [];
   const buText = buStars.map((s) => `${s}(${JSM[s].split('.')[0]})`).join(' · ');
-  // 결제일 기준 앞뒤 월별 인연 — 연애운 리포트에 열 달 전체를, 여기서는 한 줄만
+  // 오늘 기준 앞뒤 월별 인연 — 연애운 리포트에 열 달 전체를, 여기서는 한 줄만
   const monthLine = loveMonthLine(loveMonthTiming(chart, { now }));
   return {
     id: 'love',
@@ -174,8 +172,8 @@ export function secLove(chart, jami, { freeBlocks = 1, now } = {}) {
     blocks: [
       { t: 'p', v: il.love[0] },
       { t: 'p', v: il.love[1] },
-      bu ? { t: 'sub', v: `자미두수 부처궁 — ${bu.branchKo}(${bu.branchHan}) 자리` } : { t: 'sub', v: '배우자 자리' },
-      bu ? { t: 'p', v: `${bu.empty ? `부처궁이 비어 있어 맞은편 ${BRANCHES[(bu.branch + 6) % 12].ko}의 기운을 빌려옵니다. ` : ''}${buText ? `${buText}의 결이 배우자 자리에 앉아요. ` : ''}${buStars.length ? JSM[buStars[0]] : '배우자 자리가 비어 있는 사주는 관계의 형태를 스스로 정하는 힘이 큽니다.'}` } : null,
+      bu ? { t: 'sub', v: `자미두수 배우자 자리 — ${bu.branchKo} 자리` } : { t: 'sub', v: '배우자 자리' },
+      bu ? { t: 'p', v: `${bu.empty ? `배우자 자리가 비어 있어 맞은편 ${BRANCHES[(bu.branch + 6) % 12].ko}의 기운을 빌려옵니다. ` : ''}${buText ? `${buText}의 결이 배우자 자리에 앉아요. ` : ''}${buStars.length ? JSM[buStars[0]] : '배우자 자리가 비어 있는 사주는 관계의 형태를 스스로 정하는 힘이 큽니다.'}` } : null,
       { t: 'p', v: `그래서 당신에게 맞는 사람은 ${chart.ohaeng.missing.length ? `당신에게 없는 ${chart.ohaeng.missing.join('·')} 기운을 가진 사람` : '당신의 온도를 이해하는 사람'}이에요. ${chart.ohaeng.missing.length ? `${withJosa(chart.ohaeng.missing.join('·'), '이', '가')} 강한 사람과 만나면 마음이 편안해지고, 반대로 같은 기운만 많은 사람과는 편하지만 설렘이 오래가지 않아요.` : ''}` },
       monthLine ? { t: 'p', v: monthLine } : null,
       { t: 'q', v: '배우자 자리는 "어떤 사람이 오는가"가 아니라 "내가 어떤 사람에게 문을 여는가"를 보여주는 자리예요.' },
@@ -202,34 +200,39 @@ export function secToday(chart, now) {
 }
 
 export function secJami(chart, jami, { freeBlocks = 1 } = {}) {
-  if (!jami) return null;
-  const m = jami.myeongPalace;
-  const jae = jami.jaebaekPalace;
-  const gwan = jami.gwanrokPalace;
-  const stars = (p) => (p.empty ? p.borrowed.map((s) => `${s}(빌려옴)`) : p.main).join(' · ');
+  if (!jami) {
+    return {
+      id: 'jami',
+      heading: '자미두수 — 삶의 중심 · 배우자 · 돈 자리',
+      kicker: 'ZIWEI',
+      locked: true,
+      freeBlocks,
+      blocks: [
+        { t: 'p', v: '태어난 시간을 알면 삶의 중심 자리·배우자 자리·돈 자리의 별 배치를 읽을 수 있습니다. 시간을 입력하면 이 섹션이 열립니다.' },
+      ],
+    };
+  }
   return {
     id: 'jami',
-    heading: '자미두수 — 명궁 · 부처궁 · 재백궁',
+    heading: '자미두수 — 삶의 중심 · 배우자 · 돈 자리',
     kicker: 'ZIWEI',
     locked: true,
     freeBlocks,
     blocks: [
-      { t: 'kv', v: [['명궁', `${jami.myeongGanji}(${jami.myeongGanjiHan}) · ${jami.gukName}`], ['신궁', `${jami.sinBranch} 자리`], ['자미성 자리', `${jami.ziweiBranch}`]] },
-      { t: 'jami', jami },
-      { t: 'sub', v: `명궁 — ${jami.myeongBranch} 자리` },
-      { t: 'p', v: `${stars(m)}. ${m.main.length ? JSM[m.main[0]] : m.borrowed.length ? JSM[m.borrowed[0]] : ''}` },
-      { t: 'sub', v: `재백궁 — ${jae.branchKo} 자리 (돈을 대하는 방식)` },
-      { t: 'p', v: `${stars(jae) || '비어 있음'}. ${jae.main.length ? JSM[jae.main[0]] : '맞은편 기운을 빌려 쓰는 자리라, 재물은 스스로 만드는 쪽에 가깝습니다.'}` },
-      { t: 'sub', v: `관록궁 — ${gwan.branchKo} 자리 (일의 방식)` },
-      { t: 'p', v: `${stars(gwan) || '비어 있음'}. ${gwan.main.length ? JSM[gwan.main[0]] : ''}` },
-      { t: 'q', v: '자미두수는 같은 사주를 다른 각도에서 보는 지도예요. 명궁은 나, 부처궁은 관계, 재백궁은 돈을 다루는 손입니다.' },
+      { t: 'jami', items: [
+        { label: '삶의 중심 자리', value: `${jami.myeongGanji} · ${jami.gukName}`, text: starLineFor(jami.myeongPalace) },
+        { label: '배우자 자리', value: `${jami.bucheoPalace.branchKo} 자리`, text: starLineFor(jami.bucheoPalace) },
+        { label: '돈 자리', value: `${jami.jaebaekPalace.branchKo} 자리`, text: starLineFor(jami.jaebaekPalace) },
+      ] },
+      { t: 'p', v: `삶의 중심 자리는 ${jami.myeongGanji}, ${jami.gukName}의 기운을 품고 있습니다.` },
+      { t: 'p', v: '삶의 중심 자리의 별은 삶의 기본 결을, 배우자 자리는 함께할 사람과의 결을, 돈 자리는 돈이 드나드는 결을 보여 줍니다.' },
     ],
   };
 }
 
 /** 앞으로 열두 달 — 온도 점수(십성 보정 + 일지·년지 관계 + 달 자체의 흔들림).
    흔들림은 (연·월)로만 정해져서, 같은 달은 누가 언제 열람해도 같은 온도가 나온다.
-   신년 운세(newYearSections)와 평생 종합 리포트(sewoonSections)가 같은 점수를 쓴다. */
+   신년 운세(newYearSections)의 점수를 쓴다. */
 function sewoonScores(chart) {
   const sw = chart.sewoon;
   const scores = sw.list.map((m) => {
@@ -263,7 +266,6 @@ function newYearSections(chart, { freeBlocks = 2 } = {}) {
   // 달 묶음 — 내부 십성·관계 계산으로만 나누고, 화면 문구에는 전문 용어를 쓰지 않는다.
   // 지지 관계는 월지의 인덱스(m.branch)에서 구한다. sewoonScores가 달고 오는 m.relation은
   // 월건 표에 없는 branchKo를 넘겨 늘 null이라, 신년 운세에서는 여기서 직접 계산한다
-  // (평생 종합 리포트의 sewoonSections는 기존 동작 그대로 둔다).
   const relationOf = (m) => branchRelation(BRANCHES[m.branch].ko, chart.pillars.day.branchKo);
   const moneyMonths = scores.filter((m) => ['정재', '편재'].includes(m.sipsung));
   const leakMonths = scores.filter((m) => ['상관', '겁재', '편인'].includes(m.sipsung));
@@ -663,240 +665,36 @@ function newYearSections(chart, { freeBlocks = 2 } = {}) {
   ];
 }
 
-/** 앞으로 열두 달 — 결제일(서울 오늘) 기준 월별 운세. 평생 종합 리포트가 쓴다. */
-function sewoonSections(chart, { freeBlocks = 2 } = {}) {
-  const sw = chart.sewoon;
-  const { scores, best, worst } = sewoonScores(chart);
-  const tag = (m) => `${m.short}(${m.ko})`;
-  /** '26.11(을해)'처럼 괄호로 끝나는 달 목록 뒤에 붙일 조사 — 괄호가 아니라 마지막 달의 소리(간지)를 따른다 */
-  const tagJosa = (list, withBatchim, withoutBatchim) => withJosa(list[list.length - 1].ko, withBatchim, withoutBatchim);
-
-  /* 열두 달에 실제로 들어오는 오행 — 가장 잦은 두 기운 */
-  const inflow = {};
-  for (const m of scores) {
-    inflow[m.stemOhaeng] = (inflow[m.stemOhaeng] || 0) + 1;
-    inflow[m.branchOhaeng] = (inflow[m.branchOhaeng] || 0) + 1;
-  }
-  const topOhaeng = Object.entries(inflow).sort((a, b) => b[1] - a[1] || OHAENG.indexOf(a[0]) - OHAENG.indexOf(b[0]));
-  const inflowText = `${topOhaeng[0][0]}·${topOhaeng[1][0]}`;
-
-  const moneyMonths = scores.filter((m) => ['정재', '편재'].includes(m.sipsung));
-  const leakMonths = scores.filter((m) => ['상관', '겁재', '편인'].includes(m.sipsung));
-  const harmony = scores.filter((m) => ['육합', '삼합'].includes(m.relation));
-  const clash = scores.filter((m) => ['충', '형', '파', '원진'].includes(m.relation));
-  const prevOf = (m) => {
-    const { year, month } = addMonths(m.year, m.month, -1);
-    const p = monthPillar(year, month);
-    return `${year}년 ${p.month}월`;
-  };
-
-  /* 세운 문장 — 열두 달이 한 해를 넘으면 어디서 바뀌는지 */
-  const sewoonLine = sw.groups.length === 1
-    ? `이 열두 달은 모두 ${sw.groups[0].ko}(${sw.groups[0].han})년 세운 안에 있어요. 세운이 바뀌지 않으니 달마다 월건만 읽으면 돼요.`
-    : `이 열두 달은 ${sw.groups.map((g) => `${g.ko}(${g.han})년 ${g.count}달`).join(' → ')}로 세운이 한 번 바뀝니다. 세운이 바뀌는 ${sw.groups[1].from.label}부터는 판의 기운 자체가 달라지니, 그 앞뒤 두 달은 결정을 나눠 두세요.`;
-
-  return [
-    {
-      id: 'ny-open',
-      heading: '앞으로 열두 달의 문',
-      kicker: 'TWELVE',
-      locked: true,
-      freeBlocks,
-      blocks: [
-        {
-          t: 'p',
-          v: `결제일(${sw.basis.label})을 기준으로 이번 달부터 열두 달 — ${sw.fromLabel}에서 ${sw.toLabel}까지의 월건을 세웠어요. 한 해를 미리 박아 두는 표가 아니라, 오늘 문을 연 사람의 오늘부터 이어지는 열두 달입니다.`,
-        },
-        {
-          t: 'p',
-          v: `${sewoonLine} 당신의 일간 ${chart.dayMaster.ko}(${chart.dayMaster.han})에게 이 기간에 가장 많이 들어오는 기운은 ${withJosa(inflowText, '이에요', '예요')}. ${chart.ohaeng.label} 사주라 ${chart.ohaeng.count.화 >= 2 ? `${inflowText.includes('화') ? '이미 뜨거운 온도에 불이 더해지는 달' : '온도를 식히는 수·금의 달'}이 섞여 있습니다` : chart.ohaeng.count.화 === 0 ? '비어 있던 불의 온기가 들어오는 달이 섞여 있어 사람을 만나고 몸을 움직이기 좋아요' : '다섯 기운이 고르게 도는 구간이라 리듬만 잡으면 어느 달이든 쓸 수 있어요'}.`,
-        },
-        {
-          t: 'kv',
-          v: [
-            ['가장 좋은 달', best.map(tag).join(', ')],
-            ['힘을 빼야 할 달', worst.map(tag).join(', ')],
-            ['기준일', `${sw.basis.label} 결제·열람`],
-          ],
-        },
-        {
-          t: 'p',
-          v: `가장 좋은 달은 ${best[0].label}(${best[0].ko})이에요. 이 달에는 미뤄 둔 결정을 미루지 마세요. 반대로 ${worst[0].label}(${worst[0].ko})은 새 일을 벌이기보다 정리하는 달로 쓰면 손해가 적습니다.`,
-        },
-      ],
-    },
-    {
-      id: 'ny-months',
-      heading: '월별 흐름 12개',
-      kicker: 'MONTHLY',
-      locked: true,
-      freeBlocks: 1,
-      blocks: [
-        { t: 'sub', v: `${sw.fromLabel} ~ ${sw.toLabel} — 연·월이 바뀌는 자리를 눈여겨보세요` },
-        { t: 'bar', v: scores.map((m) => ({ label: m.short, value: m.score, max: 100, note: `${m.ko} · ${m.sipsung}` })) },
-        { t: 'table', head: ['연.월', '월건', '십성', '온도', '한 줄'], rows: scores.map((m) => [m.short, m.ko, m.sipsung, `${m.score}`, monthLine(m)]) },
-      ],
-    },
-    {
-      id: 'ny-caution',
-      heading: '주의할 달 3곳',
-      kicker: 'CAUTION',
-      locked: true,
-      freeBlocks: 1,
-      blocks: [
-        { t: 'li', v: worst.map((w) => `${w.label}(${w.ko}) — ${cautionLine(w, chart)}`) },
-        { t: 'p', v: '이 달들은 "안 좋은 달"이 아니라 "에너지가 밖으로 새기 쉬운 달"이에요. 큰 결제, 큰 말, 큰 결심을 이 달에 몰아두지 않으면 오히려 해가 돼요.' },
-      ],
-    },
-    {
-      id: 'ny-points',
-      heading: '재물 · 관계 · 일',
-      kicker: 'POINT',
-      locked: true,
-      freeBlocks: 2,
-      blocks: [
-        { t: 'sub', v: '재물' },
-        {
-          t: 'p',
-          v: `${moneyMonths.length ? `이 열두 달 중 재물이 도는 달은 ${moneyMonths.map(tag).join(', ')}${tagJosa(moneyMonths, '이에요', '예요')}. 미뤄 둔 정산·청구·계약을 이 달로 모아 두세요.` : '이 열두 달에는 재성이 크게 들어오는 달이 적어요. 벌이보다 새는 곳을 막는 쪽이 이득이에요.'} ${leakMonths.length ? `반대로 ${leakMonths.map(tag).join(', ')}${tagJosa(leakMonths, '은', '는')} 새는 달이니 큰 결제를 미루세요.` : '큰 지출이 몰리는 달은 없어요.'} ${chart.ohaeng.count.금 >= 2 ? '금이 강한 사주라 지출 결단이 빨라져요 — 좋은 결단이지만 감정이 올라온 날의 결제는 피하세요.' : '구독·고정비를 한 번 정리하면 체감이 커요.'}`,
-        },
-        { t: 'sub', v: '관계' },
-        {
-          t: 'p',
-          v: [
-            harmony.length
-              ? `일지와 합을 이루는 달 — ${harmony.map(tag).join(', ')}. 이 달에는 먼저 연락하는 쪽이 되어 보세요.`
-              : '이 열두 달에는 일지와 맞물리는 달이 적어요. 관계는 운보다 내가 여는 자리에서 생깁니다.',
-            clash.length
-              ? `${clash.map(tag).join(', ')}${tagJosa(clash, '은', '는')} 말이 세지고 부딪히기 쉬운 달이에요. 확인과 통보는 이 달을 피하세요.`
-              : '크게 부딪히는 달은 없어요.',
-            chart.ohaeng.count.화 === 0 ? '화가 비어 있는 사주라, 이 기간에는 사람의 온기가 특히 절실해져요.' : '',
-          ].filter(Boolean).join(' '),
-        },
-        { t: 'sub', v: '일' },
-        {
-          t: 'p',
-          v: `제안·지원·발표는 ${best[0].label}(${best[0].ko})에 배치하세요. 그 앞 달인 ${prevOf(best[0])}에 서류와 실적을 정리해 두면 훨씬 수월합니다. ${best[1] ? `${best[1].label}도 같은 결이라 두 달 중 하나를 골라 쓰면 됩니다.` : ''} ${worst[0].label}에는 새 일을 벌이지 말고, 지난 일을 닫는 데 쓰세요.`,
-        },
-      ],
-    },
-  ];
-}
-
-function monthLine(m) {
-  const map = {
-    식신: '편안하게 결과가 나오는 달', 상관: '말과 재주가 빛나지만 마찰도 있는 달',
-    편재: '돈이 크게 도는 달', 정재: '성실함이 남는 달',
-    편관: '압박이 있지만 실력이 증명되는 달', 정관: '자리가 잡히는 달',
-    편인: '혼자 깊어지는 달', 정인: '배움과 도움이 오는 달',
-    비견: '내 힘으로 서는 달', 겁재: '경쟁과 비교가 많은 달',
-  };
-  return map[m.sipsung] || '흐름을 정리하는 달';
-}
-
-function cautionLine(m, chart) {
-  if (m.branch === (chart.dayBranch + 6) % 12) return '일지와 충하는 달이에요. 가까운 사람과의 말다툼, 계약 변경을 조심하세요.';
-  if (m.sipsung === '편관') return '압박이 커지는 달이에요. 몸의 신호를 먼저 확인하고 무리한 약속을 줄이세요.';
-  if (m.sipsung === '상관') return '말이 세지는 달이에요. 맞는 말도 한 번 더 부드럽게.';
-  if (m.sipsung === '겁재') return '사람과 돈이 얽히는 달이에요. 보증과 대여는 피하세요.';
-  return '에너지가 안쪽으로 도는 달이에요. 새 일을 벌이기보다 정리와 점검에 쓰세요.';
-}
-
-function farmSeasonFor(sipsung) {
-  if (sipsung === '비견' || sipsung === '겁재') {
-    return {
-      heading: '농사 시간표 · 청귤의 비유',
-      stage: '씨를 뿌리고 밭을 일구는 시기',
-      intro: '대운은 농사와 닮았어요. 씨를 뿌리는 때, 가지를 키우는 때, 거두는 때, 곳간을 채우는 때가 따로 있습니다. 지금 대운은 내 힘으로 새 판을 열고 첫 씨앗을 심는 봄이에요.',
-      metaphor: '청귤도 처음엔 시고 작아요. 그런데 나무가 겨울을 견디고 봄을 지나면 같은 열매가 다른 맛이 됩니다. 지금 당장 결과가 작아 보이는 건 계절이 아직 봄이기 때문이에요.',
-      quote: '봄에 밭을 갈아 두어야 다음 계절에 싹이 틉니다. 조급함보다 내 리듬을 지키는 게 먼저예요.',
-      plan: [
-        '1년 차 — 남의 기준 걷어내고 내 이름·내 방식의 판 하나 세우기',
-        '2~3년 차 — 작은 결과라도 끝까지 완주해 내 몫의 경험치 쌓기',
-        '4~5년 차 — 결이 맞는 동료·파트너와 역할 나누고 무리한 경쟁 피하기',
-        '6~7년 차 — 시행착오에서 남은 핵심 기술·무기 한 가지에 집중하기',
-        '8~9년 차 — 번아웃 전에 체력·현금 흐름 점검하며 속도 조절하기',
-        '10년 차 — 쌓아 올린 기반을 정리해 다음 계절에 뻗어 나갈 발판 만들기',
-      ],
-    };
-  }
-  if (sipsung === '식신' || sipsung === '상관') {
-    return {
-      heading: '농사 시간표 · 여름 뙤약볕의 비유',
-      stage: '줄기를 키우고 김을 매는 시기',
-      intro: '대운은 농사와 닮았어요. 지금 대운은 심어 둔 씨앗이 잎을 뻗고 뙤약볕 아래서 부지런히 손이 가야 하는 한여름입니다.',
-      metaphor: '여름 밭은 잡초도 빨리 자라고 할 일도 많아요. 하지만 이 시기에 땀 흘려 가지를 쳐 주고 내 것을 밖으로 꺼내 놓을수록 가을 열매가 굵어집니다.',
-      quote: '머릿속에만 두면 자라지 않아요. 서툴더라도 밖으로 내놓는 만큼 결실이 커집니다.',
-      plan: [
-        '1년 차 — 손에 익은 재능 하나를 밖으로 꺼내 작품·상품·콘텐츠로 만들기',
-        '2~3년 차 — 만든 것에 이름 붙이고 대외 활동·발표로 사람 앞에 세우기',
-        '4~5년 차 — 반응 좋은 한 가지를 남기고 잡다한 가지 쳐내기',
-        '6~7년 차 — 표현력·기술에 가격과 시스템을 붙여 수익 통로 넓히기',
-        '8~9년 차 — 말·체력 소모가 큰 시기이므로 쉬는 루틴을 일정에 먼저 박기',
-        '10년 차 — 대표작·포트폴리오를 문서화해 다음 수확철로 넘기기',
-      ],
-    };
-  }
-  if (sipsung === '편재' || sipsung === '정재') {
-    return {
-      heading: '농사 시간표 · 황금 들녘의 비유',
-      stage: '익은 열매를 거두어들이는 시기',
-      intro: '대운은 농사와 닮았어요. 지금 대운은 그동안 뿌리고 가꾼 일이 현실의 성과와 숫자로 돌아오는 가을 수확철입니다.',
-      metaphor: '익은 곡식은 제때 낫을 대야 내 것이 됩니다. 망설이다 시기를 놓치지 않도록, 벌리는 일보다 실제로 거두고 지키는 데 힘을 모아야 해요.',
-      quote: '수확철에는 욕심보다 선별이 중요해요. 내 그릇에 맞는 열매부터 야무지게 챙기세요.',
-      plan: [
-        '1년 차 — 새는 돈·시간부터 막고 들어오는 현금 흐름 투명하게 정리하기',
-        '2~3년 차 — 본업·주력 거래처의 단가와 신뢰를 올려 안정적인 몫 키우기',
-        '4~5년 차 — 혼자 다 쥐지 말고 믿을 수 있는 사람·도구에 실무 나누기',
-        '6~7년 차 — 고정 수입원 외에 무리 없는 두 번째 수익 파이프 붙이기',
-        '8~9년 차 — 확장보다 자산·계약·세금 점검하며 거둔 것 단단히 지키기',
-        '10년 차 — 곳간 정산 끝내고 다음 대운에 쓸 종잣돈·기반 분리하기',
-      ],
-    };
-  }
-  if (sipsung === '편관' || sipsung === '정관') {
-    return {
-      heading: '농사 시간표 · 비바람 버티는 뿌리의 비유',
-      stage: '자리를 굳히고 바람을 견디는 시기',
-      intro: '대운은 농사와 닮았어요. 지금 대운은 겉으로 가지를 넓히기보다 책임과 기준을 세우며 땅속 뿌리를 깊게 박는 시기입니다.',
-      metaphor: '바람이 불수록 나무는 뿌리를 더 단단히 내립니다. 부담이나 압박이 커 보여도, 이 시기를 버텨 낸 자리가 다음 10년의 가장 든든한 기둥이 됩니다.',
-      quote: '지금의 무게는 나를 꺾으려는 게 아니라, 더 큰 열매를 매달 수 있게 줄기를 단단하게 만드는 과정이에요.',
-      plan: [
-        '1년 차 — 내 일의 기준·규칙·책임 범위를 분명히 선 그어 두기',
-        '2~3년 차 — 자리·직책·자격 같은 공식적인 신뢰의 증거 하나 확보하기',
-        '4~5년 차 — 압박이 큰 과제도 정면으로 돌파해 대체 불가한 평판 쌓기',
-        '6~7년 차 — 윗사람·조직·고객과의 약속 관리로 오래 가는 자리 굳히기',
-        '8~9년 차 — 과도한 책임감으로 몸 상하기 쉬우니 건강·스트레스 먼저 챙기기',
-        '10년 차 — 버텨 낸 경력과 이름을 정리해 다음 계절의 주도권 쥐기',
-      ],
-    };
-  }
-  return {
-    heading: '농사 시간표 · 겨울 곳간의 비유',
-    stage: '배움과 체력을 곳간에 채우는 시기',
-    intro: '대운은 농사와 닮았어요. 지금 대운은 바깥의 소란을 줄이고, 다음 봄을 위해 경험과 지혜·체력을 곳간에 차곡차곡 쌓아 두는 겨울입니다.',
-    metaphor: '눈 아래서도 씨앗은 조용히 다음 봄을 준비합니다. 무리하게 판을 벌이기보다 공부·자격·휴식으로 내실을 채울수록 다음 대운이 크게 열려요.',
-    quote: '겨울을 잘 넘긴 나무가 봄에 가장 먼저 꽃을 피웁니다. 지금 채운 깊이가 다음 계절의 힘이에요.',
-    plan: [
-      '1년 차 — 바깥 확장 속도 줄이고 지금 필요한 공부·자격·건강 루틴 잡기',
-      '2~3년 차 — 독서·강의·전문 지식을 내 언어로 기록하고 아카이브 쌓기',
-      '4~5년 차 — 나를 돕는 멘토·귀인·조용한 조력자와의 인연 깊게 유지하기',
-      '6~7년 차 — 쌓아 둔 지혜와 문서를 바탕으로 작은 시범 프로젝트 열어 보기',
-      '8~9년 차 — 몸과 마음의 회복에 집중하며 다음 봄에 쓸 에너지 비축하기',
-      '10년 차 — 10년간 모은 기록·자격·인연을 묶어 새 출발 목록 완성하기',
-    ],
-  };
-}
-
-/** 대운 섹션 */
-function daewoonSections(chart, { freeBlocks = 2 } = {}) {
+/** 대운 — 앱 secDaewoon 그대로. 지금 대운부터 앞으로만, 나이대 블록 포함. */
+function daewoonSections(chart, { freeBlocks = 2, now } = {}) {
   const d = chart.daewoon;
-  const nowAge = 2026 - chart.solarYear;
-  const current = d.list.find((x) => nowAge >= x.fromAge && nowAge <= x.toAge) || d.list[0];
-  const tone = DAEWOON_TONE[current.sipsung] || DAEWOON_TONE.비견;
-  const farm = farmSeasonFor(current.sipsung);
-  const next1 = d.list[current.order];
-  const next2 = d.list[current.order + 1];
+  const { age, cur, next } = currentDaewoon(chart, now);
+  const curInfo = DAEWOON_SIPSUNG[cur.sipsung] || DAEWOON_SIPSUNG.비견;
+  const curFarm = DAEWOON_FARM[cur.sipsung] || DAEWOON_FARM.비견;
+  const upcoming = d.list.filter((p) => p.toAge >= cur.fromAge);
+  const list = upcoming.length ? upcoming : d.list.slice(-1);
+  const rows = list.map((p) => [
+    `${p.fromAge}–${p.toAge}세`,
+    p.ko,
+    `${SIPSUNG_SHORT[p.sipsung] ?? p.sipsung} — ${DAEWOON_WORK_LINE[p.sipsung] ?? ''}`,
+  ]);
+  const farmRows = list.map((p) => {
+    const f = DAEWOON_FARM[p.sipsung] || DAEWOON_FARM.비견;
+    return [`${p.fromAge}–${p.toAge}세`, `${p.ko} · ${SIPSUNG_SHORT[p.sipsung] ?? p.sipsung}`, `${f.farm} — 거두는 것: ${f.harvest}`];
+  });
+  const calRows = list.slice(0, 5).map((p) => {
+    const f = DAEWOON_FARM[p.sipsung] || DAEWOON_FARM.비견;
+    return [`${p.fromYear}–${p.toYear}년`, `${p.ko} 대운`, f.harvest];
+  });
+  const decadeItems = [20, 30, 40, 50].flatMap((dec) => {
+    const mid = dec + 5;
+    const p = d.list.find((x) => mid >= x.fromAge && mid <= x.toAge);
+    if (!p) return [];
+    const f = DAEWOON_FARM[p.sipsung] || DAEWOON_FARM.비견;
+    const isNow = age >= dec && age < dec + 10;
+    return [{ label: isNow ? `${dec}대 · 지금` : `${dec}대`, value: `${p.ko} · ${SIPSUNG_SHORT[p.sipsung] ?? p.sipsung}`, text: `${f.farm} — 거두는 것: ${f.harvest}` }];
+  });
+  const nowDecade = Math.floor(age / 10) * 10;
   return [
     {
       id: 'dw-open',
@@ -905,9 +703,19 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       locked: true,
       freeBlocks,
       blocks: [
-        { t: 'p', v: `대운은 10년마다 바뀌는 큰 계절이에요. ${chart.input.gender === 'male' ? '남' : '여'}자 · ${chart.pillars.year.ko}년생인 당신의 대운은 ${d.forward ? '앞으로 흐르는 순행' : '뒤로 흐르는 역행'}이고, ${d.startAge}세${d.startRemain ? ` ${d.startRemain}개월` : ''}에 첫 대운이 열렸어요.` },
-        { t: 'p', v: `대운수는 태어난 때와 절기 사이의 거리로 정해져요. 그래서 사람마다 10년의 시작점이 조금씩 다릅니다. 당신은 ${d.daysToJie}일 → ${d.startAge}세로 계산됐어요.` },
-        { t: 'kv', v: [['지금 나이', `만 ${nowAge}세`], ['현재 대운', `${current.ko}(${current.han}) · ${current.fromAge}~${current.toAge}세`], ['다음 대운', `${d.list[current.order] ? d.list[current.order].ko : '—'} · ${d.list[current.order] ? `${d.list[current.order].fromAge}세부터` : ''}`]] },
+        { t: 'p', v: `대운은 10년 단위로 흐르는 큰 흐름입니다. 첫 대운은 ${d.startAge}세부터 시작했고, 지금은 ${age}세, ${cur.ko} 대운(${cur.fromAge}–${cur.toAge}세) 안에 있습니다. ${curInfo.up}` },
+        next ? { t: 'p', v: `다음 대운은 ${next.fromAge}세부터 ${next.ko} — ${(DAEWOON_SIPSUNG[next.sipsung] || DAEWOON_SIPSUNG.비견).title}` } : null,
+      ].filter(Boolean),
+    },
+    {
+      id: 'dw-decades',
+      heading: '나이대별 대운',
+      kicker: 'DECADES',
+      locked: true,
+      freeBlocks: 1,
+      blocks: [
+        { t: 'p', v: `지금 당신은 ${age}세, ${nowDecade}대에 있습니다. 나이대마다 맡은 농사가 다릅니다. 지금 이 나이대의 대운부터 읽어 보세요.` },
+        { t: 'jami', items: decadeItems },
       ],
     },
     {
@@ -917,8 +725,7 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       locked: true,
       freeBlocks: 1,
       blocks: [
-        { t: 'table', head: ['대운', '간지', '나이', '연도', '십성'], rows: d.list.map((x) => [`${x.order}번째`, `${x.ko}(${x.han})`, `${x.fromAge}~${x.toAge}세`, `${x.fromYear}~${x.toYear}`, x.sipsung]) },
-        { t: 'bar', v: d.list.map((x) => ({ label: `${x.ko} ${x.fromAge}세`, value: x.sipsung === current.sipsung ? 88 : 60 + ((x.order * 13 + chart.dayStem * 7) % 25), max: 100, note: x.sipsung })) },
+        { t: 'table', head: ['나이', '대운', '기운 · 일의 결'], rows },
       ],
     },
     {
@@ -928,27 +735,20 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       locked: true,
       freeBlocks: 1,
       blocks: [
-        { t: 'sub', v: `${current.ko} · ${tone.title}` },
-        { t: 'p', v: `${tone.up} ${tone.down}` },
-        { t: 'p', v: `당신의 대운 ${withJosa(current.ko, '은', '는')} 일간 ${chart.dayMaster.ko}에게 ${current.sipsung}의 결로 들어옵니다. ${SIPSUNG_DETAIL[current.sipsung] ? SIPSUNG_DETAIL[current.sipsung].money : ''}` },
-        { t: 'p', v: `이 10년의 숙제는 "${current.sipsung === '편관' || current.sipsung === '정관' ? '버티는 힘' : current.sipsung === '편재' || current.sipsung === '정재' ? '그릇을 키우는 일' : current.sipsung === '식신' || current.sipsung === '상관' ? '내 것을 내놓는 일' : '내 중심을 세우는 일'}"이에요.` },
+        { t: 'sub', v: `${cur.ko} 대운 — ${curInfo.title}` },
+        { t: 'p', v: curInfo.up },
+        { t: 'p', v: curInfo.down },
+        { t: 'p', v: `이 시기의 농사는 '${curFarm.farm}'입니다. 거두는 건 ${curFarm.harvest}입니다.` },
       ],
     },
     {
       id: 'dw-farm',
-      heading: farm.heading,
+      heading: '농사 시간표',
       kicker: 'SEASON',
       locked: true,
-      freeBlocks,
+      freeBlocks: 1,
       blocks: [
-        { t: 'p', v: farm.intro },
-        { t: 'p', v: farm.metaphor },
-        { t: 'li', v: [
-          `${current.fromAge}세~${current.toAge}세: ${tone.title} — ${farm.stage}`,
-          `${next1 ? `${next1.fromAge}세~${next1.toAge}세: ${next1.ko} — ${farmSeasonFor(next1.sipsung).stage}` : '다음 대운: 다음 계절을 준비하는 시기'}`,
-          `${next2 ? `${next2.fromAge}세~${next2.toAge}세: ${next2.ko} — ${farmSeasonFor(next2.sipsung).stage}` : '그다음 대운: 이어지는 흐름을 다듬는 시기'}`,
-        ] },
-        { t: 'q', v: farm.quote },
+        { t: 'table', head: ['나이', '대운 · 기운', '농사 · 수확'], rows: farmRows },
       ],
     },
     {
@@ -956,10 +756,10 @@ function daewoonSections(chart, { freeBlocks = 2 } = {}) {
       heading: '10년 실행 캘린더',
       kicker: 'PLAN',
       locked: true,
-      freeBlocks,
+      freeBlocks: 1,
       blocks: [
-        { t: 'li', v: farm.plan },
-        { t: 'p', v: `이 캘린더는 ${current.ko} 대운의 성격(${tone.title})에 맞춰 조정한 것이에요. 대운이 바뀌면 같은 계획도 순서가 달라져요.` },
+        { t: 'table', head: ['연도', '대운', '거둘 것'], rows: calRows },
+        { t: 'p', v: '대운은 10년의 날씨입니다. 날씨를 바꾸려 하지 말고, 그 날씨에 맞는 농사를 짓는 게 이기는 법입니다.' },
       ],
     },
   ];
@@ -1095,6 +895,59 @@ function compatSections(chart, partner, jamiA, jamiB, { freeBlocks = 1, relation
   ];
 }
 
+/** 평생 종합 — 앱 secLifetimeOverview 그대로.
+    한 사람의 평생 흐름으로 이어서 읽는 전용 문단. 대표 점수는 '평생 종합 점수'
+    (돈의 그릇 점수와 일의 그릇 점수의 평균)이다. */
+function lifetimeOverview(chart, jami, { freeBlocks = 1, now } = {}) {
+  const v = wealthReading(chart);
+  const ci = careerReading(chart, jami, now);
+  const il = ILGAN[chart.dayMaster.ko];
+  const stars = buStarsOf(jami);
+  const score = Math.round((v.vessel + ci.fit) / 2);
+  const band = score >= 80
+    ? { title: '탄탄하게 이어지는 평생', line: '돈의 그릇과 일의 그릇이 함께 단단한 편입니다. 흐름이 끊기지 않고 이어지는 사주라, 한 번 잡은 리듬을 오래 가져가면 됩니다.' }
+    : score >= 65
+      ? { title: '차곡차곡 쌓이는 평생', line: '돈의 그릇과 일의 그릇이 무난하게 맞물립니다. 크게 한 번에 뛰기보다 차곡차곡 쌓는 쪽이 이 사주에 맞습니다.' }
+      : score >= 50
+        ? { title: '흐름을 타면 커지는 평생', line: '돈의 그릇과 일의 그릇 중 한쪽이 먼저 커져야 다른 한쪽도 따라옵니다. 잘되는 쪽을 먼저 키우는 게 순서입니다.' }
+        : { title: '자기 속도로 가는 평생', line: '돈의 그릇과 일의 그릇이 아직 자리를 잡는 중입니다. 남과 비교하지 말고 내 속도로 한 가지를 끝내는 게 먼저입니다.' };
+  const buLine = stars.map((s) => `${s}(${JSM[s].split('.')[0]})`).join(' · ');
+  const buLast = stars.length ? JSM[stars[stars.length - 1]].split('.')[0] : '';
+  return [
+    {
+      id: 'lt-overview',
+      heading: '평생 총평',
+      kicker: 'OVERVIEW',
+      locked: true,
+      freeBlocks,
+      blocks: [
+        { t: 'score', value: score, label: `평생 종합 점수 · ${band.title}`, note: `${band.line} 돈의 그릇 점수와 일의 그릇 점수를 함께 본 종합 점수입니다.` },
+        { t: 'q', v: `${withJosa(chart.dayMaster.ko, '은', '는')} '${il.keyword}' — ${il.charm}` },
+        { t: 'p', v: il.personality[0] },
+        { t: 'p', v: `돈의 그릇은 ${v.vessel}점입니다. ${v.band.line} 돈이 들어오는 통로는 ${GATE_PLAIN[v.gate]}입니다. ${CAREER_GATE_LINES[v.gate]}` },
+        { t: 'p', v: `일에서는 ${ci.band.line} ${tempWorkLine(chart.ohaeng.temp)}` },
+        { t: 'p', v: `사랑에서는 ${il.love[0]} ${il.love[1]}` },
+        jami && stars.length
+          ? { t: 'p', v: `배우자 자리에는 ${buLine}${withJosa(buLast, '이', '가').slice(-1)} 앉아 있습니다. 그 사람의 결이 곧 당신이 만나게 될 사람의 결을 닮아 있습니다.` }
+          : { t: 'p', v: '태어난 시간을 알면 배우자 자리의 별까지 읽을 수 있습니다. 생년월일을 넣을 때 태어난 시간도 함께 넣으면 이 자리가 열립니다.' },
+        { t: 'p', v: '이 리포트는 성격·재물·일·연애를 따로 읽지 않고, 한 사람의 평생 흐름으로 이어서 읽습니다. 아래 열두 달의 문과 대운에서 그 흐름이 어떻게 이어지는지 보세요.' },
+      ],
+    },
+    {
+      id: 'lt-flow',
+      heading: '돈 · 일 · 사랑이 이어지는 방식',
+      kicker: 'FLOW',
+      locked: true,
+      freeBlocks: 1,
+      blocks: [
+        { t: 'p', v: `돈의 그릇이 ${v.vessel}점, 일의 그릇이 ${ci.fit}점입니다. ${v.vessel >= ci.fit ? '돈이 머무는 힘이 일보다 한 발 앞서 있습니다. 버는 통로를 늘리기보다 들어온 돈을 지키는 습관이 먼저입니다.' : '일의 그릇이 돈의 그릇보다 한 발 앞서 있습니다. 실력이 돈으로 바뀌는 데 시간이 걸리는 사주라, 통로를 넓히는 게 먼저입니다.'}` },
+        { t: 'p', v: `직장·일운의 온도는 ${ci.move}점입니다. ${ci.moveBand.line} 일에서 인정받는 시기에는 사람과의 관계도 함께 풀리고, 마음이 흔들리는 시기에는 일도 같이 흔들립니다. 한쪽이 흔들릴 때 다른 한쪽을 붙잡는 게 이 사주의 요령입니다.` },
+        { t: 'p', v: `사랑에서는 ${il.love[1]} 돈이 새는 자리는 대개 사람과의 관계에서 생깁니다. 빌려주는 돈, 같이 쓰는 돈에서 기준을 세우면 사랑도 돈도 함께 지켜집니다.` },
+      ],
+    },
+  ];
+}
+
 /** 상품별 리포트 조립 */
 /* 미결제 공개 정책은 src/content/lock-policy.js 하나가 정한다.
    각 빌더의 freeBlocks 값은 '첫 카드에서 몇 블록까지 보여 줄 의도였는지'로만 쓰이고
@@ -1116,20 +969,10 @@ function buildReportRaw(productId, chartInput, extras = {}) {
 
   if (!product) return null;
 
+  // 정통 사주 해설 — 앱 정본 빌더(paid-app.js)로 만든다 (제목·부제·요약·섹션 모두 앱과 동일)
   if (productId === 'saju') {
-    return {
-      product,
-      title: `${chart.dayMaster.ko}일간 · ${chart.iljuAnimal}`,
-      subtitle: `${chart.summary} — ${tempWord(chart.ohaeng.temp)} ${chart.ohaeng.temp}°C 사주`,
-      summary: `${il.keyword}. ${il.charm}`,
-      sections: [
-        secWonyouk(chart, { free: true }),
-        secPersonality(chart, { freeBlocks: 1 }),
-        secMoney(chart, { freeBlocks: 1 }),
-        secJob(chart, { freeBlocks: 1 }),
-        secLove(chart, jami, { freeBlocks: 1, now }),
-      ],
-    };
+    const paid = buildPaidReport('saju', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
   if (productId === 'compat') {
@@ -1158,118 +1001,64 @@ function buildReportRaw(productId, chartInput, extras = {}) {
     };
   }
 
+  // 10년 대운 풀이 — 앱 정본 빌더로 만든다 (원국 섹션 포함)
   if (productId === 'daewoon') {
-    return {
-      product,
-      title: '10년 대운 풀이',
-      subtitle: `${chart.daewoon.forward ? '순행' : '역행'} · ${chart.daewoon.startAge}세 시작`,
-      summary: '인생의 계절을 농사로 읽습니다. 지금이 심는 시기인지, 거두는 시기인지.',
-      sections: [
-        secWonyouk(chart, { free: true }),
-        ...daewoonSections(chart, { freeBlocks: 2 }),
-      ],
-    };
+    const paid = buildPaidReport('daewoon', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
+  // 평생 종합 리포트 — 앱 정본 빌더로 만든다 (원국·평생 총평·자미·열두 달 1줄 축약·재물·관계·일·대운)
   if (productId === 'lifetime') {
-    return {
-      product,
-      title: '평생 종합 리포트',
-      subtitle: `${chart.summary} · ${chart.dii}띠 ${chart.iljuAnimal}`,
-      summary: `${il.keyword} — 성격·재물·일·연애·자미두수·앞으로 열두 달·대운을 한 권에 담았습니다.`,
-      sections: [
-        secWonyouk(chart, { free: true }),
-        secPersonality(chart, { freeBlocks: 1 }),
-        secMoney(chart, { freeBlocks: 1 }),
-        secJob(chart, { freeBlocks: 1 }),
-        secLove(chart, jami, { freeBlocks: 1, now }),
-        secJami(chart, jami, { freeBlocks: 1 }),
-        ...sewoonSections(chart, { freeBlocks: 1 }),
-        ...daewoonSections(chart, { freeBlocks: 1 }),
-      ].filter(Boolean),
-    };
+    const paid = buildPaidReport('lifetime', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
+  // 연애운 — 앱 정본 빌더로 만든다
   if (productId === 'love') {
-    return {
-      product,
-      title: '연애운 · 사랑운',
-      subtitle: `${chart.pillars.day.ko}일간 · ${chart.dii}띠의 사랑 지도`,
-      summary: `${il.love[0].split('.')[0]}. 인연의 별이 언제 들어오는지 담았습니다.`,
-      sections: loveSections(chart, jami, { freeBlocks: 2, now }),
-    };
+    const paid = buildPaidReport('love', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
+  // 재회운 — 앱 정본 빌더로 만든다
   if (productId === 'reunion') {
-    const r = reunionReading(chart, jami);
-    return {
-      product,
-      title: '재회운',
-      subtitle: `${chart.pillars.day.ko}일간 · ${chart.dii}띠 — 헤어진 그 사람과의 거리`,
-      summary: `재회 온도 ${r.score}점 · ${r.band.title}`,
-      sections: reunionSections(chart, jami, { freeBlocks: 2, now }),
-    };
+    const paid = buildPaidReport('reunion', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
+  // 재물운 — 앱 정본 빌더로 만든다
   if (productId === 'wealth') {
-    const w = wealthReading(chart);
-    return {
-      product,
-      title: '재물운',
-      subtitle: `${chart.pillars.day.ko}일간 · 재물 그릇 ${w.vessel}점`,
-      summary: `${w.band.title} — ${il.money[0].split('.')[0]}.`,
-      sections: wealthSections(chart, jami, { freeBlocks: 2, now }),
-    };
+    const paid = buildPaidReport('wealth', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
+  // 직업·이직운 — 앱 정본 빌더로 만든다
   if (productId === 'career') {
-    const c = careerReading(chart, jami);
-    return {
-      product,
-      title: '직업 · 이직운',
-      subtitle: `${chart.pillars.day.ko}일간 · ${chart.dii}띠 — 지금 일의 자리 읽기`,
-      summary: `일의 그릇 ${c.fit}점 · 이직 온도 ${c.move}점 — ${c.moveBand.title}`,
-      sections: careerSections(chart, jami, { freeBlocks: 2, now }),
-    };
+    const paid = buildPaidReport('career', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
   if (productId === 'bias') {
     const bias = extras.bias;
     const biasName = String(extras.biasName || '최애').trim() || '최애';
     if (!bias) return { product, needBias: true, title: '최애궁합', subtitle: '최애의 생년월일이 필요해요', sections: [] };
-    const reading = biasReading(chart, bias);
-    return {
-      product,
-      title: `${biasName} × 나`,
-      subtitle: `${bias.pillars.day.ko}일주 · ${bias.dii}띠 — 삼주육자로 읽는 그 사람, 그리고 우리의 첫 만남`,
-      summary: `${withJosa(biasName, '과', '와')} ${reading.band.title} · ${reading.score}점 — ${reading.band.short}`,
-      sections: biasSections(chart, bias, biasName, now, { freeBlocks: 2 }),
-    };
+    // 최애궁합 — 앱 정본 빌더로 만든다 (제목 '최애궁합', 요약 없음)
+    const paid = buildPaidReport('bias', chart, { bias, biasName, jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
   if (productId === 'zodiac-ilju') {
     const zi = zodiacIljuReading(chart);
     if (!zi) return null;
-    return {
-      product,
-      title: zi.title,
-      subtitle: `${zi.headline} — ${zi.subtitle}`,
-      summary: zi.oneLine,
-      sections: zodiacIljuSections(chart, { freeBlocks: 2 }),
-    };
+    // 12띠 × 일주동물 — 앱 정본 빌더로 만든다 (6섹션 합쇼체 구성)
+    const paid = buildPaidReport('zodiac-ilju', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
   if (productId === 'jami') {
-    if (!jami) {
-      return { product, needTime: true, title: '자미두수 심층', subtitle: '태어난 시간이 있어야 12궁을 그립니다', sections: [] };
-    }
-    return {
-      product,
-      title: '자미두수 심층',
-      subtitle: `명궁 ${jami.myeongBranch} · 신궁 ${jami.sinBranch} · ${jami.gukName}`,
-      summary: `사주로 풀리지 않던 것을 12궁의 배치로 다시 읽습니다.`,
-      sections: jamiDeepSections(chart, jami, { freeBlocks: 2 }),
-    };
+    // 자미두수 심층 — 앱 정본 빌더로 만든다. 시간 미상이면 게이트 안내 1섹션만
+    // (자시 가정 12자리 풀이를 렌더링하지 않는다).
+    const paid = buildPaidReport('jami', chart, { jami, now });
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
   return null;

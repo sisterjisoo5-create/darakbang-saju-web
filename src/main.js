@@ -2132,8 +2132,13 @@ function renderBlock(b) {
           : b.v.map((x) => `<p class="rp-box__p">${esc(x)}</p>`).join('');
       return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${sub}${body}</div>`;
     }
-    case 'jami':
+    case 'jami': {
+      // items 형태(자미두수 심층·평생·대운 나이대) — 세로 목록으로 렌더링
+      if (Array.isArray(b.items)) {
+        return `<div class="rp-box"><dl class="rp-box__rows">${b.items.map((it) => `<div><dt>${esc(it.label)}</dt><dd><b>${esc(it.value)}</b><p style="margin:4px 0 0">${esc(it.text)}</p></dd></div>`).join('')}</dl></div>`;
+      }
       return renderJamiBoard(b.jami || b);
+    }
     case 'ming':
       return wonyoukCardHTML(b.chart);
     case 'oneline':
@@ -2576,7 +2581,7 @@ function biasFormView(product) {
           <div>
             <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
             <h1>${editing ? '최애 정보를 바꿀까요?' : '최애의 사주를 알려주세요'}</h1>
-            <p>최애의 삼주육자로 진짜 성격을 먼저 읽고, 우리의 첫 만남과 나랑 연애하면?까지 이어집니다. 태어난 시간을 몰라도 괜찮아요 — 연·월·일주 여섯 글자로 계산합니다.</p>
+            <p>최애의 여섯 글자로 진짜 성격을 먼저 읽고, 우리의 첫 만남과 나랑 연애하면?까지 이어집니다. 태어난 시간을 몰라도 괜찮아요 — 연·월·일주 여섯 글자로 계산합니다.</p>
           </div>
         </div>
         <div class="sheet">
@@ -2642,6 +2647,10 @@ function productView(id) {
   });
   if (!report || report.needPartner || report.needBias) return '';
 
+  // 정통 사주 해설(saju) 칩에서는 성별을 빼고, 나머지 상품은 그대로 둔다 (앱과 동일)
+  const birthLabel = product.id === 'saju'
+    ? formatBirthLabel(state.chart).replace(/ · [남여](?= · |$)/, '')
+    : formatBirthLabel(state.chart);
   let ctaUsed = unlocked;
   const secHTML = report.sections
     .map((sec, index) => {
@@ -2669,7 +2678,7 @@ function productView(id) {
           <div>
             <div class="result-head__meta">
               <span class="chip chip--accent">${esc(product.name)}</span>
-              <span class="chip">${esc(formatBirthLabel(state.chart))}</span>
+              <span class="chip">${esc(birthLabel)}</span>
               ${product.requireBias && state.data.bias ? `<span class="chip">최애 ${esc(state.data.bias.name)} · ${esc(biasBirthLabel(state.biasChart))}</span>` : ''}
               ${unlocked
                 ? free

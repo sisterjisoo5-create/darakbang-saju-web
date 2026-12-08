@@ -5,21 +5,24 @@
 import { STEMS, BRANCHES, OHAENG, OHAENG_META, SANGSAENG, SANGGEUK } from './constants.js';
 import { computeCompat, branchRelation, stemRelation, withJosa } from './compat.js';
 import { monthlyFlow } from './saju.js';
+import { seoulNow } from './clock.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
 
 /** 받침에 따라 조사를 붙인다 — josa('차은우', '과', '와') → '차은우와' (compat 의 공용 구현) */
 export const josa = withJosa;
 
-/** 일지 관계 — 두 사람의 일지가 만드는 결 */
+/** 일지 관계 — 두 사람의 속마음 자리가 만드는 결 (앱 ILJI_REL_INFO 그대로) */
 export const ILJU_REL = {
-  육합: { title: '일지 육합', short: '붙어 있는 사이', line: '두 사람의 일지가 육합으로 묶였어요. 생활 리듬이 맞고, 옆에 있으면 이상하게 숨이 편해지는 조합이에요.' },
-  삼합: { title: '일지 삼합', short: '같은 방향을 보는 사이', line: '같은 방향으로 힘을 모으는 삼합이에요. 목표가 겹치면 시너지가 크고, 어긋나면 둘 다 답답해져요.' },
-  충: { title: '일지 충', short: '정면으로 부딪히는 사이', line: '정면으로 마주 보는 충이에요. 처음엔 강하게 끌리지만, 사소한 습관에서 크게 부딪히는 축입니다.' },
-  형: { title: '일지 형', short: '닮은 약점을 아는 사이', line: '같은 실수를 반복하는 형이에요. 서로의 약점을 정확히 아는 사이라, 그걸 무기로 쓰면 오래 못 가요.' },
-  원진: { title: '일지 원진', short: '이유 없이 서운한 사이', line: '이유 없이 서운해지는 원진이에요. 설명하지 않고 넘기면 오해가 차곡차곡 쌓입니다.' },
-  파: { title: '일지 파', short: '시작은 좋은 사이', line: '시작은 좋은데 마무리가 흐려지는 파예요. 약속을 말이 아니라 기록으로 남기면 오래갑니다.' },
+  육합: { title: '잘 붙는 사이', short: '붙어 있는 사이', line: '두 사람의 속마음 자리가 잘 붙어 있습니다. 생활 리듬이 맞고, 옆에 있으면 이상하게 숨이 편합니다.' },
+  삼합: { title: '같은 방향을 보는 사이', short: '같은 방향을 보는 사이', line: '같은 방향으로 힘을 모읍니다. 목표가 겹치면 시너지가 큽니다. 어긋나면 둘 다 답답해집니다.' },
+  충: { title: '정면으로 부딪히는 사이', short: '정면으로 부딪히는 사이', line: '정면으로 마주 봅니다. 처음엔 강하게 끌립니다. 그런데 사소한 습관에서 크게 부딪힙니다.' },
+  형: { title: '같은 실수를 반복하는 사이', short: '닮은 약점을 아는 사이', line: '같은 실수를 반복합니다. 서로의 약점을 정확히 압니다. 그걸 무기로 쓰면 오래 못 갑니다.' },
+  원진: { title: '이유 없이 서운해지는 사이', short: '이유 없이 서운한 사이', line: '이유 없이 서운해집니다. 설명하지 않고 넘기면 오해가 쌓입니다.' },
+  파: { title: '시작은 좋은 사이', short: '시작은 좋은 사이', line: '시작은 좋은데 마무리가 흐려집니다. 약속을 말이 아니라 기록으로 남기면 오래 갑니다.' },
 };
+/** 일지 무관 — 두 사람의 속마음 자리가 크게 붙지도 부딪히지도 않을 때 (앱 ILJI_NONE_INFO 그대로) */
+export const ILJU_NONE_INFO = { title: '서로 간섭하지 않는 사이', short: '서로 간섭하지 않는 사이', line: '두 사람의 속마음 자리는 서로 간섭하지 않습니다. 편안합니다. 다만 설렘을 만들려면 한 사람이 먼저 나서야 합니다.' };
 
 /** 연인 궁합 점수 띠 — 같은 점수면 언제나 같은 문장 */
 export const BIAS_BANDS = [
@@ -55,7 +58,7 @@ export function biasReading(me, bias) {
   const mineDay = me.pillars.day;
   const theirDay = bias.pillars.day;
   const rel = branchRelation(mineDay.branchKo, theirDay.branchKo);
-  const relInfo = ILJU_REL[rel] || { title: '일지 무관', short: '서로 간섭하지 않는 사이', line: '두 일지가 서로 간섭하지 않아요. 편안하지만, 설렘을 만들려면 한 사람이 먼저 나서야 합니다.' };
+  const relInfo = ILJU_REL[rel] || ILJU_NONE_INFO;
   const stem = stemRelation(me.dayStem, bias.dayStem);
   const gap = Math.round(Math.abs(me.ohaeng.temp - bias.ohaeng.temp) * 10) / 10;
   const fill = fillOf(me, bias);
@@ -113,36 +116,41 @@ const MONTH_LINE = {
 };
 
 /**
- * 2026~2027 두 사람의 시너지가 빛나는 달
+ * 두 사람의 시너지가 빛나는 달 — 오늘(2026년 12월 기준 서울 오늘) 이후의 달만 추천한다.
  * monthlyFlow(Y)는 Y년 입춘부터 이듬해 소한까지 12개월을 돌려주므로, 두 해를 이어 붙이면
- * 2026년 2월 ~ 2028년 1월의 흐름이 된다.
+ * 시작 해 2월 ~ 끝 해 1월의 흐름이 된다.
+ * @param {Date} [now] 기준 시각(기본: 현재). 테스트는 고정 날짜를 넣는다.
  */
-export function synergyMonths(me, bias, years = [2026, 2027]) {
+export function synergyMonths(me, bias, years, now = new Date()) {
+  const t = seoulNow(now);
+  const ys = years || [t.year, t.year + 1];
   const months = [];
   // 절기 월은 입춘부터 시작하므로, 앞 해의 소한(1월)까지 함께 계산해 1월~12월 달력을 만든다.
-  const from = Math.min(...years) - 1;
-  const to = Math.max(...years);
+  const from = Math.min(...ys) - 1;
+  const to = Math.max(...ys);
   for (let year = from; year <= to; year += 1) {
     const mineflow = monthlyFlow(year, me.dayStem);
     const theirflow = monthlyFlow(year, bias.dayStem);
     mineflow.list.forEach((m, i) => {
-      const t = theirflow.list[i];
+      const t2 = theirflow.list[i];
       let s = 58;
       s += MY_MONTH_BONUS[m.sipsung] || 0;
-      s += Math.round((MY_MONTH_BONUS[t.sipsung] || 0) * 0.7);
+      s += Math.round((MY_MONTH_BONUS[t2.sipsung] || 0) * 0.7);
       const r1 = branchRelation(m.branchKo, me.pillars.day.branchKo);
       const r2 = branchRelation(m.branchKo, bias.pillars.day.branchKo);
       s += REL_MONTH_BONUS[r1] || 0;
       s += Math.round((REL_MONTH_BONUS[r2] || 0) * 0.8);
-      if ((MY_MONTH_BONUS[m.sipsung] || 0) >= 6 && (MY_MONTH_BONUS[t.sipsung] || 0) >= 6) s += 6;
+      if ((MY_MONTH_BONUS[m.sipsung] || 0) >= 6 && (MY_MONTH_BONUS[t2.sipsung] || 0) >= 6) s += 6;
       const score = clamp(s, 45, 96);
       const yearOfTerm = m.order === 12 ? year + 1 : year;
-      if (yearOfTerm < Math.min(...years) || yearOfTerm > Math.max(...years)) return;
+      if (yearOfTerm < Math.min(...ys) || yearOfTerm > Math.max(...ys)) return;
       const monthNum = Number(m.monthLabel.replace('월', ''));
+      // 이미 지난 달은 추천 달에서 뺀다 — 오늘 이후의 달만 본다.
+      if (yearOfTerm * 12 + monthNum < t.year * 12 + t.month) return;
       const tags = [];
-      if (r1 === '육합' || r1 === '삼합') tags.push('내 일지와 합');
-      if (r2 === '육합' || r2 === '삼합') tags.push('그 사람 일지와 합');
-      if (r1 === '충' || r2 === '충') tags.push('충의 달');
+      if (r1 === '육합' || r1 === '삼합') tags.push('내 속마음 자리와 잘 붙는 달');
+      if (r2 === '육합' || r2 === '삼합') tags.push('그 사람의 속마음 자리와 잘 붙는 달');
+      if (r1 === '충' || r2 === '충') tags.push('부딪히는 달');
       months.push({
         year: yearOfTerm,
         month: monthNum,
@@ -150,7 +158,7 @@ export function synergyMonths(me, bias, years = [2026, 2027]) {
         short: `${String(yearOfTerm).slice(2)}.${String(monthNum).padStart(2, '0')}`,
         ganji: m.ko,
         mySipsung: m.sipsung,
-        theirSipsung: t.sipsung,
+        theirSipsung: t2.sipsung,
         score,
         line: MONTH_LINE[m.sipsung] || '흐름이 정리되는 달',
         note: tags.join(' · '),
@@ -164,6 +172,7 @@ export function synergyMonths(me, bias, years = [2026, 2027]) {
     next: ranked.slice(3, 5),
     caution: [...ranked].reverse().slice(0, 3),
     peak: ranked[0],
+    range: [Math.min(...ys), Math.max(...ys)],
   };
 }
 
@@ -212,53 +221,57 @@ export function ohaengCompare(me, bias) {
     const b = bias.ohaeng.count[o] || 0;
     const diff = a - b;
     const note = a === 0 && b === 0
-      ? '둘 다 비어 있는 기운 — 함께 채우면 좋아요'
+      ? '둘 다 비어 있는 기운 — 함께 채우면 좋습니다'
       : a === 0
         ? '내가 비어 있고 그 사람이 가진 기운'
         : b === 0
           ? '그 사람이 비어 있고 내가 가진 기운'
           : Math.abs(diff) >= 2
-            ? `한쪽에 ${Math.abs(diff)}개 더 많아요`
+            ? `한쪽에 ${Math.abs(diff)}개 더 많습니다`
             : '비슷하게 나눠 가진 기운';
     return { ohaeng: o, mine: a, theirs: b, diff, note };
   });
 }
 
-/** 두 사람이 서로에게 채워 주는 문장 재료 */
+/** 두 사람이 서로에게 채워 주는 문장 재료 (앱 fillLines 그대로) */
 export function fillLines(me, bias, fill) {
   const lines = [];
   for (const o of fill.toMe) {
-    lines.push(`그 사람의 ${o}(${OHAENG_META[o].han}) 기운이 내 사주의 빈자리를 채워요 — ${OHAENG_META[o].keyword}`);
+    lines.push(`그 사람의 ${o} 기운이 내 사주의 빈자리를 채웁니다 — ${OHAENG_META[o].keyword}`);
   }
   for (const o of fill.toThem) {
-    lines.push(`내 ${o}(${OHAENG_META[o].han}) 기운이 그 사람의 빈자리를 채워요 — ${OHAENG_META[o].keyword}`);
+    lines.push(`내 ${o} 기운이 그 사람의 빈자리를 채웁니다 — ${OHAENG_META[o].keyword}`);
   }
   return lines;
 }
 
-/** 같은 기운끼리 부딪히는 지점 · 온도차 · 일지 관계에서 오는 엇박자 */
+/** 같은 기운끼리 부딪히는 지점 · 온도차 · 속마음 자리에서 오는 엇박자 (앱 clashLines 그대로) */
 export function discordLines(me, bias, reading) {
   const lines = [];
   const sameStrong = me.ohaeng.strongest === bias.ohaeng.strongest;
   if (sameStrong) {
-    lines.push(`두 사람 모두 ${josa(me.ohaeng.strongest, '이', '가')} 가장 강해요. 같은 기운끼리 만나면 처음엔 "나를 알아주는 사람"처럼 느껴지지만, 자존심이 부딪히면 양보가 어려워요.`);
+    lines.push(`두 사람 모두 ${josa(me.ohaeng.strongest, '이', '가')} 가장 강합니다. 처음엔 "나를 알아주는 사람"처럼 느껴집니다. 그런데 자존심이 부딪히면 양보가 어려워집니다.`);
   }
   if (reading.temp.gap >= 7) {
-    lines.push(`사주 온도가 ${reading.temp.gap}도 차이 나요. 한 사람은 빨리 데워지고 한 사람은 천천히 식어서, "왜 이렇게 다르지"가 서운함으로 번지기 쉬워요.`);
+    lines.push(`사주 온도가 ${reading.temp.gap}도 차이 납니다. 한 사람은 빨리 데워지고 한 사람은 천천히 식어서, "왜 이렇게 다르지"가 서운함으로 번지기 쉽습니다.`);
   } else {
-    lines.push(`사주 온도 차이는 ${reading.temp.gap}도로 크지 않아요. 대신 둘 다 같은 속도라, 서로가 지칠 때를 알아채는 사람이 없어질 수 있어요.`);
+    lines.push(`사주 온도 차이는 ${reading.temp.gap}도로 크지 않습니다. 대신 둘 다 같은 속도라, 서로가 지칠 때를 알아채는 사람이 없어질 수 있습니다.`);
   }
-  if (reading.ilju.rel === '충' || reading.ilju.rel === '형') {
-    lines.push(`${josa(reading.ilju.title, '이라', '라')} 사소한 습관에서 부딪혀요. 큰 싸움보다 "또 그 습관"이 반복되는 게 위험합니다.`);
-  } else if (reading.ilju.rel === '원진' || reading.ilju.rel === '파') {
-    lines.push(`${josa(reading.ilju.title, '이라', '라')} 이유를 설명하지 않으면 서운함이 쌓여요. 짐작하지 말고 물어보는 쪽이 이 궁합에 맞습니다.`);
+  if (reading.ilju.rel === '충') {
+    lines.push('속마음 자리가 정면으로 부딪히는 결입니다. 사소한 습관에서 부딪힙니다. 큰 싸움보다 "또 그 습관"이 반복되는 게 위험합니다.');
+  } else if (reading.ilju.rel === '형') {
+    lines.push('속마음 자리가 같은 실수를 반복하는 결입니다. 서로의 약점을 정확히 알아서, 그걸 무기로 쓰면 오래 못 갑니다.');
+  } else if (reading.ilju.rel === '원진') {
+    lines.push('속마음 자리가 이유 없이 서운해지는 결입니다. 이유를 설명하지 않으면 서운함이 쌓입니다. 짐작하지 말고 물으세요. 그게 이 궁합에 맞습니다.');
+  } else if (reading.ilju.rel === '파') {
+    lines.push('속마음 자리는 시작은 좋지만 마무리가 흐려지는 결입니다. 약속은 말보다 기록으로 남기세요.');
   } else {
-    lines.push('일지가 서로 크게 부딪히지 않아요. 그래서 갈등이 없다고 방심하는 순간, 대화가 끊긴 채로 멀어질 수 있습니다.');
+    lines.push('속마음 자리가 서로 크게 부딪히지 않습니다. 그래서 갈등이 없다고 방심하면 대화가 끊긴 채 멀어질 수 있습니다.');
   }
   const meLack = me.ohaeng.count.화 || 0;
   const biasLack = bias.ohaeng.count.화 || 0;
-  if (meLack === 0 && biasLack === 0) lines.push('두 사람 모두 화(火)가 비어 있어요. 좋아하는 마음을 표현하지 않으면 없는 것과 같아져요.');
-  else if (meLack >= 2 && biasLack >= 2) lines.push('두 사람 모두 화(火)가 강해요. 감정이 올라오는 속도가 비슷해서, 한 번 불붙으면 둘 다 못 말립니다.');
+  if (meLack === 0 && biasLack === 0) lines.push('두 사람 모두 화 기운이 비어 있습니다. 좋아하는 마음은 표현하지 않으면 없는 것과 같아집니다.');
+  else if (meLack >= 2 && biasLack >= 2) lines.push('두 사람 모두 화 기운이 강합니다. 감정이 올라오는 속도가 비슷해서, 한 번 불붙으면 둘 다 못 말립니다.');
   return lines;
 }
 

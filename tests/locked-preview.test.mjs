@@ -108,11 +108,11 @@ test('전 상품 · 전 명식 — 첫 카드 맛보기만, 두 번째 카드부
   }
 });
 
-test('평생 종합 리포트 — 15장 전부, 2장부터 잠긴다', () => {
+test('평생 종합 리포트 — 14장 전부, 2장부터 잠긴다', () => {
   const chart = chartOf(CHARTS[0]);
   const r = reportFor('lifetime', chart);
-  assert.ok(r.sections.length >= 15, `섹션 ${r.sections.length}`);
-  assert.equal(r.sections[0].id, 'wonyouk');
+  assert.ok(r.sections.length >= 14, `섹션 ${r.sections.length}`);
+  assert.equal(r.sections[0].id, 'wonguk');
   assert.equal(r.sections[0].freeBlocks, 2, '원국 카드 맛보기 두 블록');
   for (const sec of r.sections.slice(1)) {
     assert.equal(splitLockedSection(sec, r.sections.indexOf(sec)).visible.length, 0, `${sec.id}`);
@@ -124,9 +124,12 @@ test('원국 카드 — 맛보기는 원국 그림 + 한 줄까지, 인용문부
   for (const id of ['saju', 'newyear', 'daewoon', 'lifetime']) {
     const r = reportFor(id, chart);
     const first = r.sections[0];
-    assert.equal(first.id, 'wonyouk', `${id} 첫 카드`);
+    // 유료 3종은 앱 원국(id 'wonguk', 그림 + 설명 첫 줄), 신년은 웹 원국(id 'wonyouk', 그림 + 한 줄 요약)
+    const expectedId = id === 'newyear' ? 'wonyouk' : 'wonguk';
+    const expectedVisible = id === 'newyear' ? ['ming', 'oneline'] : ['ming', 'p'];
+    assert.equal(first.id, expectedId, `${id} 첫 카드`);
     assert.equal(first.freeBlocks, 2, `${id} 원국 맛보기`);
-    assert.deepEqual(splitLockedSection(first, 0).visible.map((b) => b.t), ['ming', 'oneline'], `${id} 원국 공개 블록`);
+    assert.deepEqual(splitLockedSection(first, 0).visible.map((b) => b.t), expectedVisible, `${id} 원국 공개 블록`);
   }
 });
 

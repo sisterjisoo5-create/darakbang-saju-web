@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { computeChart } from '../src/engine/saju.js';
 import { buildReport } from '../src/content/report.js';
 import { reunionMonthNote } from '../src/content/month-notes.js';
+import { reunionFlow } from '../src/content/month-flow.js';
 
 const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const extraJs = readFileSync(new URL('../src/content/report-extra.js', import.meta.url), 'utf8');
@@ -45,14 +46,12 @@ test('재회운 — 마음의 결이 12달 내내 같은 문구로 도배되지 
   const report = buildReport('reunion', chart, extras);
   const sec = report.sections.find((s) => s.id === 'rj-when');
   assert.ok(sec, '다시 이어지는 시기 섹션');
-  const table = sec.blocks.find((b) => b.t === 'table');
-  assert.ok(table, '월별 표');
-  assert.equal(table.head[3], '마음의 결');
-  assert.equal(table.rows.length, 12, '12달');
-
-  const notes = table.rows.map((r) => r[3]);
+  // 앱 구조에서는 월별 표가 걷어지고 월별 흐름이 li 목록 12줄이 되었다
+  const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12);
+  assert.ok(list, '월별 흐름 12줄');
+  const notes = list.v.map((t) => t.split(' 기운 — ')[1]);
   assert.ok(notes.every((n) => n && n.length >= 4), `빈 칸 없음 ${notes}`);
-  assert.ok(!notes.includes('관계의 문이 움직임'), '예전 기본값이 남아 있지 않다');
+  assert.ok(!notes.some((n) => n.includes('관계의 문이 움직임')), '예전 기본값이 남아 있지 않다');
   const uniq = new Set(notes);
   assert.ok(uniq.size >= 8, `달마다 다른 결 ${uniq.size}가지 — ${[...uniq].join(' / ')}`);
 });
@@ -60,18 +59,19 @@ test('재회운 — 마음의 결이 12달 내내 같은 문구로 도배되지 
 test('재회운 — 마음이 물러지는 달·말이 세지는 달 문단과 표가 어긋나지 않는다', () => {
   const report = buildReport('reunion', chart, extras);
   const sec = report.sections.find((s) => s.id === 'rj-when');
-  const table = sec.blocks.find((b) => b.t === 'table');
-  const softPhrases = new Set(['툭 치면 답이 오는 달', '한밤중에 생각나는 달', '밥 한 끼로 말 트는 달']);
-  const sharpPhrases = new Set(['말이 칼이 되는 달', '자존심이 먼저 나서는 달', '재촉하면 멀어지는 달']);
-
-  for (const [label, ganji, sipsung, note] of table.rows) {
-    if (SOFT.includes(sipsung)) assert.ok(softPhrases.has(note), `${label}(${sipsung}) → ${note}`);
-    if (SHARP.includes(sipsung)) assert.ok(sharpPhrases.has(note), `${label}(${sipsung}) → ${note}`);
-  }
-  // 문단에 나온 달 이름이 표에도 그대로 있다
-  const softMonths = chart.sewoon.list.filter((m) => SOFT.includes(m.sipsung)).map((m) => m.monthLabel);
-  const text = sec.blocks.filter((b) => b.t === 'p').map((b) => b.v).join(' ');
-  for (const mm of softMonths) assert.ok(text.includes(mm), `문단에 ${mm}`);
+  const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12);
+  assert.ok(list, '월별 흐름 12줄');
+  // 마무리 문단이 이름 부른 두 달(먼저 안부를 / 한 걸음 물러나세요)과
+  // 그 달의 월별 줄 조언이 서로 모순되지 않아야 한다
+  const closing = sec.blocks.filter((b) => b.t === 'p').map((b) => b.v).join(' ');
+  const firstMatch = closing.match(/(\d{4}년 \d{1,2}월)에는 먼저 안부를/);
+  const backMatch = closing.match(/(\d{4}년 \d{1,2}월)에는 한 걸음 물러나세요/);
+  assert.ok(firstMatch && backMatch, `마무리 문단 ${closing}`);
+  const byMonth = Object.fromEntries(list.v.map((t) => [t.slice(0, t.indexOf(' · ')), t]));
+  const firstLine = byMonth[firstMatch[1]];
+  const backLine = byMonth[backMatch[1]];
+  assert.ok(firstLine && !/연락을 끊은 채로|기대는 접어/.test(firstLine), `${firstMatch[1]} 먼저 안부 달인데 물러나는 줄 — ${firstLine}`);
+  assert.ok(backLine && !/안부가 답으로 돌아오기|예전 대화가 떠오르는/.test(backLine), `${backMatch[1]} 물러나는 달인데 연락 줄 — ${backLine}`);
 });
 
 test('reunionMonthNote — 십성·일지 관계로 결이 갈린다', () => {
@@ -115,33 +115,38 @@ function require_relation(month, c) {
   return null;
 }
 
-test('모든 리포트 — 문구 열이 상수 하나로 떨어지지 않는다', () => {
-  const phraseHeads = ['마음의 결', '한 줄', '연애 흐름', '재물의 결', '일의 결', '읽기', '의미'];
+test('모든 리포트 — 월별 줄의 결이 상수 하나로 떨어지지 않는다', () => {
+  // 2026-12-08 앱 미러링으로 월별 표가 걷어지고 월별 흐름이 li 목록이 되었다.
+  // 표의 '문구 열' 대신 li 목록의 결(— 뒤 한 줄)이 달마다 달라지는지 본다.
+  // 십성·일지 관계로 결이 갈리는 것은 reunionMonthNote 단위 테스트에서 본다.
+  const lists = [
+    { pid: 'reunion', count: 12, need: 8 },
+    { pid: 'career', count: 7, need: 5 },
+    { pid: 'wealth', count: 7, need: 5 },
+    { pid: 'lifetime', count: 12, need: 8 },
+  ];
   const checked = [];
-  for (const pid of products) {
-    let tables;
-    try {
-      tables = tablesOf(pid);
-    } catch (e) {
-      assert.fail(`${pid} 리포트를 만들지 못했다: ${e.message}`);
-    }
-    for (const { sec, table } of tables) {
-      const head = table.head[table.head.length - 1];
-      if (!phraseHeads.includes(head)) continue;
+  for (const { pid, count, need } of lists) {
+    const report = buildReport(pid, chart, extras);
+    const list = report.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.t === 'li' && b.v.length === count && b.v.every((x) => x.includes(' — ')));
+    assert.ok(list, `${pid} 월별 흐름 ${count}줄`);
+    const notes = list.v.map((t) => t.split(' — ').slice(1).join(' — '));
+    assert.ok(notes.every((n) => n && n.length >= 4), `${pid} 빈 결 없음`);
+    assert.ok(!notes.some((n) => n.includes('관계의 문이 움직임')), `${pid} 예전 기본값 없음`);
+    const uniq = new Set(notes);
+    checked.push(`${pid}: ${uniq.size}가지`);
+    assert.ok(uniq.size >= need, `${pid} 월별 결이 ${uniq.size}가지뿐 (${[...uniq].join(' / ')})`);
+  }
+  // 남은 표(대운 표 3종)도 마지막 열이 상수 하나로 떨어지지 않는다
+  for (const pid of ['daewoon', 'lifetime']) {
+    for (const { sec, table } of tablesOf(pid)) {
       const col = table.rows.map((r) => r[r.length - 1]);
-      const uniq = new Set(col);
-      checked.push(`${pid}/${sec.id}/${head}: ${uniq.size}가지`);
-      const need = Math.min(3, Math.max(2, Math.floor(table.rows.length / 3)));
-      assert.ok(
-        uniq.size >= need,
-        `${pid} · ${sec.heading} · ${head} 열이 ${uniq.size}가지뿐 (${[...uniq].join(' / ')})`,
-      );
+      assert.ok(new Set(col).size >= 3, `${pid}/${sec.id} 표 마지막 열 ${new Set(col).size}가지`);
     }
   }
-  // 신년 운세는 2026-12-08 앱 동일 문구로 바뀌면서 월건·십성 표가 달마다 4줄 풀이 카드로
-  // 바뀌어 '한 줄' 열이 없다 (평생 종합의 같은 표는 그대로 둔다). 달별 풀이 다양성은
-  // sewoon-window.test.mjs에서 카드 12개 × 4줄로 본다.
-  assert.ok(checked.length >= 7, `검사한 문구 열 ${checked.length}개\n${checked.join('\n')}`);
+  assert.ok(checked.length >= 4, `검사한 월별 목록 ${checked.length}개\n${checked.join('\n')}`);
 });
 
 test('모든 리포트 — 월별 표의 달 칸이 비지 않고 12달이 모두 있다', () => {
