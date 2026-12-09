@@ -1,4 +1,4 @@
-// 유료 10종 리포트 — 앱 정본 빌더(webreport-app.js, 최애톡 앱 webreport.ts 이식본)로
+// 유료 10종 리포트 — 앱 정본 빌더(webreport-app.js, 다락방 앱 webreport.ts 이식본)로
 // 만드는 경로. 웹사이트 엔진이 이미 계산한 chart/jami를 앱의 WChart/WJami
 // 모양으로 바꾸는 어댑터 + 앱 WBlock을 웹사이트 블록({ t, v }) 모양으로
 // 바꾸는 변환기만 여기에 둔다. 엔진 계산·점수는 일절 건드리지 않는다.

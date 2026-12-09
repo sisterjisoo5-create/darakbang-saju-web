@@ -1,4 +1,4 @@
-// 최애톡 앱 server/src/webreport.ts 가 기대하는 엔진 인터페이스를
+// 다락방 앱 server/src/webreport.ts 가 기대하는 엔진 인터페이스를
 // 다락방 웹사이트 엔진으로 채우는 심(shim).
 // 앱 webreport.ts 는 천간·지지를 한국어 한 글자 문자열 배열로 쓰고,
 // kstToday()·sipsungOf()를 쓴다. computeDaewoon/lunarToSolar/solarToLunar는

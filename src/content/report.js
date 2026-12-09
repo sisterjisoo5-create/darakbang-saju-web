@@ -253,7 +253,7 @@ function sewoonScores(chart) {
   return { scores, best, worst };
 }
 
-/** 신년 운세 전용 열두 달 — 최애톡 앱(server/src/products.ts buildNewYearDetail)과 같은 문구.
+/** 신년 운세 전용 열두 달 — 다락방 앱(server/src/products.ts buildNewYearDetail)과 같은 문구.
    앱 원본을 그대로 가져온 것이며, 문구를 새로 짓지 않았다.
    점수·절기·오행·십성 계산은 sewoonScores(웹사이트 식 그대로)를 쓰고, 문구·표시만 바꾼다.
    본문·월별 풀이 어디에도 월건·십성 같은 명리 용어와 오행 이름(목·화·토·금·수)을 직접 쓰지 않는다. */
@@ -320,7 +320,7 @@ function newYearSections(chart, { freeBlocks = 2 } = {}) {
     수: '유연하게 흐르는 기운',
   };
   // 올해 첫 비유 — 일간(타고난 기질) 10종 × 올해 가장 많이 들어오는 기운 5종 조합표.
-  // 같은 올해 기운이어도 일간이 다르면 다른 비유가 뜬다. (최애톡 앱 server/src/products.ts METAPHOR_BY_DAYSTEM 그대로)
+  // 같은 올해 기운이어도 일간이 다르면 다른 비유가 뜬다. (다락방 앱 server/src/products.ts METAPHOR_BY_DAYSTEM 그대로)
   const METAPHOR_BY_DAYSTEM = {
     갑: {
       목: '곧게 자라던 나무에 봄비가 내리는 해예요.',
@@ -773,7 +773,7 @@ const COMPAT_RELATIONS = [
   { id: 'family', label: '가족' },
   { id: 'work', label: '직장·동료' },
 ];
-/** 관계별 궁합 풀이 — 최애톡 앱 server/src/webreport.ts COMPAT_RELATION_LINES 그대로. */
+/** 관계별 궁합 풀이 — 다락방 앱 server/src/webreport.ts COMPAT_RELATION_LINES 그대로. */
 const COMPAT_RELATION_LINES = {
   lover: {
     heading: '연인·썸으로 보는 궁합',

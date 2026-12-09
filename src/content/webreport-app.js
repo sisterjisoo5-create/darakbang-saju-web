@@ -1,4 +1,4 @@
-// 다락방 웹사이트 유료 리포트 빌더 — 최애톡 앱 server/src/webreport.ts 의 정본을
+// 다락방 웹사이트 유료 리포트 빌더 — 다락방 앱 server/src/webreport.ts 의 정본을
 // esbuild로 타입만 벗겨 옮긴 것이다. 문구는 여기서 직접 고치지 말 것.
 // 앱에서 webreport.ts가 바뀌면 이 파일을 다시 생성한다.
 // 생성: ./node_modules/.bin/esbuild /tmp/port-webreport-src.ts --format=esm --outfile=src/content/webreport-app.js

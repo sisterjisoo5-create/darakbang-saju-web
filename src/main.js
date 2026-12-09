@@ -966,7 +966,7 @@ function charmView() {
     </section>`;
 }
 
-/* ── 01. 타고난 십성 성향 (최애톡 원국 보기와 같은 기준) ───────────── */
+/* ── 01. 타고난 십성 성향 (다락방 앱 원국 보기와 같은 기준) ───────────── */
 
 /* 힘이 센 자리 순서: 월지 → 월간 → 일지 → 시간 → 시지 → 년간 → 연지.
    중복 없이 최대 3개. 태어난 시간을 모르면 시주(시간·시지)는 null이라 자연히 빠진다. */
@@ -2265,7 +2265,7 @@ function zodiacIljuHTML(chart) {
 
 /** 자미두수 슬림 카드 — 무료는 명궁·복덕궁만 (신궁은 유료 심층 리포트에서)
     복덕궁 주성 풀이 — 14개 별 각각을 "마음이 편해지는 성향 + 일상에서 드러나는 모습 + 복이 잘 풀리는 법"이
-    담긴 3~4문장의 구체적인 일상 풀이로 쓴다. 최애톡 앱의 BOKDEOK_STAR_LINE과 동일하다. 합쇼체로 통일한다. */
+    담긴 3~4문장의 구체적인 일상 풀이로 쓴다. 다락방 앱의 BOKDEOK_STAR_LINE과 동일하다. 합쇼체로 통일한다. */
 function BOKDEOK_STAR_LINE(star) {
   const map = {
     자미: '내가 중심을 잡고 하루를 이끌었다고 느낄 때 마음이 편해집니다. 누군가의 지시에만 따라 움직인 날보다, 내 방식대로 정하고 선택한 날에 에너지가 살아나고 표정도 밝아집니다. 쉬는 시간에도 작은 결정 하나는 내가 원하는 대로 골라 보시면 주도권을 되찾는 기분이 듭니다. 내 선택으로 만든 하루가 쌓일수록 마음이 단단해지고 복도 함께 자랍니다.',
@@ -2286,7 +2286,7 @@ function BOKDEOK_STAR_LINE(star) {
   return map[star] || '';
 }
 
-/* 복덕궁 두 번째 별이 더해질 때 붙는 핵심 포인트 한 줄 — 최애톡 앱의 BOKDEOK_STAR_BLEND와 동일하다. */
+/* 복덕궁 두 번째 별이 더해질 때 붙는 핵심 포인트 한 줄 — 다락방 앱의 BOKDEOK_STAR_BLEND와 동일하다. */
 function BOKDEOK_STAR_BLEND(star) {
   const map = {
     자미: '여기에 내 선택으로 하루를 만들 때 살아나는 힘까지 더해져서, 주도권을 쥔 날에 만족감이 한층 커집니다.',
@@ -2313,7 +2313,7 @@ function jamiSlimHTML(jami) {
   const myeongStars = mp.main.length ? mp.main : mp.borrowed;
   const bk = jami.bokdeokPalace;
   const bkStars = bk.main.length ? bk.main : bk.borrowed;
-  /* 첫 번째 별 풀이 + 두 번째 별 핵심 포인트(있을 때만) — 최애톡 앱의 computeJamiTaste와 동일하다. */
+  /* 첫 번째 별 풀이 + 두 번째 별 핵심 포인트(있을 때만) — 다락방 앱의 computeJamiTaste와 동일하다. */
   const starLine = (stars) => {
     if (!stars.length) return '주성이 비어 있어 곁의 기운을 받아 자기 색을 만드는 자리예요.';
     const base = MINGONG_STAR_LINE(stars[0]);
@@ -2432,7 +2432,7 @@ ${zodiacIljuHTML(chart)}
 }
 
 /* 명궁 주성 풀이 — 14개 별 각각을 "타고난 성향 + 일·사람 관계에서 드러나는 모습 + 잘 풀리는 법"이
-   담긴 3~4문장의 구체적인 일상 풀이로 쓴다. 최애톡 앱의 MINGONG_STAR_LINE과 동일하다. 합쇼체로 통일한다. */
+   담긴 3~4문장의 구체적인 일상 풀이로 쓴다. 다락방 앱의 MINGONG_STAR_LINE과 동일하다. 합쇼체로 통일한다. */
 function MINGONG_STAR_LINE(star) {
   const map = {
     자미: '어떤 자리에서도 중심을 잡고 전체를 살피는 힘이 있습니다. 일에서는 어수선한 상황을 정리하고 방향을 정하는 역할을 맡을 때 신뢰가 붙고, 사람 관계에서도 기대는 사람이 자연스럽게 늘어납니다. 처음부터 모든 책임을 혼자 지려 하기보다 맡은 범위를 분명히 정하면 부담이 줄어듭니다. 차분히 중심을 지켜 낼수록 원하는 방향으로 일이 풀리고, 주변의 믿음도 단단해집니다.',
@@ -2453,7 +2453,7 @@ function MINGONG_STAR_LINE(star) {
   return map[star] || '';
 }
 
-/* 명궁 두 번째 별이 더해질 때 붙는 핵심 포인트 한 줄 — 최애톡 앱의 MINGONG_STAR_BLEND와 동일하다. */
+/* 명궁 두 번째 별이 더해질 때 붙는 핵심 포인트 한 줄 — 다락방 앱의 MINGONG_STAR_BLEND와 동일하다. */
 function MINGONG_STAR_BLEND(star) {
   const map = {
     자미: '여기에 중심을 잡는 힘까지 더해져서, 맡은 일은 끝까지 책임지려는 단단함도 함께 드러납니다.',

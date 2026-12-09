@@ -1,7 +1,7 @@
 // 궁합(두 사람) 계산 — 결정론적 점수 · 근거 문장
 import { STEMS, BRANCHES, SANGSAENG, SANGGEUK } from './constants.js';
 
-/** 오행 이름(목·화·토·금·수)을 쉬운 기운 말로 푼다. (최애톡 앱 ELEM_PLAIN 그대로) */
+/** 오행 이름(목·화·토·금·수)을 쉬운 기운 말로 푼다. (다락방 앱 ELEM_PLAIN 그대로) */
 const ELEM_PLAIN = { 목: '자라는 기운', 화: '따뜻한 기운', 토: '다지는 기운', 금: '단단한 기운', 수: '흐르는 기운' };
 
 /** 일간 합 풀이 — 앱 HAP_SUM 그대로 (합쇼체). 앞의 "갑과 기는" 같은 천간 이름 부분은 hapSumPlain이 뗀다. */

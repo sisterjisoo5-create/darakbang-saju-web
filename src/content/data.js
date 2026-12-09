@@ -322,7 +322,7 @@ export const JAMI_STAR_MEANING = {
   파군: '혁신과 리셋의 기운. 낡은 것을 부수고 새로 시작하는 힘이에요. 다만 관계를 정리하는 방식이 급해요.',
 };
 
-/** 대운 십성별 풀이 — 최애톡 앱 server/src/webreport.ts DAEWOON_SIPSUNG 그대로 (합쇼체). */
+/** 대운 십성별 풀이 — 다락방 앱 server/src/webreport.ts DAEWOON_SIPSUNG 그대로 (합쇼체). */
 export const DAEWOON_SIPSUNG = {
   비견: { title: '내 힘으로 서는 10년', up: '내 이름을 걸고 시작하기 좋은 시간입니다.', down: '경쟁과 비교가 많아지는 시간입니다. 내 속도만 지키면 됩니다.' },
   겁재: { title: '사람과 돈이 얽히는 10년', up: '사람을 통해 판이 열립니다. 동업과 소개가 기회가 됩니다.', down: '동료와 친구 사이에 금전 문제가 생기기 쉽습니다. 문서로 남기세요.' },
