@@ -104,7 +104,7 @@ test('60일주 — 60일을 돌면 60개 일주가 하나씩 다 나온다', () 
   assert.equal(seen.size, 60, `60일 동안 나온 일주 ${seen.size}종`);
 });
 
-test('무료 카드 — 60일주 팩폭 블록 + 공유용 이미지 저장 버튼이 있다', () => {
+test('무료 카드 — 별명·캐치프레이즈 + 앱 정본 긴 풀이, 공유 저장 버튼은 삭제 (2026-12-13 시연 님 지시)', () => {
   const start = mainJs.indexOf('function zodiacIljuHTML');
   const end = mainJs.indexOf('/** 자미두수 슬림 카드');
   assert.ok(start > 0 && end > start, 'zodiacIljuHTML 블록을 찾을 수 있다');
@@ -113,20 +113,24 @@ test('무료 카드 — 60일주 팩폭 블록 + 공유용 이미지 저장 버�
   assert.ok(block.includes('id="zodiac-share"'), '공유 캡처 대상 카드');
   assert.ok(block.includes('zi-teaser__nick'), '별명 자리');
   assert.ok(block.includes('zi-ilju__call'), '캐치프레이즈 자리');
-  assert.ok(block.includes('zi-ilju__poke'), '찔리는 특징 목록');
-  assert.ok(block.includes('남이 보는 나') && block.includes('진짜 나'), '겉과 속 대비');
-  assert.ok(block.includes('data-action="save-zodiac"'), '공유용 이미지 저장 버튼');
-  assert.ok(block.includes('공유용 이미지 저장'), '버튼 문구');
-  assert.ok(block.includes('다락방 이름이 작게 들어가요'), '브랜딩 안내');
-  // 결제 유도·버튼은 이미지에 담지 않는다
-  assert.match(block, /class="zi-teaser__hook" data-capture-skip/, '결제 유도 문구는 캡처 제외');
+  // 짧은 요약 대신 앱 정본 첫 배너 긴 풀이(남이 보는 나·진짜 나 포함)를 연결한다
+  assert.ok(!block.includes('zi-ilju__poke'), '찔리는 특징 짧은 목록 삭제');
+  assert.ok(block.includes("buildPaidReport('zodiac-ilju'"), '앱 정본 빌더 연결');
+  assert.ok(block.includes('class="zi-long"'), '긴 풀이 영역');
+  // 공유용 이미지 저장 버튼·안내·반전 멘트 삭제, 전체 명판 보기
+  assert.ok(!block.includes('data-action="save-zodiac"'), '공유용 이미지 저장 버튼 삭제');
+  assert.ok(!block.includes('공유용 이미지 저장'), '버튼 문구 삭제');
+  assert.ok(!block.includes('다락방 이름이 작게 들어가요'), '브랜딩 안내 삭제');
+  assert.ok(!block.includes('zi-teaser__hook'), '반전 모습 멘트 삭제');
+  assert.ok(block.includes('>전체 명판 보기</a>'), '전체 명판 보기 버튼');
+  // 결제 버튼은 캡처 대상에서 제외 유지
   assert.match(block, /class="zi-teaser__cta" data-capture-skip/, '결제 버튼 줄은 캡처 제외');
-  assert.match(block, /class="zi-card__actions" data-capture-skip/, '저장 버튼 줄은 캡처 제외');
 
   // 화면 스타일
   assert.match(css, /\.zi-teaser__nick\s*\{[^}]*font-family:\s*var\(--serif\)/);
-  assert.match(css, /\.zi-ilju__poke li::before\s*\{/);
-  assert.match(css, /\.zi-ilju__vs\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
+  assert.match(css, /\.zi-long > p\s*\{[^}]*line-height:/);
+  assert.ok(!css.includes('.zi-ilju__poke'), '삭제된 목록 CSS도 남지 않는다');
+  assert.ok(!css.includes('.zi-card__actions'), '삭제된 버튼 줄 CSS도 남지 않는다');
 });
 
 test('12띠 × 일주 동물 — 캐릭터는 크림색 원형 배지 위에 얹힌다 (남색 배경에 묻히지 않게)', () => {

@@ -16,6 +16,7 @@ import { withJosa } from './engine/compat.js';
 import { PRODUCTS, productById, productsForCurrentMonth, BEAD_PACKS, BEAD_PRICE, BEAD_PURPOSE, BEAD_USABLE, BEAD_USABLE_LIST, BEAD_VALIDITY, won, isFreeProduct, freeOpenShort, freeOpenNote } from './config/products.js';
 import { zodiacOf, zodiacByAnimal, zodiacByBranch, zodiacImage, zodiacLabel } from './config/zodiac.js';
 import { zodiacIljuReading } from './content/zodiac-ilju.js';
+import { buildPaidReport } from './content/paid-app.js';
 import { REFUND_RULE, REFUND_NOTICE_PAY, REFUND_NOTICE_BEADS, REFUND_NOTICE_SHORT, REFUND_CONSENT_LINE } from './config/refund.js';
 import { BUSINESS, BUSINESS_ROWS, businessRowText, pendingBusinessFields } from './config/business.js';
 import { TERMS, PRIVACY, REFUND } from './content/legal.js';
@@ -2228,16 +2229,19 @@ function tempScaleHTML(chart) {
   <div class="temp-legend"><span>6°C · 차분하고 서늘</span><span>25°C · 온화</span><span>38°C · 뜨겁고 직진</span></div>`;
 }
 
-/** 12띠 × 일주 동물 — 무료 카드. 60일주 팩폭 소개글 + 공유용 이미지 저장 (전체 풀이는 990원 상품) */
+/** 12띠 × 일주 동물 — 무료 카드. 앱 정본(webreport-app.js secZodiac) 첫 배너의
+    긴 합쇼체 풀이를 그대로 보여 준다 (남이 보는 나·진짜 나 + 관계·오행 문단까지).
+    나머지 배너(연애·강점·일과 돈·시너지)는 990원 상품에서 열린다 — 게이트 유지. */
 function zodiacIljuHTML(chart) {
   const zi = zodiacIljuReading(chart);
   if (!zi) return '';
   const product = productById('zodiac-ilju');
   const dayAnimal = zi.day.animal;
   const ij = zi.ilju;
-  const pokeHTML = ij
-    ? `<ul class="zi-ilju__poke">${ij.poke.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
-    : '';
+  /* 앱 첫 배너 블록: [oneline(겉은 …, 속은 …), jami(남이 보는 나·진짜 나), p(관계), p(오행)]
+     oneline은 카드의 zi-teaser__line과 같은 문장이라 빼고 나머지 3블록(4번째 항목 포함)을 렌더링한다. */
+  const banner = buildPaidReport('zodiac-ilju', chart, { jami: state.jami }).sections[0];
+  const longHTML = banner ? banner.blocks.slice(1).map(renderBlock).join('') : '';
   return `
           <h3>12띠 × 일주 동물</h3>
           <div class="zi-teaser zi-card" id="zodiac-share" data-capture-card>
@@ -2259,24 +2263,14 @@ function zodiacIljuHTML(chart) {
                 ? `<div class="zi-ilju">
               <p class="zi-ilju__ganji">${esc(ij.ko)}(${esc(ij.han)}) 일주 · ${esc(zi.title)}</p>
               <p class="zi-ilju__call">${esc(ij.call)}</p>
-              <div class="zi-ilju__label">찔리는 내 특징 셋</div>
-              ${pokeHTML}
-              <div class="zi-ilju__vs">
-                <div><span>남이 보는 나</span><b>${esc(ij.seen)}</b></div>
-                <div><span>진짜 나</span><b>${esc(ij.real)}</b></div>
-              </div>
             </div>`
                 : ''
             }
-            <div class="zi-card__actions" data-capture-skip>
-              <button class="btn btn--ghost btn--sm" data-action="save-zodiac">공유용 이미지 저장</button>
-              <span class="zi-card__hint">카톡·인스타에 올릴 한 장 — 아래에 다락방 이름이 작게 들어가요</span>
-            </div>
-            <p class="zi-teaser__hook" data-capture-skip>이성에게 보이는 나의 반전 모습은? 어필 포인트 3가지, 연애할 때 내가 조심해야 할 포인트까지</p>
+            <div class="zi-long">${longHTML}</div>
             <div class="zi-teaser__cta" data-capture-skip>
               ${
                 preview.active
-                  ? `<a class="btn btn--primary btn--sm" href="#/product/${product.id}">전체 열람 보기</a>`
+                  ? `<a class="btn btn--primary btn--sm" href="#/product/${product.id}">전체 명판 보기</a>`
                   : `<button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">1구슬(990원)으로 전체 열기 →</button>`
               }
             </div>
@@ -2353,7 +2347,7 @@ function jamiSlimHTML(jami) {
           <div class="sheet__head">
             <div>
               <div class="sheet__kicker">ZIWEI · 자미두수</div>
-              <div class="sheet__title">나의 핵심 별자리<small>타고난 중심과 마음·행복의 자리</small></div>
+              <div class="sheet__title">나의 핵심 자미두수<small>타고난 중심과 마음·행복의 자리</small></div>
             </div>
             <div class="sheet__stamp">두<br />자리</div>
           </div>
@@ -2373,7 +2367,7 @@ function jamiSlimHTML(jami) {
           </div>
           <div class="jami3__locked">
             <div class="jami3__locked-head">
-              <b>배우자 자리 · 12가지 전체 별자리</b>
+              <b>배우자 자리 · 12가지 전체 자미두수</b>
               <span>무료에서는 핵심 두 자리만 먼저 열려요.</span>
             </div>
             <p>배우자가 들어오는 자리부터 재물·직업·건강까지 12가지 전체 풀이는 '자미두수 심층'에서 이어서 볼 수 있어요.</p>
@@ -3407,37 +3401,6 @@ const IMAGE_TOAST = {
   canceled: '이미지 저장을 취소했어요.',
 };
 
-/** 무료 「12띠 × 일주 동물」 카드 — 한 장짜리 공유 이미지 (카톡·인스타용) */
-async function saveZodiacShareFlow(btn) {
-  if (state.savingImage) return;
-  const card = document.getElementById('zodiac-share');
-  if (!card) return;
-  const title = '12띠 × 일주 동물';
-  const baseName = '다락방 12띠 × 일주 동물';
-  const meta = state.chart ? formatBirthLabel(state.chart) : '';
-  const label = btn.textContent;
-  state.savingImage = true;
-  btn.setAttribute('aria-busy', 'true');
-  btn.textContent = SAVING_LABEL;
-  setTimeout(() => {
-    if (state.savingImage) toast('공유할 카드를 이미지로 담고 있어요…', 1600);
-  }, 260);
-  try {
-    const res = await saveReportImages({ baseName, title, meta, cards: [card] });
-    if (res.mode === 'shared') toast(IMAGE_TOAST.shared, 3800);
-    else if (res.mode === 'downloaded') toast(IMAGE_TOAST.downloaded, 3000);
-    else if (res.mode === 'canceled') toast(IMAGE_TOAST.canceled, 2200);
-    else openImagePreviewModal(res.images, title);
-  } catch (err) {
-    console.error('[zodiac-share]', err);
-    toast('이미지를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.', 3800);
-  } finally {
-    state.savingImage = false;
-    btn.removeAttribute('aria-busy');
-    btn.textContent = label;
-  }
-}
-
 async function saveReportImageFlow(btn) {
   if (state.savingImage) return;
   const root = $('#report-capture');
@@ -3908,11 +3871,6 @@ document.addEventListener('click', (e) => {
 
   if (a === 'save-image') {
     saveReportImageFlow(t);
-    return;
-  }
-
-  if (a === 'save-zodiac') {
-    saveZodiacShareFlow(t);
     return;
   }
 

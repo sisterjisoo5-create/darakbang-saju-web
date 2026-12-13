@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { safeRatio, fileNameFor, shareFiles, CAPTURE_LIMITS, SAVE_LABEL, SHARE_SAVE_LABEL, BRAND_NAME, pageNumberLabel } from '../src/lib/report-image.js';
+import { safeRatio, fileNameFor, shareFiles, CAPTURE_LIMITS, SAVE_LABEL, BRAND_NAME, pageNumberLabel } from '../src/lib/report-image.js';
 
 const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
@@ -168,13 +168,12 @@ test('이미지 저장 — 쪽은 카드 경계에서만 끊고, 카드가 잘�
   assert.match(lib, /page\.append\(head, body, foot\)/);
 });
 
-test('공유용 이미지 — 무료 「12띠 × 일주 동물」 카드 한 장을 같은 방식으로 담는다', () => {
+test('공유용 이미지 — 12띠 카드 공유 저장 버튼은 삭제, 카드 지정 캡처 경로는 유지 (2026-12-13 시연 님 지시)', () => {
   const lib = readFileSync(new URL('../src/lib/report-image.js', import.meta.url), 'utf8');
   assert.match(lib, /options\.cards/, '카드를 직접 지정할 수 있다');
-  assert.match(mainJs, /async function saveZodiacShareFlow\(btn\)/);
-  assert.match(mainJs, /saveReportImages\(\{ baseName, title, meta, cards: \[card\] \}\)/);
-  assert.match(mainJs, /data-action="save-zodiac"/);
-  assert.equal(SHARE_SAVE_LABEL, '공유용 이미지 저장');
+  assert.ok(!mainJs.includes('saveZodiacShareFlow'), '12띠 공유 저장 흐름 삭제');
+  assert.ok(!mainJs.includes('data-action="save-zodiac"'), '공유용 이미지 저장 버튼 삭제');
+  assert.ok(!lib.includes('SHARE_SAVE_LABEL'), '삭제된 버튼 라벨 상수도 남지 않는다');
   // 파일 이름은 「다락방 12띠 × 일주 동물.png」
   assert.equal(fileNameFor('다락방 12띠 × 일주 동물', 0, 1), '다락방 12띠 × 일주 동물.png');
 });

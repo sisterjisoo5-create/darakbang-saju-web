@@ -8,7 +8,7 @@ const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
 
 const TEMP_SUB = '내 사주의 따뜻한 기운(불·나무)과 서늘한 기운(물·쇠) 비율로 본 타고난 온도';
-const ZI_HOOK = '이성에게 보이는 나의 반전 모습은? 어필 포인트 3가지, 연애할 때 내가 조심해야 할 포인트까지';
+const ZI_HOOK_GONE = '이성에게 보이는 나의 반전 모습은? 어필 포인트 3가지, 연애할 때 내가 조심해야 할 포인트까지';
 
 const ziBlock = () => {
   const start = mainJs.indexOf('function zodiacIljuHTML');
@@ -51,12 +51,22 @@ test('오행 온도 — 긴 설명 박스와 부족한/강한 기운 안내 박�
   assert.ok(mainJs.includes('${ohaengBarsHTML(chart)}'));
 });
 
-test('12띠 × 일주 동물 — 카드 멘트를 새 문구로 교체했다', () => {
+test('12띠 × 일주 동물 — 앱 정본 긴 풀이 + 하단 멘트·버튼 정리 (2026-12-13 시연 님 지시)', () => {
   const zi = ziBlock();
-  assert.ok(zi.includes(ZI_HOOK), '새 멘트가 그대로 들어간다');
-  assert.match(zi, new RegExp(`class="zi-teaser__hook"[^>]*>${ZI_HOOK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`), '멘트는 zi-teaser__hook 한 곳에');
-  assert.ok(!zi.includes('그런데 이 조합'), '옛 멘트가 남지 않는다');
-  assert.ok(!zi.includes('연애에서 조심할 한 가지까지'), '옛 멘트가 남지 않는다');
+  // 짧은 요약(찔리는 내 특징 셋) 대신 앱 첫 배너 긴 합쇼체 풀이를 연결한다
+  assert.ok(!zi.includes('찔리는 내 특징 셋'), '짧은 요약 라벨이 남지 않는다');
+  assert.ok(!zi.includes('zi-ilju__poke'), '짧은 요약 목록이 남지 않는다');
+  assert.ok(zi.includes("buildPaidReport('zodiac-ilju'"), '앱 정본 빌더(webreport-app.js secZodiac)를 재활용한다');
+  assert.ok(zi.includes('banner.blocks.slice(1).map(renderBlock)'), '첫 배너 2~4번째 블록(4번째 항목 포함)을 그대로 렌더링한다');
+  assert.ok(zi.includes('class="zi-long"'), '긴 풀이 영역이 있다');
+  // 삭제 3종: 공유용 이미지 저장 버튼·카톡 안내·반전 모습 멘트
+  assert.ok(!zi.includes('공유용 이미지 저장'), '공유용 이미지 저장 버튼 삭제');
+  assert.ok(!zi.includes('카톡·인스타에 올릴 한 장'), '카톡 안내 문구 삭제');
+  assert.ok(!zi.includes(ZI_HOOK_GONE), '반전 모습 멘트 삭제');
+  assert.ok(!mainJs.includes('save-zodiac'), '삭제된 버튼의 핸들러도 남지 않는다');
+  // 전체 열람 보기 -> 전체 명판 보기 (앱과 동일)
+  assert.ok(zi.includes('>전체 명판 보기</a>'), '미리보기 버튼 문구가 전체 명판 보기');
+  assert.ok(!zi.includes('전체 열람 보기'), '옛 버튼 문구가 남지 않는다');
   // 겉·속 한 줄과 결제 안내는 유지
   assert.ok(zi.includes('class="zi-teaser__line"'));
   assert.ok(zi.includes('결제 후 1초 만에 열리고'));
@@ -85,10 +95,10 @@ test('12띠 × 일주 동물 — 「맛보기 더 보기」 없이 990원 결제
   assert.ok(zi.includes(`data-action="open-pay" data-pid="\${product.id}">1구슬(990원)으로 전체 열기 →</button>`));
   // 카드 안 버튼/링크는 결제 버튼 1개뿐 (남은 유령 링크·핸들러 없음)
   const cta = zi.slice(zi.indexOf('zi-teaser__cta'), zi.indexOf('zi-teaser__note'));
-  // 일반 결제 버튼 + 검수용 미리보기일 때만 나오는 전체 열람 링크 (둘 중 하나만 렌더된다)
+  // 일반 결제 버튼 + 검수용 미리보기일 때만 나오는 전체 명판 링크 (둘 중 하나만 렌더된다)
   assert.equal((cta.match(/<(button|a)\b/g) || []).length, 2, 'CTA 영역에 버튼 하나 + 미리보기 링크 하나');
   assert.equal((cta.match(/data-action="open-pay"/g) || []).length, 1, '결제 버튼은 하나');
-  assert.match(cta, /preview\.active[\s\S]*href="#\/product\/\$\{product\.id\}"/, '미리보기일 때만 전체 열람 링크');
+  assert.match(cta, /preview\.active[\s\S]*href="#\/product\/\$\{product\.id\}"/, '미리보기일 때만 전체 명판 링크');
   assert.ok(!cta.includes('btn--ghost'), '유령 버튼 스타일이 남지 않는다');
   assert.ok(!css.includes('.zi-teaser__hook b'), '쓰지 않는 멘트 강조 CSS 를 지웠다');
 });
@@ -103,7 +113,8 @@ test('자미두수 무료 카드 — 신궁 대신 복덕궁(마음·행복 포�
   const slim = mainJs.slice(start, end);
 
   // 제목·부제 — 앱과 동일 (간지·오행국·배우자 운 표기 없음)
-  assert.ok(slim.includes('나의 핵심 별자리'), '제목이 나의 핵심 별자리');
+  assert.ok(slim.includes('나의 핵심 자미두수'), '제목이 나의 핵심 자미두수');
+  assert.ok(!mainJs.includes('별자리'), '웹 화면에 별자리 표기가 남지 않는다');
   assert.ok(slim.includes('타고난 중심과 마음·행복의 자리'), '부제가 타고난 중심과 마음·행복의 자리');
   assert.ok(!slim.includes('명궁 ${'), '제목에 명궁 자리 표기가 남지 않는다');
   assert.ok(!slim.includes('배우자 운'), '부제에 배우자 운이 남지 않는다');
@@ -123,7 +134,7 @@ test('자미두수 무료 카드 — 신궁 대신 복덕궁(마음·행복 포�
   assert.ok(slim.includes('마음의 온도가 상황에 따라 크게 달라지는 편이에요.'), '빈 복덕궁 설명이 있다');
 
   // 잠금 박스 제목·이어지는 문구 정리
-  assert.ok(slim.includes('배우자 자리 · 12가지 전체 별자리'), '잠금 박스 제목 유지');
+  assert.ok(slim.includes('배우자 자리 · 12가지 전체 자미두수'), '잠금 박스 제목이 자미두수로 통일');
   const lockedP = slim.slice(slim.indexOf('jami3__locked"'), slim.indexOf('</div>`;'));
   assert.ok(!lockedP.includes('신궁'), '잠금 박스 문구에 신궁 언급이 없다');
   assert.ok(!lockedP.includes('재백궁') && !lockedP.includes('관록궁') && !lockedP.includes('질액궁'), '잠금 박스 문구에 어려운 궁 이름이 없다');
