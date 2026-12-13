@@ -72,7 +72,7 @@ test('12띠 × 일주 동물 — 카드 한 줄에서 「{띠} × {일주동물}
   // 콤보 한 줄 요약만 깔끔히 노출 — 「겉은 …, 속은 ….」
   assert.equal(
     line,
-    'class="zi-teaser__line">겉은 <b>${esc(zi.year.face)}</b>, 속은 <b>${esc(zi.day.name)}</b>.</p>',
+    'class="zi-teaser__line">겉은 ${esc(zi.year.face)}, 속은 ${esc(zi.day.name)}.</p>',
     `겉·속 요약만 남는다: ${line}`,
   );
 });
@@ -167,6 +167,7 @@ test('자미두수 무료 카드 — 14주성 풀이가 3~4문장 합쇼체로 �
 test('유료 자미두수 — 신궁은 심층 리포트와 명반판에 그대로 남는다', () => {
   const reportExtra = readFileSync(new URL('../src/content/report-extra.js', import.meta.url), 'utf8');
   const board = readFileSync(new URL('../src/content/jami-board.js', import.meta.url), 'utf8');
-  assert.ok(reportExtra.includes('신궁'), '심층 리포트의 신궁 유지');
+  // 신궁은 '마음·몸의 자리'라는 쉬운 말로 심층 리포트에 남는다 (신궁 자리 = sinBranch)
+  assert.ok(reportExtra.includes('마음·몸의 자리') && reportExtra.includes('sinBranch'), '심층 리포트의 신궁 유지');
   assert.ok(board.includes('신궁'), '명반판의 신궁 유지');
 });

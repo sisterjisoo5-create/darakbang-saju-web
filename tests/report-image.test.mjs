@@ -196,8 +196,8 @@ test('공유용 이미지 — 12띠 배지는 iOS Safari 에서도 사각 그림
   // 화면의 카드는 그대로 둔다 — 그림자·번짐은 화면에서만 쓴다
   const screenBadge = css.slice(css.indexOf('.zi-teaser__badge {'), css.indexOf('.zi-teaser__badge img'));
   assert.match(screenBadge, /box-shadow:/, '화면 카드의 배지 그림자는 그대로');
-  // 배지 옆 ? 잔상은 캡처에서 뺚다
-  assert.match(mainJs, /<span class="zi-teaser__q" data-capture-skip>\?<\/span>/, '? 는 캡처에서 제외');
+  // 배지 옆 ? 는 앱 정본 동기화로 삭제됐다
+  assert.ok(!mainJs.includes('zi-teaser__q'), '? 배지 없음');
   assert.match(mainJs, /<span class="zi-teaser__x">×<\/span>/, '× 는 그대로 남는다');
 });
 

@@ -13,9 +13,10 @@ const cardJs = readFileSync(new URL('../src/lib/play-card-image.js', import.meta
 const contentJs = readFileSync(new URL('../src/content/playground.js', import.meta.url), 'utf8');
 const engineJs = readFileSync(new URL('../src/engine/playground.js', import.meta.url), 'utf8');
 
-test('놀이터 5종 결과 — 이미지로 저장 · 카카오톡으로 공유 버튼을 모두 붙인다', () => {
-  assert.equal(mainJs.split('playShareHTML(').length - 1, 6, '공유 버튼 묶음은 5종 + 함수 정의 1곳');
-  for (const kind of ['charm', 'sipsung', 'note', 'signal', 'scenery']) {
+test('놀이터 결과 — 이미지로 저장 · 카카오톡으로 공유 버튼 (매력살은 앱 정본 동기화로 제외)', () => {
+  assert.equal(mainJs.split('playShareHTML(').length - 1, 5, '공유 버튼 묶음은 4종 + 함수 정의 1곳');
+  assert.ok(!mainJs.includes("playShareHTML('charm')"), '매력살 결과에 공유 버튼 없음');
+  for (const kind of ['sipsung', 'note', 'signal', 'scenery']) {
     assert.ok(mainJs.includes(`playShareHTML('${kind}')`), `${kind} 결과에 공유 버튼`);
   }
   assert.ok(mainJs.includes("data-action=\"play-save-image\""));
@@ -135,6 +136,13 @@ test('01 타고난 십성 성향 — 힘이 센 자리 최대 3개, 중복 없�
   const free = mainJs.slice(mainJs.indexOf('function resultView'));
   assert.ok(free.includes('charmResultHTML(charm)'), '무료 맛보기에 매력살 시트');
   assert.ok(free.indexOf('charmResultHTML(charm)') < free.indexOf('jamiSlimHTML'), '원국 → 매력살 → 자미두수 순서');
+  assert.ok(free.indexOf('sipsungNatureBannerHTML(chart)') > 0 && free.indexOf('sipsungNatureBannerHTML(chart)') < free.indexOf('charmResultHTML(charm)'), '12띠 아래 십성 배너 → 매력살 순서');
+  const charmBlock = mainJs.slice(mainJs.indexOf('function charmResultHTML'), mainJs.indexOf('function charmView'));
+  for (const gone of ['CHARM · 매력살', '매력 온도', "JANI'S READING", '여기서부터는 990원', 'playShareHTML', '놀이터 결과는 재미로']) {
+    assert.ok(!charmBlock.includes(gone), `매력살 블록에서 삭제: ${gone}`);
+  }
+  assert.ok(charmBlock.includes('나의 매력살 뜯어보기'), '매력살 제목');
+  assert.ok(charmBlock.includes('play-ming') && charmBlock.includes('sal-grid'), '4기둥 스트립 + 6종 카드만');
 });
 
 test('찐심 판독 — 일주 상세·판독 근거 없이 점수 → 처방 → CTA → 공유 순서', () => {
@@ -164,41 +172,41 @@ test('라우트 이동은 언제나 화면 맨 위 — 해시 앵커 판정을 �
   assert.ok(mainJs.includes("history.scrollRestoration = 'manual'"), '브라우저 스크롤 복원을 끈다');
 });
 
-test('매력살 6종 카드 문구 — 2026-12-08 시연 님 원문 12개, 접두사 없음', () => {
+test('매력살 6종 카드 문구 — 앱 정본(play.ts) 12개, 접두사 없음', () => {
   /* 카드 본문은 short / noneShort만 쓴다. 배지에 있음/없음이 이미 있으니
      본문 앞의 '없음 —'·'~살 —' 표시는 전부 빼고 시연 님 문장 그대로 넣는다. */
   const lines = {
     dohwa: [
-      '먼저 다가가지 않아도 시선이 모입니다. 말투와 눈빛에서 자연스레 호감이 묻어나는 편입니다.',
-      '단번에 시선을 끄는 쪽보다 오래 볼수록 진가가 드러납니다. 곁에 둘수록 빠져드는 매력이 큽니다.',
+      "먼저 다가가지 않아도 시선이 모이는데, 말투와 눈빛에서 자연스레 호감이 묻어나는 편입니다. 애써 꾸미지 않아도 분위기가 먼저 말을 거는 셈이죠.",
+      "단번에 시선을 끄는 쪽보다 오래 볼수록 진가가 드러나는데, 곁에 둘수록 빠져드는 매력이 큽니다. 첫인상보다 두 번째, 세 번째 만남이 이 사람의 무대니까요.",
     ],
     hongyeom: [
-      '겉모습보다 분위기에서 은은하게 끌립니다. 상대에게 무심코 건넨 말과 표정이 상대의 기억에 오래 남습니다.',
-      '애매하게 여운을 남기기보다 감정 표현이 솔직하고 분명합니다. 오해 없이 깔끔하게 다가가는 쪽이 매력입니다.',
+      "겉모습보다 분위기에서 은은하게 끌리는데, 상대에게 무심코 건넨 말과 표정이 상대의 기억에 오래 남습니다. 의도한 게 아닌데도 여운이 남는 거거든요. 그래서 이 사람의 무심함이 오히려 설렘이 되는 셈이죠.",
+      "애매하게 여운을 남기기보다 감정 표현이 솔직하고 분명한 편이라, 오해 없이 깔끔하게 다가가는 쪽이 매력입니다. 돌려 말하지 않으니까요. 그 솔직함이 이 사람의 가장 큰 무기인 셈이죠.",
     ],
     cheoneul: [
-      '어려울 때 먼저 손을 내미는 사람이 꼭 나타납니다. 타고난 인복과 신뢰감이 그대로 당신의 매력으로 보입니다.',
-      '누군가에게 기대기보다 스스로 길을 열어 가는 단단함이 있습니다. 그 주체적인 모습에 오히려 사람이 따릅니다.',
+      "어려울 때 먼저 손을 내미는 사람이 꼭 나타나는데, 타고난 사람 복과 신뢰감이 그대로 당신의 매력으로 보입니다. 혼자 버티는 힘이 아니라, 곁에 사람이 모이는 힘이 이 사람의 복이니까요.",
+      "누군가에게 기대기보다 스스로 길을 열어 가는 단단함이 있어서, 그 주체적인 모습에 오히려 사람이 따릅니다. 도와달라고 말하지 않아도, 길 만드는 뒷모습에 사람이 붙는 셈이죠.",
     ],
     munchang: [
-      '말과 글에 사람을 끌어당기는 힘이 있습니다. 톡 한 줄이나 대화 몇 마디로 상대의 마음을 움직이게 할 줄 아는 매력입니다.',
-      '화려한 말재주보다 묵묵한 행동으로 마음을 보여 줍니다. 말을 아끼는 만큼 한마디 한마디에 무게가 실립니다.',
+      "말과 글에 사람을 끌어당기는 힘이 있어서, 톡 한 줄이나 대화 몇 마디로 상대의 마음을 움직이게 할 줄 아는 매력입니다. 긴 말이 필요 없거든요. 한 줄이면 충분한 사람이니까요.",
+      "화려한 말재주보다 묵묵한 행동으로 마음을 보여 주는 편이라, 말을 아끼는 만큼 한마디 한마디에 무게가 실립니다. 말이 적으니까요. 그래서 꺼낸 말이 더 오래 남는 셈이죠.",
     ],
     hwagae: [
-      '혼자만의 시간 속에서 깊이와 취향이 쌓입니다. 쉽게 읽히지 않는 그 여백이 오히려 신비로운 매력이 됩니다.',
-      '혼자 겉돌기보다 사람들과 어울릴 때 에너지가 살아납니다. 함께 있을수록 밝고 편안한 공기를 만듭니다.',
+      "혼자만의 시간 속에서 깊이와 취향이 쌓이는데, 쉽게 읽히지 않는 그 여백이 오히려 신비로운 매력이 됩니다. 다 보여 주지 않으니까요. 그래서 더 궁금해지는 셈이죠.",
+      "혼자 겉돌기보다 사람들과 어울릴 때 에너지가 살아나는데, 함께 있을수록 밝고 편안한 공기를 만듭니다. 사람 사이에서 충전되는 사람이라, 곁에 있으면 공기가 먼저 부드러워지는 편이에요.",
     ],
     yeokma: [
-      '가만히 있어도 새로운 판과 인연이 계속 찾아옵니다. 움직이고 도전할수록 생기와 매력이 살아납니다.',
-      '이리저리 휩쓸리지 않고 한 자리를 지키는 안정감이 있습니다. 변치 않는 든든함으로 사람을 부르는 타입입니다.',
+      "가만히 있어도 새로운 판과 인연이 계속 찾아오는데, 움직이고 도전할수록 생기와 매력이 살아납니다. 멈춰 있는 게 오히려 어색한 사람이라, 바람 부는 쪽으로 가면 길이 열리는 셈이죠.",
+      "이리저리 휩쓸리지 않고 한 자리를 지키는 안정감이 있어서, 변치 않는 든든함으로 사람을 부르는 타입입니다. 흔들리지 않으니까요. 그래서 오래 곁에 두고 싶은 사람이 되는 셈이죠.",
     ],
   };
   for (const [key, [found, none]] of Object.entries(lines)) {
-    assert.ok(contentJs.includes(`short: '${found}'`), `${key} 있음 문구 원문`);
-    assert.ok(contentJs.includes(`noneShort: '${none}'`), `${key} 없음 문구 원문`);
+    assert.ok(contentJs.includes(`short: ${JSON.stringify(found)}`), `${key} 있음 문구 원문`);
+    assert.ok(contentJs.includes(`noneShort: ${JSON.stringify(none)}`), `${key} 없음 문구 원문`);
   }
   const salBlock = contentJs.slice(contentJs.indexOf('export const SAL = {'), contentJs.indexOf('export const SIPSUNG_NATURE'));
-  const shorts = [...salBlock.matchAll(/^\s+(?:short|noneShort): '([^']*)',?$/gm)].map((m) => m[1]);
+  const shorts = [...salBlock.matchAll(/^\s+(?:short|noneShort): "([^"]*)",?$/gm)].map((m) => m[1]);
   assert.equal(shorts.length, 12, '매력살 한 줄 문구 12개');
   assert.ok(shorts.every((s) => !s.startsWith('없음 —') && !/살 —/.test(s)), '본문 앞 접두사 없음');
   /* 공유 이미지도 같은 문구를 쓰므로 두 문장이 잘리지 않게 2줄까지 허용한다 */

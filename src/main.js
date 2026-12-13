@@ -866,7 +866,7 @@ function charmFormView() {
         <div class="result-head">
           <div>
             <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터</span><span class="chip">만세력 계산 · 결제 없음</span></div>
-            <h1>내 사주 매력살 뜯어보기</h1>
+            <h1>나의 매력살 뜯어보기</h1>
             <p>도화·홍염·천을귀인·문창·화개·역마 — 6종이 내 원국 어디에 앉았는지 자니가 뜯어봐요. 계산은 진짜 만세력으로 해요.</p>
           </div>
         </div>
@@ -910,36 +910,12 @@ function charmResultHTML(r) {
         <p class="${it.found ? '' : 'sal-card__none'}">${esc(salOneLine(it))}</p>
       </div>`).join('');
 
+  /* 앱 CharmView와 동일 — 제목 + 4기둥 살 요약 스트립 + 매력살 6종 카드만 (2026-12-13 시연 님 지시) */
   return `
     <div class="sheet">
-      <div class="sheet__head">
-        <div>
-          <div class="sheet__kicker">CHARM · 매력살</div>
-          <div class="sheet__title">${esc(r.dayStem)}일간의 원국<small>${esc(r.pillars.map((p) => p.label).join(' · '))} · ${esc(r.dayOhaeng)} 일간</small></div>
-        </div>
-        <div class="sheet__stamp">${r.count}개<br />매력</div>
-      </div>
+      <h2 class="charm-title">나의 매력살 뜯어보기</h2>
       <div class="play-ming">${pillars}</div>
-      <div class="play-score">
-        <div class="score-ring" style="--p:${r.score}%"><span>${r.score}</span></div>
-        <div class="play-score__text"><b>매력 온도 · ${esc(r.scoreLabel)}</b><p>${esc(r.appeal)}</p></div>
-      </div>
       <div class="sal-grid sal-grid--core">${cards}</div>
-      <div class="play-verdict">
-        <span class="play-verdict__jani"><img src="${CH_AVATAR}" alt="" /></span>
-        <div><span>JANI'S READING</span><b>${esc(r.headline)}</b></div>
-      </div>
-      <div class="play-lock">
-        <span class="play-lock__k">여기서부터는 990원</span>
-        <p>이 매력살이 <b>언제 연애·재물로 터지는지</b>, 배우자 자리는 어떤지는 리포트에서 이어 읽어요.</p>
-      </div>
-      <div class="play-cta">
-        <a class="btn btn--primary btn--sm" href="${productHref('love')}">연애운 990원</a>
-        <a class="btn btn--ghost btn--sm" href="${productHref('saju')}">정통 사주 990원</a>
-        <a class="btn btn--quiet btn--sm" href="${productHref('compat')}">1:1 궁합 무료</a>
-      </div>
-      ${playShareHTML('charm')}
-      <p class="play-hint">놀이터 결과는 재미로 봐 주세요. 사주는 정해진 답이 아니라 나를 이해하는 지도예요.</p>
     </div>`;
 }
 
@@ -953,8 +929,8 @@ function charmView() {
         <div class="result-head">
           <div>
             <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
-            <h1>내 사주 매력살 뜯어보기</h1>
-            <p>도화·홍염·천을귀인·문창·화개·역마 6종을 원국의 자리까지 뜯어봤어요. 매력 온도부터 봐요.</p>
+            <h1>나의 매력살 뜯어보기</h1>
+            <p>도화·홍염·천을귀인·문창·화개·역마 6종을 원국의 자리까지 뜯어봤어요. 자리마다 앉은 살을 그대로 보여 드려요.</p>
           </div>
         </div>
         ${charmResultHTML(r)}
@@ -984,11 +960,37 @@ function sipsungNature(chart) {
     seen.add(name);
     const meta = SIPSUNG_NATURE[name];
     if (!meta) continue;
-    items.push({ name, seat: label, title: meta.title, first: meta.first, points: meta.points });
+    items.push({ name, seat: label, hanja: meta.hanja, title: meta.title, first: meta.first, points: meta.points });
     if (items.length >= 3) break;
   }
   if (!items.length) return null;
-  return { items, dayStem: chart.dayMaster.ko, dayOhaeng: chart.dayMaster.ohaeng };
+  return { items, dayStem: chart.dayMaster.ko, dayOhaeng: chart.dayMaster.ohaeng, timeUnknown: !chart.sipsung.hour && !chart.sipsung.hourBranch };
+}
+
+/** 사주팔자(무료 원국) 화면용 타고난 십성 성향 배너 — 앱 SipsungNatureCard와 동일 구성.
+    12띠 × 일주동물 바로 아래, 매력살 위에 놓인다. 한자 원형 배지 + 최대 3개 카드. */
+function sipsungNatureBannerHTML(chart) {
+  const r = sipsungNature(chart);
+  if (!r) return '';
+  const badges = r.items.map((it) => `<span class="sip-banner__badge" aria-hidden>${esc((it.hanja || '').slice(0, 1))}</span>`).join('');
+  const cards = r.items.map((it) => `
+      <div class="sip-card">
+        <div class="sip-card__top">
+          <span class="sip-card__name">${esc(it.name)} <em class="sip-card__hanja">${esc(it.hanja || '')}</em></span>
+        </div>
+        <b class="sip-card__title">${esc(it.title)}</b>
+        <p class="sip-card__first">“${esc(it.first)}”</p>
+        <ul class="play-points sip-card__points">${it.points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>
+      </div>`).join('');
+  return `
+        <div class="sheet sip-banner" aria-label="타고난 십성 성향 ${esc(r.items.map((it) => it.name).join(', '))}">
+          <div class="sip-banner__head">
+            <h2 class="sip-banner__title">타고난 십성 성향</h2>
+            <div class="sip-banner__badges">${badges}</div>
+          </div>
+          <div class="sip-grid">${cards}</div>
+          ${r.timeUnknown ? '<p class="sip-banner__note">태어난 시간을 몰라 시주 자리의 성향은 빠졌는데, 시간을 알면 최대 세 가지가 달라질 수 있습니다.</p>' : ''}
+        </div>`;
 }
 
 function sipsungFormView() {
@@ -1023,11 +1025,11 @@ function sipsungResultHTML(r) {
   const cards = r.items.map((it) => `
       <div class="sip-card">
         <div class="sip-card__top">
-          <span class="sip-card__name">${esc(it.name)}</span>
+          <span class="sip-card__name">${esc(it.name)} <em class="sip-card__hanja">${esc(it.hanja || '')}</em></span>
           <span class="sip-card__seat">${esc(it.seat)}</span>
         </div>
         <b class="sip-card__title">${esc(it.title)}</b>
-        <p class="sip-card__first">${esc(it.first)}</p>
+        <p class="sip-card__first">“${esc(it.first)}”</p>
         <ul class="play-points sip-card__points">${it.points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>
       </div>`).join('');
 
@@ -2249,14 +2251,13 @@ function zodiacIljuHTML(chart) {
                 <span class="zi-teaser__badge"><img src="${zodiacImage(zodiacByAnimal(dayAnimal).key)}" alt="${esc(dayAnimal)} 캐릭터" /></span>
                 <i>속 · ${esc(dayAnimal)} 일주</i>
               </span>
-              <span class="zi-teaser__q" data-capture-skip>?</span>
             </div>
-            <p class="zi-teaser__line">겉은 <b>${esc(zi.year.face)}</b>, 속은 <b>${esc(zi.day.name)}</b>.</p>
+            ${ij ? `<p class="zi-teaser__nick">「${esc(ij.nick)}」</p>` : ''}
+            <p class="zi-teaser__line">겉은 ${esc(zi.year.face)}, 속은 ${esc(zi.day.name)}.</p>
             ${
               ij
                 ? `<div class="zi-ilju">
               <p class="zi-ilju__ganji">${esc(ij.ko)}(${esc(ij.han)}) 일주 · ${esc(zi.title)}</p>
-              <p class="zi-ilju__nick">「${esc(ij.nick)}」</p>
               <p class="zi-ilju__call">${esc(ij.call)}</p>
               <div class="zi-ilju__label">찔리는 내 특징 셋</div>
               ${pokeHTML}
@@ -2419,7 +2420,8 @@ function resultView() {
 ${zodiacIljuHTML(chart)}
         </div>
 
-        <!-- 원국 아래 매력살 6종 — 놀이터 01번이던 매력살을 무료 맛보기에서도 그대로 (2026-12-07 시연 님 지시) -->
+        <!-- 12띠 × 일주동물 아래 타고난 십성 성향, 그 아래 매력살 — 앱 사주팔자 화면 순서 (2026-12-13 시연 님 지시) -->
+        ${sipsungNatureBannerHTML(chart)}
         ${charm ? charmResultHTML(charm) : ''}
 
         <!-- 오늘의 운세 카드는 무료 원국 화면에서 제거 — 최애궁합 화면에서 다시 쓴다 -->

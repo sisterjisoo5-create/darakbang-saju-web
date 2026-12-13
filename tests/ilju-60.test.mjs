@@ -111,7 +111,7 @@ test('무료 카드 — 60일주 팩폭 블록 + 공유용 이미지 저장 버�
   const block = mainJs.slice(start, end);
 
   assert.ok(block.includes('id="zodiac-share"'), '공유 캡처 대상 카드');
-  assert.ok(block.includes('zi-ilju__nick'), '별명 자리');
+  assert.ok(block.includes('zi-teaser__nick'), '별명 자리');
   assert.ok(block.includes('zi-ilju__call'), '캐치프레이즈 자리');
   assert.ok(block.includes('zi-ilju__poke'), '찔리는 특징 목록');
   assert.ok(block.includes('남이 보는 나') && block.includes('진짜 나'), '겉과 속 대비');
@@ -124,7 +124,7 @@ test('무료 카드 — 60일주 팩폭 블록 + 공유용 이미지 저장 버�
   assert.match(block, /class="zi-card__actions" data-capture-skip/, '저장 버튼 줄은 캡처 제외');
 
   // 화면 스타일
-  assert.match(css, /\.zi-ilju__nick\s*\{[^}]*font-family:\s*var\(--serif\)/);
+  assert.match(css, /\.zi-teaser__nick\s*\{[^}]*font-family:\s*var\(--serif\)/);
   assert.match(css, /\.zi-ilju__poke li::before\s*\{/);
   assert.match(css, /\.zi-ilju__vs\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
 });
