@@ -105,11 +105,11 @@ export const PRODUCTS = [
     price: 990,
     beads: 1,
     badge: 'NEW!',
-    freeTag: '점수는 무료',
+    freeTag: '일부는 무료',
     char: 'horse',
     requirePartner: false,
     requireBias: true,
-    features: ['최애의 여섯 글자 읽기', '최애와 찰떡인 일주 TOP 3', '우리의 첫 만남 시나리오', '나랑 연애하면? 궁합 점수', '둘이 빛나는 달'],
+    features: ['최애 사용법, 마음과 취향', '두 사람의 케미 막대 4개', '2027년 빛나는 달', '첫 만남의 기록', '자미두수 부처궁·교우궁'],
   },
   {
     id: 'love',

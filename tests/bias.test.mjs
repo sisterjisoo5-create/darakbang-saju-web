@@ -61,7 +61,9 @@ test('최애궁합 상품 — 운명의 짝 자리를 대신하고 설명 문구
   eq(p.char, 'horse', '말 캐릭터 유지');
   eq(p.requireBias, true);
   eq(p.badge, 'NEW!');
-  eq(p.freeTag, '점수는 무료');
+  // 앱 정본 4카드에는 점수 카드가 없어 '점수는 무료' 배지는 쓰지 않는다 (2026-12-13 3단계)
+  eq(p.freeTag, '일부는 무료');
+  ok(!p.features.some((f) => f.includes('TOP 3')), '삭제된 TOP 3가 상품 설명에 남아 있다');
   eq(PRODUCTS.length, 12, '상품은 열두 종');
   ok(!PRODUCTS.some((x) => x.name === '운명의 짝'), '운명의 짝이 남아 있다');
   ok(!productById('destiny'), 'destiny 상품이 남아 있다');

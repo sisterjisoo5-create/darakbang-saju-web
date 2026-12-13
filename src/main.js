@@ -2589,7 +2589,7 @@ function biasFormView(product) {
           <div>
             <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
             <h1>${editing ? '최애 정보를 바꿀까요?' : '최애의 사주를 알려주세요'}</h1>
-            <p>최애의 여섯 글자로 진짜 성격을 먼저 읽고, 우리의 첫 만남과 나랑 연애하면?까지 이어집니다. 태어난 시간을 몰라도 괜찮아요 — 연·월·일주 여섯 글자로 계산합니다.</p>
+            <p>최애의 여섯 글자로 최애 사용법부터 두 사람의 케미, 첫 만남의 기록까지 이어집니다. 태어난 시간을 몰라도 괜찮아요 — 연·월·일주 여섯 글자로 계산합니다.</p>
           </div>
         </div>
         <div class="sheet">

@@ -14,10 +14,8 @@ import {
   loveSections, reunionSections, reunionReading, wealthSections, wealthReading,
   jamiDeepSections, careerSections, careerReading, starLineFor, buStarsOf, currentDaewoon,
 } from './report-extra.js';
-import { biasSections } from './bias.js';
 import { buildPaidReport } from './paid-app.js';
-import { zodiacIljuReading, zodiacIljuSections } from './zodiac-ilju.js';
-import { biasReading } from '../engine/bias.js';
+import { zodiacIljuReading } from './zodiac-ilju.js';
 import { loveMonthTiming, loveMonthLine } from './love-months.js';
 import { lockSections } from './lock-policy.js';
 
