@@ -19,10 +19,20 @@
 .rp-head__text h1 { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.25; color: var(--ink); }
 .rp-head__text p { color: var(--text-dim); font-size: 13.5px; margin-top: 4px; }
 .rp-head__actions { margin-left: auto; flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* 1:1 사주 궁합 헤더 — 상대 변경 버튼은 모바일에서도 아래 줄로 떨어지지 않고
+   관계명 부제 오른쪽 끝, 제목과 같은 행에 둔다. 제목·부제가 길면 글자 쪽이
+   줄어들며 줄바꿈되고 버튼은 제자리를 지킨다. */
+.rp-head--compat { flex-wrap: nowrap; }
+.rp-head--compat .rp-head__text { flex: 1 1 auto; }
+.rp-head--compat .rp-head__text h1, .rp-head--compat .rp-head__text p { word-break: keep-all; overflow-wrap: break-word; }
+.rp-head--compat .rp-head__actions { flex: none; margin-left: auto; flex-wrap: nowrap; justify-content: flex-end; }
+.rp-head--compat .rp-head__actions .btn { white-space: nowrap; }
 @media (max-width: 560px) {
   .rp-head { gap: 12px; flex-wrap: wrap; }
   .rp-head__badge { width: 56px; height: 56px; }
   .rp-head__actions { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+  .rp-head--compat { gap: 10px; flex-wrap: nowrap; }
+  .rp-head--compat .rp-head__actions { flex: none; margin-left: auto; justify-content: flex-end; }
 }
 
 /* 사주팔자 카드 — 제목 → 구분선 → 일주 프로필(원형+띠×일주+헤드라인) → 4기둥 표 */

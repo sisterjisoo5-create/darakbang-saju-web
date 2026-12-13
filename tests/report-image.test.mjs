@@ -32,7 +32,7 @@ test('이미지 저장 — 누르는 것들(버튼·영수증·조작 바)은 �
   assert.ok(skips >= 3, `캡처 제외 표시가 ${skips}곳 (버튼 묶음·영수증·하단 조작 바)`);
   assert.match(mainJs, /<div class="report-actions" data-capture-skip>/);
   // 앱 정본 헤더·관계 선택 박스는 이미지에 담지 않는다 (옛 영수증 박스는 삭제)
-  assert.match(mainJs, /<div class="rp-head" data-capture-skip>/);
+  assert.match(mainJs, /<div class="rp-head\$\{product\.id === 'compat' \? ' rp-head--compat' : ''\}" data-capture-skip>/);
   assert.ok(!mainJs.includes('preview-receipt'), '미리보기 영수증 박스 삭제');
 });
 
@@ -149,7 +149,7 @@ test('이미지 저장 — 장마다 미니 헤더(제목·생년월일시)와 �
   assert.match(mainJs, /const meta = state\.chart \? formatBirthLabel\(state\.chart\) : '';/);
   assert.match(mainJs, /saveReportImages\(\{ reportRoot: root, baseName, title, meta \}\)/);
   // 큰 웹 상단 머리(제목·칩·버튼)는 저장본에 넣지 않는다 — 미니 헤더가 그 자리를 대신한다
-  assert.match(mainJs, /<div class="rp-head" data-capture-skip>/);
+  assert.match(mainJs, /<div class="rp-head\$\{product\.id === 'compat' \? ' rp-head--compat' : ''\}" data-capture-skip>/);
   // 스타일
   assert.match(css, /\.capture-page__head\s*\{[^}]*border-bottom/);
   assert.match(css, /\.capture-page__foot\s*\{[^}]*justify-content:\s*space-between/);

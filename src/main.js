@@ -2560,16 +2560,21 @@ function compatInputView(product) {
 /* 궁합 결과 상단 나 × 상대 2칸 비교 카드 — 앱 CompatCompareBox와 같은 구성:
    나/상대 라벨 · 일주동물 원형 이미지 · 양/음 · 남/여 · YYYY.MM.DD ·
    ○○띠 × 색 동물 · 일주 한 줄 헤드라인. */
+/* 일주동물 원형 메달 테두리 — 앱(choeaetalk) ZodiacMedal ringColor와 같은
+   일간 오행 진한 색(ELEM_COLORS_VIVID). 오행을 못 읽으면 앱과 같은 금빛. */
+const COMPAT_ELEM_RING = { 목: '#4FA873', 화: '#E2603F', 토: '#D9A93B', 금: '#D7DEE8', 수: '#4E83D9' };
+
 function compatCompareTileHTML(label, chart) {
   if (!chart) return '';
   const i = chart.input || {};
   const dayZ = zodiacByBranch(chart.pillars.day.branch);
+  const ring = COMPAT_ELEM_RING[chart.dayMaster && chart.dayMaster.ohaeng] || '#E9CD8F';
   const calGender = `${i.calendar === 'lunar' ? '음' : '양'} · ${i.gender === 'male' ? '남' : '여'}`;
   const date = i.year == null ? '' : `${i.year}.${pad2(i.month)}.${pad2(i.day)}`;
   return `
           <div class="compat-tile">
             <p class="compat-tile__label">${esc(label)}</p>
-            <span class="compat-tile__badge"><img src="${zodiacImage(dayZ.key)}" alt="${esc(dayZ.animal)} 일주 동물" decoding="async" /></span>
+            <span class="compat-tile__badge" data-ohaeng="${esc((chart.dayMaster && chart.dayMaster.ohaeng) || '')}" style="box-shadow: 0 0 0 5px ${ring}, 0 0 30px 4px ${ring}59, inset 0 0 14px rgba(120, 88, 30, 0.16)"><img src="${zodiacImage(dayZ.key)}" alt="${esc(dayZ.animal)} 일주 동물" decoding="async" /></span>
             <p class="compat-tile__meta">${esc(calGender)}</p>
             ${date ? `<p class="compat-tile__date">${esc(date)}</p>` : ''}
             <p class="compat-tile__animal">${esc(chart.dii)}띠 × ${esc(chart.iljuAnimal)}</p>
@@ -2697,7 +2702,7 @@ function reportHeaderHTML(product, report, unlocked) {
     product.id === 'compat' ? '<button class="btn btn--quiet btn--sm" data-action="compat-change-partner">상대 변경</button>' : '',
   ].filter(Boolean).join('');
   return `
-        <div class="rp-head" data-capture-skip>
+        <div class="rp-head${product.id === 'compat' ? ' rp-head--compat' : ''}" data-capture-skip>
           <span class="rp-head__badge"><img src="${zodiacImage(product.char)}" alt="" /></span>
           <div class="rp-head__text">
             <h1>${esc(title)}</h1>

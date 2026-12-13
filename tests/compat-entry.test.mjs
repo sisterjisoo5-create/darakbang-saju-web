@@ -101,3 +101,34 @@ test('기준 쌍 총점 74점 유지 — 나 2001.05.18 여 시간모름 / 상�
   assert.equal(score.value, 74);
   assert.ok(!JSON.stringify(r).includes('undefined') && !JSON.stringify(r).includes('NaN'), 'undefined·NaN 없음');
 });
+
+test('궁합 헤더 상대 변경 버튼 — 모바일에서도 같은 행 오른쪽 끝(줄바꿈 없음)', () => {
+  const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
+  assert.ok(head.includes("product.id === 'compat' ? ' rp-head--compat' : ''"), '궁합 헤더 전용 클래스');
+  // 다른 리포트 헤더의 모바일 줄바꿈 규칙은 그대로 두고 궁합만 덮는다
+  assert.match(css, /\.rp-head--compat \{ flex-wrap: nowrap; \}/);
+  assert.match(css, /\.rp-head--compat \.rp-head__text \{ flex: 1 1 auto; \}/);
+  assert.match(css, /\.rp-head--compat \.rp-head__actions \{ flex: none; margin-left: auto; flex-wrap: nowrap; justify-content: flex-end; \}/);
+  const mobile = css.slice(css.indexOf('@media (max-width: 560px)'));
+  assert.match(mobile, /\.rp-head--compat \{ gap: 10px; flex-wrap: nowrap; \}/);
+  assert.match(mobile, /\.rp-head--compat \.rp-head__actions \{ flex: none; margin-left: auto; justify-content: flex-end; \}/);
+});
+
+test('나×상대 메달 오행 테두리 — 앱 ELEM_COLORS_VIVID 일간 오행색 5px + 글로우', () => {
+  assert.ok(
+    mainJs.includes("const COMPAT_ELEM_RING = { 목: '#4FA873', 화: '#E2603F', 토: '#D9A93B', 금: '#D7DEE8', 수: '#4E83D9' };"),
+    '앱 정본 오행색 표 그대로',
+  );
+  const tile = mainJs.slice(mainJs.indexOf('function compatCompareTileHTML'), mainJs.indexOf('function compatCompareHTML'));
+  assert.ok(tile.includes('COMPAT_ELEM_RING[chart.dayMaster && chart.dayMaster.ohaeng]'), '일간 오행으로 판정');
+  assert.ok(tile.includes("|| '#E9CD8F'"), '앱과 같은 금빛 폴백');
+  assert.ok(
+    tile.includes('box-shadow: 0 0 0 5px ${ring}, 0 0 30px 4px ${ring}59'),
+    '바깥 5px 테두리 + 같은 색 빛 번짐',
+  );
+  // 기준 쌍: 나 신금(금 #D7DEE8) / 상대 무토(토 #D9A93B)
+  const me = computeChart({ calendar: 'solar', year: 2001, month: 5, day: 18, hour: 12, minute: 0, timeUnknown: true, gender: 'female' });
+  const partner = computeChart({ calendar: 'solar', year: 1993, month: 7, day: 16, hour: 12, minute: 0, timeUnknown: true, gender: 'male' });
+  assert.equal(me.dayMaster.ohaeng, '금');
+  assert.equal(partner.dayMaster.ohaeng, '토');
+});

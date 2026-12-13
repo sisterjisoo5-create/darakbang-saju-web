@@ -51,7 +51,7 @@ test('리포트 상단 — 옛 알약 배지·이미지 저장 버튼·무료 �
   assert.equal(SAVE_LABEL, '이미지 저장');
   assert.equal(SAVE_HINT, '저장해 두면 브라우저를 바꿔도 사라지지 않아요');
   const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function reportHeaderHTML') + 1600);
-  assert.ok(head.includes('class="rp-head" data-capture-skip'), '앱 정본 헤더');
+  assert.match(head, /class="rp-head\$\{product\.id === 'compat' \? ' rp-head--compat' : ''\}" data-capture-skip/, '앱 정본 헤더(궁합만 전용 클래스)');
   assert.ok(head.includes('rp-head__badge'), '원형 띠 캐릭터');
   assert.ok(head.indexOf('data-action="open-pay"') > 0, '잠금 상태에서는 결제 버튼 유지');
   assert.ok(head.includes('data-action="edit-bias"'), '최애 정보 바꾸기 동선 유지');
