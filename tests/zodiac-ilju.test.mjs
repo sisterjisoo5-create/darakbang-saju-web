@@ -170,9 +170,16 @@ test('유료 리포트 — 겉과 속·연애·강점·일·궁합 5장이 맛�
   assert.deepEqual(r.sections.map((s) => s.id), ['zi-face', 'zi-love', 'zi-traits', 'zi-work', 'zi-match']);
 
   const [face] = r.sections;
-  assert.equal(face.kicker, '원숭이띠 × 쥐 일주', '띠 × 일주 표기는 키커에');
-  assert.equal(face.freeBlocks, 1, '첫 장 맛보기는 한 줄 요약까지 (다음 블록이 목록이라 멈춘다)');
-  assert.deepEqual(face.blocks.map((b) => b.t), ['oneline', 'jami', 'p', 'p'], '첫 장 블록 구성');
+  // 상단 배너 카드(겉·속 원형 + 「별명」 + 겉은 ○○, 속은 ○○.)가 첫 카드로
+  // 들어가면서 옛 키커(✦ ○○띠 × ○○ 일주)와 '처음 보이는 모습은 …' 한 줄은
+  // 뺐다 (2026-12-13 시연 님 지시). 첫 장은 제목·키커 없이 본문부터 연다.
+  assert.equal(face.heading, '', '첫 장 제목 없음');
+  assert.equal(face.kicker, '', '첫 장 키커 없음 — 배너 카드로 대체');
+  assert.equal(face.freeBlocks, 0, '첫 장 맛보기 블록 없음 (첫 블록이 목록이라 멈춘다)');
+  assert.deepEqual(face.blocks.map((b) => b.t), ['jami', 'p', 'p'], '첫 장 블록 구성');
+  const allText = JSON.stringify(r.sections);
+  assert.ok(!allText.includes('처음 보이는 모습은'), 'headline 한 줄이 남아 있다');
+  assert.ok(!allText.includes('오래 보면 드러나는 결은'), 'headline 한 줄이 남아 있다');
   assert.ok(face.blocks.length > face.freeBlocks, '잠금 블록이 있어야 한다');
   const faceText = face.blocks.map((b) => (b.items ? b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ') : b.v)).flat().join(' ');
   assert.ok(faceText.includes('몰래 계산하는 승부사'), '반전 매력이 리포트에 없다');
@@ -252,4 +259,29 @@ test('유료 리포트 — 연애·강점·일·궁합 장이 앱 5장 구성으
       }
     }
   }
+});
+
+test('리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성(겉·속 원형·라벨·별명·부제·오행 테두리)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
+  const banner = mainJs.slice(mainJs.indexOf('function zodiacBannerHTML'), mainJs.indexOf('function biasBirthLabel'));
+  assert.ok(banner.includes('zi-banner'), '배너 카드 클래스');
+  assert.ok(banner.includes('겉 · ${esc(zi.year.animal)}띠'), '겉 라벨');
+  assert.ok(banner.includes('속 · ${esc(dayAnimal)} 일주'), '속 라벨');
+  assert.ok(banner.includes('「${esc(zi.ilju.nick)}」'), '큰 제목 조합 별명');
+  assert.ok(banner.includes('겉은 ${esc(zi.year.face)}, 속은 ${esc(zi.day.name)}.'), '부제 겉은 ○○, 속은 ○○.');
+  assert.ok(banner.includes('COMPAT_ELEM_RING[zi.year.ohaeng]'), '띠 메달은 년지 오행 테두리');
+  assert.ok(banner.includes('COMPAT_ELEM_RING[chart.dayMaster && chart.dayMaster.ohaeng]'), '일주 메달은 일간 오행 테두리');
+  assert.ok(banner.includes('0 0 0 5px ${ring},0 0 30px 4px ${ring}59'), '오행 테두리 5px + 빛 번짐');
+  assert.ok(!banner.includes('sheet__stamp') && !banner.includes('sheet__kicker'), '배너에 키커·스탬프 없음');
+  // 리포트 화면에서 12띠 상품일 때만 섹션 카드 앞에 배너가 들어간다
+  assert.ok(mainJs.includes("product.id === 'zodiac-ilju' ? zodiacBannerHTML(state.chart) : ''"), '배너 삽입 위치');
+  // 제목·키커가 빈 장은 헤더(키커·스탬프) 없이 본문부터
+  assert.ok(mainJs.includes('sec.heading || sec.kicker'), '빈 제목 장 헤더 생략');
+  assert.ok(css.includes('.zi-banner .zi-teaser__badge'), '배너 메달 크기 CSS');
+  // 무료 사주팔자 화면 12띠 카드(poke 4불릿·seen/real·전체 명판 보기)는 그대로
+  const free = mainJs.slice(mainJs.indexOf('function zodiacIljuHTML'), mainJs.indexOf('function BOKDEOK_STAR_LINE'));
+  assert.ok(free.includes('zi-ilju__poke') && free.includes('남이 보는 나') && free.includes('진짜 나'), '무료 카드 poke·seen/real 유지');
+  assert.ok(free.includes('전체 명판 보기'), '무료 카드 전체 명판 보기 유지');
 });

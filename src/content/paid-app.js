@@ -196,13 +196,25 @@ export function buildPaidReport(productId, chart, extras = {}) {
     title: out.title,
     subtitle,
     summary: out.summary ?? null,
-    sections: out.sections.map((s, i) => ({
-      id: s.id,
-      heading: headingOf(s),
-      kicker: s.kicker,
-      locked: true,
-      freeBlocks: i === 0 ? 2 : 1,
-      blocks: s.blocks.map((b) => mapAppBlock(b, chart, id)),
-    })),
+    sections: out.sections.map((s, i) => {
+      /* 12띠 × 일주동물 첫 장(zi-face) — 상단 배너 카드(겉·속 원형 + 「별명」 +
+         겉은 ○○, 속은 ○○.)가 같은 말을 먼저 하므로, 번들에 남아 있는
+         '처음 보이는 모습은 …, 오래 보면 드러나는 결은 …' 한 줄(headline)은
+         렌더에서 뺀다. 키커(✦ ○○띠 × ○○ 일주)도 배너로 대체돼 비운다.
+         번들(webreport-app.js)은 재생성하지 않고 이 변환 단계에서만 차단한다
+         (2026-12-13 시연 님 지시). */
+      const isZodiacFace = id === 'zodiac' && s.id === 'zi-face';
+      const blocks = isZodiacFace
+        ? s.blocks.filter((b) => !(b.type === 'oneline' && String(b.text || '').startsWith('처음 보이는 모습은')))
+        : s.blocks;
+      return {
+        id: s.id,
+        heading: headingOf(s),
+        kicker: isZodiacFace ? '' : s.kicker,
+        locked: true,
+        freeBlocks: i === 0 ? 2 : 1,
+        blocks: blocks.map((b) => mapAppBlock(b, chart, id)),
+      };
+    }),
   };
 }

@@ -265,6 +265,18 @@
 .zi-teaser__cta { display: flex; justify-content: center; margin-top: 14px; }
 .zi-teaser__note { text-align: center; font-size: 11px; color: var(--text-mute); margin-top: 9px; }
 
+/* 12띠 × 일주동물 리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성.
+   무료 카드(.zi-teaser)보다 메달을 조금 줄이고 라벨을 앱처럼 굵은 회색으로 둔다.
+   오행 테두리 색·빛 번짐은 인라인 style(년지/일간 오행)이 정한다. */
+.zi-banner { text-align: center; }
+.zi-banner .zi-teaser__pair { gap: 12px; }
+.zi-banner .zi-teaser__face { width: 96px; gap: 6px; }
+.zi-banner .zi-teaser__badge { width: 72px; height: 72px; }
+.zi-banner .zi-teaser__face i { font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--text-dim); }
+.zi-banner .zi-teaser__x { font-size: 20px; font-weight: 700; align-self: flex-start; margin-top: 24px; }
+.zi-banner .zi-teaser__nick { margin-top: 12px; }
+.zi-banner .zi-teaser__line { margin: 16px 0 0; }
+
 /* 12띠 × 일주 동물 — 60일주 팩폭 소개글 (무료 카드 · 공유 이미지) */
 .zi-card { position: relative; max-width: 560px; margin: 2px auto 0; }
 .zi-ilju { margin: 15px 0 2px; padding-top: 15px; border-top: 1px dashed rgba(230, 195, 120, 0.22); }
