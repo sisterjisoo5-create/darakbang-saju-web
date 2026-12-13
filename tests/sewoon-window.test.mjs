@@ -35,10 +35,21 @@ function sectionsOf(productId, now) {
 function blockText(sec) {
   return sec.blocks
     .map((b) => {
-      if (typeof b.v === 'string') return b.v;
-      if (Array.isArray(b.v)) return b.v.flat().join(' ');
-      if (Array.isArray(b.rows)) return b.rows.flat().join(' ');
-      return '';
+      const parts = [];
+      if (b.t === 'lead' && b.head) parts.push(b.head);
+      if (b.title) parts.push(b.title);
+      if (b.sub) parts.push(b.sub);
+      if (b.label) parts.push(b.label);
+      if (b.note) parts.push(b.note);
+      if (b.t === 'table') parts.push((b.head || []).join(' '), (b.rows || []).flat().join(' '));
+      if (Array.isArray(b.items)) {
+        parts.push(b.items.map((it) => (typeof it === 'string' ? it : [it.label, it.value, it.text, it.extra, it.note].filter(Boolean).join(' '))).join(' '));
+      }
+      if (typeof b.v === 'string') parts.push(b.v);
+      else if (Array.isArray(b.v)) {
+        parts.push(b.v.map((x) => (typeof x === 'string' ? x : Array.isArray(x) ? x.join(' ') : `${x.label || ''} ${x.note || ''}`)).join(' '));
+      }
+      return parts.join(' ');
     })
     .join(' ');
 }
@@ -151,8 +162,8 @@ test('신년 리포트 — 2027년 5월에 열람하면 27.05 ~ 28.04가 나온�
 });
 
 test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 담는다', () => {
-  // 앱 구조에서는 월별 흐름이 그래프·박스 없이 li 12줄만이다
-  // ("YYYY년 M월 · 간지월 · NN점 — 한 줄 결")
+  // 앱 정본에서는 월별 흐름이 그래프·박스·점수 없이 한 줄 결 목록 12줄이다
+  // ("2026년 11월 · 만드는 것이 남는 달")
   const { report } = sectionsOf('lifetime', NOW);
   const monthSec = report.sections.find((s) => s.id === 'ny-months');
   assert.ok(monthSec, '월별 흐름 섹션');
@@ -161,13 +172,33 @@ test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 �
   eq(list.v.length, 12);
   eq(list.v[0].slice(0, 9), '2026년 11월');
   eq(list.v[11].slice(0, 9), '2027년 10월');
-  for (const text of list.v) {
-    assert.match(text, /^\d{4}년 \d{1,2}월 · \S+월 · \d+점 — .+/, `월별 줄 「${text}」`);
-    const score = Number(text.match(/· (\d+)점 —/)[1]);
-    assert.ok(score >= 0 && score <= 100, `월별 점수 ${score}`);
-  }
+  const labels = rollingMonths(chart.dayStem, { now: NOW }).list.map((m) => m.label);
+  list.v.forEach((text, i) => {
+    assert.match(text, /^\d{4}년 \d{1,2}월 · .+달$/, `월별 줄 「${text}」`);
+    ok(text.startsWith(`${labels[i]} · `), `${labels[i]} 줄 순서 — ${text}`);
+    ok(!/undefined|NaN/.test(text), `월별 줄 빈칸 — ${text}`);
+  });
+  const bodies = list.v.map((x) => x.split(' · ')[1]);
+  assert.ok(new Set(bodies).size >= 8, `월별 결 ${new Set(bodies).size}가지`);
   const ids = report.sections.map((s) => s.id);
   ok(ids.includes('ny-open') && ids.includes('ny-months'), `섹션 ${ids.join(',')}`);
+  // 열두 달 문 요약 3칸 — 가장 좋은 달·힘을 빼야 할 달·기준일, 모두 창 안
+  const openSec = report.sections.find((s) => s.id === 'ny-open');
+  const kvs = openSec.blocks.filter((b) => b.t === 'kv');
+  assert.deepEqual(kvs.map((b) => b.v[0][0]), ['가장 좋은 달', '힘을 빼야 할 달', '기준일']);
+  const shorts = new Set(rollingMonths(chart.dayStem, { now: NOW }).list.map((m) => m.short));
+  for (const b of kvs.slice(0, 2)) {
+    for (const short of b.v[0][1].split(', ')) ok(shorts.has(short), `창 밖 달 ${short}`);
+  }
+  eq(kvs[2].v[0][1], '2026년 11월 오늘 기준', '기준일 칸');
+  // 주의할 달 2곳도 창 안의 달이다
+  const caution = report.sections.find((s) => s.id === 'ny-caution');
+  const cautionList = caution.blocks.find((b) => b.t === 'li');
+  eq(cautionList.v.length, 2, '주의할 달 2곳');
+  for (const text of cautionList.v) {
+    const label = text.split(' · ')[0];
+    ok(labels.includes(label), `주의할 달 창 밖 — ${label}`);
+  }
   // '다섯 가지 올해 운세' 대신 앱 구성 '재물 · 관계 · 일' 3분야가 들어간다
   const points = report.sections.find((s) => s.id === 'ny-points');
   assert.ok(points, '재물 · 관계 · 일 섹션');
@@ -203,18 +234,29 @@ test('신년 운세 — 본문·월별 풀이에 명리 용어 0건 (원국 블�
   ok(!text.includes('사주 온도'), '온도 설명 없음');
 });
 
-test('재회운 — 표와 흐름이 같은 창(결제일부터 열두 달)을 쓴다', () => {
-  // 앱 구조에서는 월별 표가 걷어지고 월별 흐름 li 12줄만 남는다
+test('재회운 — 시기 문단이 결제일부터 열두 달 창 안에서 짚는다', () => {
+  // 앱 정본에는 월별 표·목록이 없다. 대신 이어지기 쉬운 달·피할 달·이번 달
+  // 세 문단이 결제일이 속한 달부터 열두 달 창 안의 달을 짚는지 본다.
   const report = buildReport('reunion', chart, { now: NOW });
   const sec = report.sections.find((s) => s.id === 'rj-when');
-  const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12 && b.v.every((x) => x.includes(' 기운 — ')));
-  ok(list, '열두 달 흐름 목록');
+  assert.ok(sec, '연락이 통하는 문 섹션');
+  const paras = sec.blocks.filter((b) => b.t === 'p').map((b) => b.v);
+  eq(paras.length, 3, '시기 문단 3개');
+  ok(!sec.blocks.some((b) => b.t === 'li' || b.t === 'table'), '옛 월별 목록·표가 남아 있다');
   const sw = rollingMonths(chart.dayStem, { now: NOW });
-  for (const [i, text] of list.v.entries()) {
-    ok(text.startsWith(`${sw.list[i].label} · `), `${sw.list[i].label} 문장 「${text.slice(0, 20)}」`);
-  }
-  const sub = sec.blocks.find((b) => b.t === 'sub');
-  ok(sub.v.includes('2026년 11월') && sub.v.includes('2027년 10월'), `소제목 ${sub.v}`);
-  // 지난 달을 권하지 않는다 — 첫 달이 결제일이 속한 달이다
-  ok(list.v[0].startsWith('2026년 11월'), `첫 달 ${list.v[0].slice(0, 10)}`);
+  const labels = sw.list.map((m) => m.label);
+  const best = (paras[0].match(/(\d{4}년 \d{1,2}월)/) || [])[1];
+  const worst = (paras[1].match(/(\d{4}년 \d{1,2}월)/) || [])[1];
+  eq(best, '2026년 11월', '이어지기 쉬운 달은 결제일이 속한 달');
+  ok(labels.includes(best), `좋은 달 창 안 — ${best}`);
+  ok(labels.includes(worst), `피할 달 창 안 — ${worst}`);
+  ok(paras[2].includes('이번 달이 바로 그 달입니다'), `이번 달 문단 — ${paras[2]}`);
+  // 기준일이 바뀌면 짚는 달도 창을 따라 움직인다
+  const later = buildReport('reunion', chart, { now: MAY });
+  const laterParas = later.sections.find((s) => s.id === 'rj-when').blocks.filter((b) => b.t === 'p').map((b) => b.v);
+  const laterLabels = rollingMonths(chart.dayStem, { now: MAY }).list.map((m) => m.label);
+  const laterBest = (laterParas[0].match(/(\d{4}년 \d{1,2}월)/) || [])[1];
+  const laterWorst = (laterParas[1].match(/(\d{4}년 \d{1,2}월)/) || [])[1];
+  ok(laterLabels.includes(laterBest), `이동한 좋은 달 창 안 — ${laterBest}`);
+  ok(laterLabels.includes(laterWorst), `이동한 피할 달 창 안 — ${laterWorst}`);
 });

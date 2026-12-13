@@ -40,10 +40,18 @@ function jamiOf(c, gender) {
 }
 
 function blockText(b) {
-  if (b.t === 'score') return `${b.label} ${b.note}`;
-  if (Array.isArray(b.items)) return b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ');
-  if (b.v == null) return '';
-  return typeof b.v === 'string' ? b.v : JSON.stringify(b.v);
+  const parts = [];
+  if (b.t === 'lead' && b.head) parts.push(b.head);
+  if (b.title) parts.push(b.title);
+  if (b.sub) parts.push(b.sub);
+  if (b.label) parts.push(b.label);
+  if (b.note) parts.push(b.note);
+  if (b.t === 'table') parts.push((b.head || []).join(' '), (b.rows || []).flat().join(' '));
+  if (Array.isArray(b.items)) {
+    parts.push(b.items.map((it) => (typeof it === 'string' ? it : [it.label, it.value, it.text, it.extra, it.note].filter(Boolean).join(' '))).join(' '));
+  }
+  if (b.v != null) parts.push(typeof b.v === 'string' ? b.v : JSON.stringify(b.v));
+  return parts.join(' ');
 }
 
 const ME = { calendar: 'solar', year: 1992, month: 10, day: 15, hour: 7, minute: 33, gender: 'female' };
@@ -337,8 +345,8 @@ test('무료 맛보기 — 잠금 전에는 첫 카드의 한 줄 글만, 두 �
       }
     });
   }
-  // 원국 카드는 첫 카드 맛보기로 두 블록(원국 그림 + 한 줄)까지
-  eq(buildReport('saju', c, {}).sections[0].freeBlocks, 2, 'saju 원국 카드 맛보기');
+  // 정통 사주 첫 카드는 성격 장 — 맛보기 두 블록(한 줄 + 첫 문단)까지
+  eq(buildReport('saju', c, {}).sections[0].freeBlocks, 2, 'saju 첫 카드(타고난 성격) 맛보기');
 });
 
 test('직업 · 이직운 — 일의 그릇·이직 온도는 같은 입력에 항상 같고, 5장으로 만들어진다', () => {
@@ -363,13 +371,25 @@ test('직업 · 이직운 — 일의 그릇·이직 온도는 같은 입력에 �
   eq(r.sections.length, 5, '일의 그릇·판·지금·타이밍·체크리스트');
   eq(r.sections.map((s) => s.id).join(','), 'cr-vessel,cr-field,cr-now,cr-move,cr-decide');
   eq(r.summary, null, '앱과 같이 요약 없음');
-  const scores = r.sections.flatMap((s) => s.blocks).filter((b) => b.t === 'score');
-  eq(scores.find((b) => b.label.startsWith('일의 그릇 점수')).value, a.fit, '일의 그릇 점수');
-  eq(scores.find((b) => b.label.startsWith('이직 온도')).value, a.move, '이직 온도');
-  const text = r.sections.map((s) => s.blocks.map(blockText).join(' ')).join(' ');
+  // 앱 정본은 점수 블록 없이 판정 문장으로 그릇·이직 온도를 말한다
+  ok(!r.sections.flatMap((s) => s.blocks).some((b) => b.t === 'score'), '점수 블록이 남아 있다');
+  const text = r.sections.map((s) => `${s.heading} ${s.blocks.map(blockText).join(' ')}`).join(' ');
   ok(text.includes('이직'), '이직 이야기가 없다');
   ok(text.includes(a.band.title), '일의 그릇 판정이 본문에 없다');
+  ok(text.includes(a.moveBand.title), '이직 온도 판정이 본문에 없다');
   ok(text.includes('일 자리'), '일 자리 언급이 없다');
+  ok(!/undefined|NaN|\[object/.test(text), '빈칸·자리표시자 없음');
+  // 타이밍 장 요약 3칸 — 제안이 붙는 달·큰 결정을 미룰 달·내 속마음 자리
+  const move = r.sections.find((s) => s.id === 'cr-move');
+  const kvs = move.blocks.filter((b) => b.t === 'kv');
+  eq(kvs.map((b) => b.v[0][0]).join(','), '제안이 붙는 달,큰 결정을 미룰 달,내 속마음 자리', '타이밍 요약 라벨');
+  eq(kvs[0].v[0][1], '2026년 12월', '제안이 붙는 달');
+  eq(kvs[1].v[0][1], '2027년 3월', '큰 결정을 미룰 달');
+  eq(kvs[2].v[0][1], '쥐', '내 속마음 자리');
+  const monthList = move.blocks.find((b) => b.t === 'li');
+  eq(monthList.v.length, 7, '달마다의 일 7줄');
+  ok(monthList.v[0].startsWith('2026년 11월 · '), `월별 첫 줄 ${monthList.v[0].slice(0, 20)}`);
+  ok(monthList.v[6].startsWith('2027년 5월 · '), `월별 끝 줄 ${monthList.v[6].slice(0, 20)}`);
   // 시주가 없어도(시간 미상) 리포트가 만들어진다
   const noHour = chartOf({ calendar: 'solar', year: 1997, month: 3, day: 30, timeUnknown: true, gender: 'male' });
   const r2 = buildReport('career', noHour, {});

@@ -31,6 +31,19 @@ const SHARP = ['상관', '겁재', '편관'];
 const products = ['saju', 'newyear', 'love', 'reunion', 'jami', 'career', 'wealth', 'daewoon', 'lifetime', 'compat', 'bias', 'zodiac-ilju'];
 const extras = { partner, bias, biasName: '차은우', now: NOW };
 
+/** 재회운 시기 장 — 앱 정본은 월별 목록 없이 세 문단으로 시기를 짚는다 */
+function reunionWhen(now = NOW) {
+  const report = buildReport('reunion', chart, { ...extras, now });
+  const sec = report.sections.find((s) => s.id === 'rj-when');
+  const action = report.sections.find((s) => s.id === 'rj-action');
+  const paras = sec ? sec.blocks.filter((b) => b.t === 'p').map((b) => b.v) : [];
+  return {
+    report, sec, action, paras,
+    best: paras[0] && (paras[0].match(/(\d{4}년 \d{1,2}월)/) || [])[1],
+    worst: paras[1] && (paras[1].match(/(\d{4}년 \d{1,2}월)/) || [])[1],
+  };
+}
+
 function tablesOf(productId) {
   const report = buildReport(productId, chart, extras);
   const out = [];
@@ -42,36 +55,49 @@ function tablesOf(productId) {
   return out;
 }
 
-test('재회운 — 마음의 결이 12달 내내 같은 문구로 도배되지 않는다', () => {
-  const report = buildReport('reunion', chart, extras);
-  const sec = report.sections.find((s) => s.id === 'rj-when');
-  assert.ok(sec, '다시 이어지는 시기 섹션');
-  // 앱 구조에서는 월별 표가 걷어지고 월별 흐름이 li 목록 12줄이 되었다
-  const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12);
-  assert.ok(list, '월별 흐름 12줄');
-  const notes = list.v.map((t) => t.split(' 기운 — ')[1]);
-  assert.ok(notes.every((n) => n && n.length >= 4), `빈 칸 없음 ${notes}`);
-  assert.ok(!notes.some((n) => n.includes('관계의 문이 움직임')), '예전 기본값이 남아 있지 않다');
-  const uniq = new Set(notes);
-  assert.ok(uniq.size >= 8, `달마다 다른 결 ${uniq.size}가지 — ${[...uniq].join(' / ')}`);
+test('재회운 — 시기 문단이 기준 달마다 다른 결로 바뀐다', () => {
+  // 앱 정본에는 12달 표·목록이 없다. 대신 기준 달을 바꿔 가며
+  // 이어지기 쉬운 달·피할 달·이번 달 결이 한 문구로 도배되지 않는지 본다.
+  const { sec, paras, best, worst } = reunionWhen();
+  assert.ok(sec, '연락이 통하는 문 섹션');
+  assert.equal(paras.length, 3, '시기 문단 3개');
+  assert.ok(paras.every((x) => x && x.length >= 20), `빈 문단 없음 ${paras}`);
+  assert.ok(!paras.some((x) => x.includes('관계의 문이 움직임') || /undefined|NaN/.test(x)), '예전 기본값·빈칸 없음');
+  assert.equal(best, '2026년 11월', '이어지기 쉬운 달');
+  assert.equal(worst, '2027년 7월', '피할 달');
+  assert.notEqual(best, worst, '좋은 달과 피할 달이 같다');
+
+  const thisMonthKinds = new Set();
+  const bestMonths = new Set();
+  const worstMonths = new Set();
+  for (let m = 1; m <= 12; m += 1) {
+    const r = reunionWhen(new Date(Date.UTC(2027, m - 1, 15, 3, 0))); // 서울 2027년 m월 15일 정오
+    assert.equal(r.paras.length, 3, `2027년 ${m}월 시기 문단`);
+    assert.ok(r.best && r.worst && r.best !== r.worst, `2027년 ${m}월 좋은 달·피할 달`);
+    assert.ok(!r.paras.some((x) => /undefined|NaN|관계의 문이 움직임/.test(x)), `2027년 ${m}월 빈 문구`);
+    // 이번 달 결의 종류만 뽑는다 (조용한 때·말이 세지는 때·연락이 닿는 때·바로 그 달·피하라고 한 달)
+    const kind = (r.paras[2].match(/은 (.+?)입니다|은 (.+?) 때입니다|바로 그 달|피하라고 한 그 달/) || [])[0];
+    thisMonthKinds.add(kind || r.paras[2].slice(0, 24));
+    bestMonths.add(r.best);
+    worstMonths.add(r.worst);
+  }
+  assert.ok(thisMonthKinds.size >= 4, `이번 달 결이 ${thisMonthKinds.size}가지뿐 — ${[...thisMonthKinds].join(' / ')}`);
+  assert.ok(bestMonths.size >= 3, `이어지기 쉬운 달이 ${bestMonths.size}가지뿐`);
+  assert.ok(worstMonths.size >= 2, `피할 달이 ${worstMonths.size}가지뿐`);
 });
 
-test('재회운 — 마음이 물러지는 달·말이 세지는 달 문단과 표가 어긋나지 않는다', () => {
-  const report = buildReport('reunion', chart, extras);
-  const sec = report.sections.find((s) => s.id === 'rj-when');
-  const list = sec.blocks.find((b) => b.t === 'li' && b.v.length === 12);
-  assert.ok(list, '월별 흐름 12줄');
-  // 마무리 문단이 이름 부른 두 달(먼저 안부를 / 한 걸음 물러나세요)과
-  // 그 달의 월별 줄 조언이 서로 모순되지 않아야 한다
-  const closing = sec.blocks.filter((b) => b.t === 'p').map((b) => b.v).join(' ');
-  const firstMatch = closing.match(/(\d{4}년 \d{1,2}월)에는 먼저 안부를/);
-  const backMatch = closing.match(/(\d{4}년 \d{1,2}월)에는 한 걸음 물러나세요/);
-  assert.ok(firstMatch && backMatch, `마무리 문단 ${closing}`);
-  const byMonth = Object.fromEntries(list.v.map((t) => [t.slice(0, t.indexOf(' · ')), t]));
-  const firstLine = byMonth[firstMatch[1]];
-  const backLine = byMonth[backMatch[1]];
-  assert.ok(firstLine && !/연락을 끊은 채로|기대는 접어/.test(firstLine), `${firstMatch[1]} 먼저 안부 달인데 물러나는 줄 — ${firstLine}`);
-  assert.ok(backLine && !/안부가 답으로 돌아오기|예전 대화가 떠오르는/.test(backLine), `${backMatch[1]} 물러나는 달인데 연락 줄 — ${backLine}`);
+test('재회운 — 이어지기 쉬운 달·피할 달 문단과 행동 장이 어긋나지 않는다', () => {
+  const { paras, best, worst, action } = reunionWhen();
+  assert.ok(action, '먼저 연락할까 섹션');
+  const actionText = action.blocks.filter((b) => b.t === 'p').map((b) => b.v).join(' ');
+  assert.ok(actionText.includes(`${best}을 눈여겨보십시오`), `행동 장 좋은 달 — ${actionText}`);
+  assert.ok(actionText.includes(`${worst}만은 피하십시오`), `행동 장 피할 달 — ${actionText}`);
+  // 기준 달(2026년 11월)이 곧 이어지기 쉬운 달이라 이번 달 문단이 그렇게 말한다
+  assert.ok(paras[2].includes('이번 달이 바로 그 달입니다'), `이번 달 문단 — ${paras[2]}`);
+  // 기준 달이 피할 달이면 이번 달 문단도 피하라고 말한다
+  const inWorst = reunionWhen(new Date(Date.UTC(2027, 6, 15, 3, 0))); // 서울 2027년 7월
+  assert.equal(inWorst.worst, '2027년 7월');
+  assert.ok(inWorst.paras[2].includes('피하라고 한 그 달'), `피할 달 이번 달 문단 — ${inWorst.paras[2]}`);
 });
 
 test('reunionMonthNote — 십성·일지 관계로 결이 갈린다', () => {
@@ -116,11 +142,9 @@ function require_relation(month, c) {
 }
 
 test('모든 리포트 — 월별 줄의 결이 상수 하나로 떨어지지 않는다', () => {
-  // 2026-12-08 앱 미러링으로 월별 표가 걷어지고 월별 흐름이 li 목록이 되었다.
-  // 표의 '문구 열' 대신 li 목록의 결(— 뒤 한 줄)이 달마다 달라지는지 본다.
-  // 십성·일지 관계로 결이 갈리는 것은 reunionMonthNote 단위 테스트에서 본다.
+  // 앱 정본 월별 모양: 직업·재물 목록 7줄, 평생 월별 흐름 12줄, 연애 막대 결 7개.
+  // 재회운은 목록이 없어 위 테스트에서 기준 달을 바꿔 가며 결을 본다.
   const lists = [
-    { pid: 'reunion', count: 12, need: 8 },
     { pid: 'career', count: 7, need: 5 },
     { pid: 'wealth', count: 7, need: 5 },
     { pid: 'lifetime', count: 12, need: 8 },
@@ -130,20 +154,35 @@ test('모든 리포트 — 월별 줄의 결이 상수 하나로 떨어지지 �
     const report = buildReport(pid, chart, extras);
     const list = report.sections
       .flatMap((s) => s.blocks)
-      .find((b) => b.t === 'li' && b.v.length === count && b.v.every((x) => x.includes(' — ')));
+      .find((b) => b.t === 'li' && b.v.length === count && b.v.every((x) => x.includes(' · ')));
     assert.ok(list, `${pid} 월별 흐름 ${count}줄`);
-    const notes = list.v.map((t) => t.split(' — ').slice(1).join(' — '));
+    const notes = list.v.map((x) => x.split(' · ').slice(1).join(' · '));
     assert.ok(notes.every((n) => n && n.length >= 4), `${pid} 빈 결 없음`);
-    assert.ok(!notes.some((n) => n.includes('관계의 문이 움직임')), `${pid} 예전 기본값 없음`);
+    assert.ok(!notes.some((n) => n.includes('관계의 문이 움직임') || /undefined|NaN/.test(n)), `${pid} 예전 기본값·빈칸 없음`);
     const uniq = new Set(notes);
     checked.push(`${pid}: ${uniq.size}가지`);
     assert.ok(uniq.size >= need, `${pid} 월별 결이 ${uniq.size}가지뿐 (${[...uniq].join(' / ')})`);
   }
-  // 남은 표(대운 표 3종)도 마지막 열이 상수 하나로 떨어지지 않는다
+  // 연애운 막대 결도 한 가지로 도배되지 않는다
+  const love = buildReport('love', chart, extras);
+  const notes = love.sections.find((s) => s.id === 'lf-when').blocks
+    .filter((b) => b.t === 'bar').map((b) => b.v[0].note);
+  assert.equal(notes.length, 7, '연애 막대 7달');
+  assert.ok(new Set(notes).size >= 5, `연애 막대 결 ${new Set(notes).size}가지`);
+  checked.push(`love: ${new Set(notes).size}가지`);
+  // 남은 표가 있으면 마지막 열이, 자미두수 목록이면 풀이가 상수 하나로 떨어지지 않는다
   for (const pid of ['daewoon', 'lifetime']) {
     for (const { sec, table } of tablesOf(pid)) {
       const col = table.rows.map((r) => r[r.length - 1]);
       assert.ok(new Set(col).size >= 3, `${pid}/${sec.id} 표 마지막 열 ${new Set(col).size}가지`);
+    }
+    const report = buildReport(pid, chart, extras);
+    for (const sec of report.sections) {
+      for (const b of sec.blocks) {
+        if (b.t !== 'jami' || !b.items || b.items.length < 3) continue;
+        const texts = b.items.map((it) => it.text);
+        assert.ok(new Set(texts).size >= 3, `${pid}/${sec.id} 자미두수 풀이 ${new Set(texts).size}가지`);
+      }
     }
   }
   assert.ok(checked.length >= 4, `검사한 월별 목록 ${checked.length}개\n${checked.join('\n')}`);

@@ -2090,6 +2090,11 @@ function renderBlock(b) {
   switch (b.t) {
     case 'p':
       return `<p>${esc(b.v)}</p>`;
+    case 'lead': {
+      /* 문장 앞 핵심 구절(head)만 강조 — head는 본문 앞부분과 글자 단위로 같다 */
+      const rest = b.head && b.v.startsWith(b.head) ? b.v.slice(b.head.length) : b.v;
+      return `<p>${b.head ? `<b>${esc(b.head)}</b>` : ''}${esc(rest)}</p>`;
+    }
     case 'q':
       return `<blockquote>${esc(b.v)}</blockquote>`;
     case 'sub':
@@ -2097,7 +2102,7 @@ function renderBlock(b) {
     case 'li':
       return `<ul>${b.v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
     case 'kv':
-      return `<dl class="kv-grid">${b.v.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+      return `<dl class="kv-grid">${b.v.map(([k, v, text]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${text ? `<p style="margin:4px 0 0">${esc(text)}</p>` : ''}</dd></div>`).join('')}</dl>`;
     case 'bar':
       return `<div class="bars">${b.v
         .map((x) => {
@@ -2130,12 +2135,15 @@ function renderBlock(b) {
         : b.list
           ? `<ul class="rp-box__list">${b.v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
           : b.v.map((x) => `<p class="rp-box__p">${esc(x)}</p>`).join('');
-      return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${sub}${body}</div>`;
+      const items = Array.isArray(b.items) && b.items.length
+        ? `<ul class="rp-box__list">${b.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+        : '';
+      return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${sub}${body}${items}</div>`;
     }
     case 'jami': {
       // items 형태(자미두수 심층·평생·대운 나이대) — 세로 목록으로 렌더링
       if (Array.isArray(b.items)) {
-        return `<div class="rp-box"><dl class="rp-box__rows">${b.items.map((it) => `<div><dt>${esc(it.label)}</dt><dd><b>${esc(it.value)}</b><p style="margin:4px 0 0">${esc(it.text)}</p></dd></div>`).join('')}</dl></div>`;
+        return `<div class="rp-box"><dl class="rp-box__rows">${b.items.map((it) => `<div><dt>${esc(it.label)}</dt><dd><b>${esc(it.value)}</b><p style="margin:4px 0 0">${esc(it.text)}</p>${it.extra ? `<p style="margin:4px 0 0">${esc(it.extra)}</p>` : ''}</dd></div>`).join('')}</dl>${b.note ? `<p class="rp-box__p">${esc(b.note)}</p>` : ''}</div>`;
       }
       return renderJamiBoard(b.jami || b);
     }

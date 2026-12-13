@@ -152,15 +152,49 @@ test('명반판 — 명궁·신궁 배지, 공궁 차입, 사화 배지, 길성�
   assert.ok(html.includes('명궁 未 공궁 · 丑 천동·거문 차입'), '가운데 공궁 안내');
 });
 
-test('자미두수 목록 — 심층 리포트의 열두 자리 전체 읽기와 평생 리포트 자미두수 장이 같은 목록을 쓴다', () => {
+test('자미두수 목록 — 심층 리포트가 열두 자리를 장별로 나눠 읽고 평생 리포트 자미두수 장과 같은 라벨을 쓴다', () => {
   const jami = buildReport('jami', computeChart(SIYEON), { jami: J });
-  const twelve = jami.sections.find((s) => s.id === 'jm-palaces');
-  assert.ok(twelve, '12궁 전체 읽기 장이 있다');
-  assert.equal(twelve.blocks[0].t, 'jami', '첫 블록이 자미두수 목록');
-  assert.equal(twelve.blocks[0].items.length, 12, '열두 자리 모두');
-  assert.equal(twelve.blocks.some((b) => b.t === 'table'), false, '세로 12행 표 없음');
-  assert.equal(twelve.freeBlocks, 0, '미결제 상태에서는 12궁 목록도 가려야 한다 — 2장 이후는 제목만');
-  assert.ok(twelve.blocks[0].items.every((it) => !it.label.includes('궁')), '자리 이름에 궁 이름이 없다');
+  // 앱 정본은 12궁 전체 읽기 한 장이 아니라 주제별 7장이다
+  assert.deepEqual(jami.sections.map((s) => s.id),
+    ['jm-myeong', 'jm-sahua', 'jm-love', 'jm-money', 'jm-daewoon', 'jm-lucky', 'jm-trap']);
+  assert.equal(jami.sections.some((s) => s.blocks.some((b) => b.t === 'table')), false, '세로 12행 표 없음');
+  // 첫 장부터 자미두수 목록이라 미결제 맛보기는 0블록이다
+  for (const sec of jami.sections) assert.equal(sec.freeBlocks, 0, `${sec.id} 미결제 공개 블록`);
+
+  const itemsOf = (id) => {
+    const sec = jami.sections.find((s) => s.id === id);
+    assert.ok(sec, `${id} 장이 있다`);
+    const block = sec.blocks.find((b) => b.t === 'jami');
+    assert.ok(block, `${id} 자미두수 목록 블록`);
+    return block.items;
+  };
+  assert.deepEqual(itemsOf('jm-myeong').map((it) => it.label), ['삶의 중심 자리', '마음·몸의 자리']);
+  assert.equal(itemsOf('jm-sahua').length, 4, '핵심 4대 포인트');
+  assert.deepEqual(itemsOf('jm-love').map((it) => it.label), ['배우자 자리', '자녀 자리']);
+  assert.deepEqual(itemsOf('jm-money').map((it) => it.label), ['돈 자리', '일 자리']);
+  assert.equal(itemsOf('jm-daewoon').length, 8, '10년 대한 8구간');
+  assert.ok(itemsOf('jm-lucky').length >= 1, '도와주는 별 지도');
+  assert.ok(itemsOf('jm-trap').length >= 1, '함정과 처방');
+
+  // 열두 자리가 장들을 통틀어 모두 나온다 (자리 이름에 궁 이름은 붙지 않는다)
+  const placeLabels = new Set([
+    ...itemsOf('jm-myeong'), ...itemsOf('jm-love'), ...itemsOf('jm-money'),
+    ...itemsOf('jm-lucky'), ...itemsOf('jm-trap'),
+  ].map((it) => it.label));
+  for (const label of ['삶의 중심 자리', '배우자 자리', '자녀 자리', '돈 자리', '일 자리',
+    '형제·친구 자리', '건강 자리', '바깥 활동 자리', '부모 자리', '집 자리']) {
+    assert.ok(placeLabels.has(label), `${label}가 열두 자리 읽기에 없다`);
+  }
+  assert.ok(placeLabels.size >= 12, `자리 종류 ${placeLabels.size}가지`);
+  for (const label of placeLabels) assert.ok(!label.includes('궁'), `자리 이름에 궁 이름 — ${label}`);
+  for (const sec of jami.sections) {
+    for (const b of sec.blocks) {
+      for (const it of b.items || []) {
+        assert.ok(it.label && it.text && it.text.length > 10, `${sec.id}/${it.label} 빈 풀이`);
+        assert.ok(!/undefined|NaN/.test(`${it.label} ${it.value} ${it.text} ${it.extra || ''} ${it.note || ''}`), `${sec.id}/${it.label} 빈칸`);
+      }
+    }
+  }
 
   const life = buildReport('lifetime', computeChart(SIYEON), { jami: J, now: new Date('2026-11-22T15:00:00+09:00') });
   const sec = life.sections.find((s) => s.id === 'lt-jami');
@@ -168,6 +202,9 @@ test('자미두수 목록 — 심층 리포트의 열두 자리 전체 읽기와
   assert.equal(sec.blocks[0].t, 'jami', '자미두수 장도 목록 형태');
   assert.equal(sec.blocks[0].items.length, 3, '삶의 중심·배우자·돈 자리 셋');
   assert.deepEqual(sec.blocks[0].items.map((it) => it.label), ['삶의 중심 자리', '배우자 자리', '돈 자리']);
+  // 평생 장의 세 자리는 심층 리포트에도 같은 라벨로 나온다
+  for (const it of sec.blocks[0].items) assert.ok(placeLabels.has(it.label), `평생 ${it.label}가 심층 목록에 없다`);
+  assert.equal(sec.blocks[0].items[0].value, itemsOf('jm-myeong')[0].value, '삶의 중심 자리 값 일치');
 });
 
 test('명반판 — 명궁에 주성이 있으면 공궁 문구 없이 주성 이름을 남긴다', () => {

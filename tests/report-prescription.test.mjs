@@ -28,9 +28,25 @@ const jami = computeJami({
 const extras = { jami, partner, partnerJami: null, bias, biasName: '차은우', now: new Date('2026-11-22T19:50:00+09:00') };
 
 /** 화면에 그려질 모든 문구 */
+function blockText(b) {
+  const parts = [];
+  if (b.t === 'lead' && b.head) parts.push(b.head);
+  if (b.title) parts.push(b.title);
+  if (b.sub) parts.push(b.sub);
+  if (b.label) parts.push(b.label);
+  if (b.note) parts.push(b.note);
+  if (b.t === 'table') parts.push((b.head || []).join(' '), (b.rows || []).flat().join(' '));
+  if (Array.isArray(b.items)) {
+    parts.push(b.items.map((it) => (typeof it === 'string' ? it : [it.label, it.value, it.text, it.extra, it.note].filter(Boolean).join(' '))).join(' '));
+  }
+  if (Array.isArray(b.v)) {
+    parts.push(b.v.map((x) => (typeof x === 'string' ? x : Array.isArray(x) ? x.join(' ') : `${x.label || ''} ${x.note || ''}`)).join(' '));
+  } else if (typeof b.v === 'string') parts.push(b.v);
+  return parts.join(' ');
+}
 function reportText(report) {
   return report.sections
-    .map((sec) => [sec.heading, ...sec.blocks.map((b) => (Array.isArray(b.v) ? b.v.flat().join(' ') : b.v || ''))].join(' '))
+    .map((sec) => [sec.heading, sec.kicker, ...sec.blocks.map(blockText)].join(' '))
     .join(' ');
 }
 
@@ -51,7 +67,7 @@ test('유료 리포트 12종 + 평생 리포트 — TODAY 처방 섹션이 하�
 
 test('최애궁합 — 오늘 처방(행운 색·숫자) 대신 궁합 내용 네 장으로 끝난다', () => {
   const report = buildReport('bias', chart, extras);
-  assert.deepEqual(report.sections.map((s) => s.id), ['bi-six', 'bi-top3', 'bi-first', 'bi-us']);
+  assert.deepEqual(report.sections.map((s) => s.id), ['bi-six', 'bi-us', 'bi-first', 'bi-jami']);
   const text = reportText(report);
   assert.ok(!text.includes('행운의 색'), '행운의 색 카드가 남아 있다');
   assert.ok(!text.includes('행운의 숫자'), '행운의 숫자 카드가 남아 있다');

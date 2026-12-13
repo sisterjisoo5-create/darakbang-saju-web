@@ -86,22 +86,37 @@ test('한 줄 요약 HTML — 값 셋이 한 줄(구분선)로 붙고 <br>·줄�
   assert.equal(wonyoukLineHTML([]), '', '값이 없으면 그리지 않는다');
 });
 
-test('기본·대운·평생 리포트가 앱 원국(4기둥 카드 + 설명 3줄)을 쓴다', () => {
-  // 2026-12-08 앱 미러링: 유료 3종 원국은 한 줄 요약(oneline)·인용(q)이 아니라
-  // 앱 설명 3줄(간지·일간 / 온도·강한 오행·비어 있는 오행 / 띠·일주 결)이다.
-  // 신년운세는 기존 웹 원국(oneline + q)을 그대로 쓴다 — 아래 테스트 참조.
-  for (const id of ['saju', 'daewoon', 'lifetime']) {
-    const { section } = wonyoukSection(id);
-    assert.ok(section, `${id} — 원국 섹션`);
-    assert.equal(section.id, 'wonguk', `${id} — 앱 원국 섹션`);
-    assert.equal(section.blocks[0].t, 'ming', `${id} — 4기둥 카드`);
-    assert.equal(section.blocks[1].t, 'p', `${id} — 설명 1줄`);
-    assert.equal(section.blocks[1].v, '신미년 · 계사월 · 정축일 · 기유시. 일간은 정 — 화 기운을 품은 사주입니다.', `${id} — 간지·일간 줄`);
-    assert.equal(section.blocks[2].v, '사주의 온도는 25.6°C, 따뜻한 사주입니다. 토가 가장 강하고 목이 비어 있습니다.', `${id} — 온도·오행 줄`);
-    assert.equal(section.blocks[3].v, '태어난 띠는 양, 일주는 붉은 소입니다.', `${id} — 띠·일주 줄`);
-    assert.equal(section.blocks.some((b) => b.t === 'table' || b.t === 'kv'), false, `${id} — 표·kv 없음`);
-    assert.equal(section.blocks.some((b) => b.t === 'oneline' || b.t === 'q'), false, `${id} — 한 줄 요약·인용 없음`);
-  }
+test('평생은 앱 원국(4기둥 카드 + 설명 3문단), 정통·대운은 성격·타이밍 장으로 열린다', () => {
+  // 앱 정본: 평생 종합만 원국 장(wonguk)으로 시작하고, 정통 사주는 타고난 성격,
+  // 10년 대운은 지금 내 타이밍 장으로 시작한다. 신년운세는 웹 원국을 그대로 쓴다.
+  const life = wonyoukSection('lifetime');
+  assert.ok(life.section, 'lifetime — 원국 섹션');
+  assert.equal(life.section.id, 'wonguk', 'lifetime — 앱 원국 섹션');
+  assert.equal(life.section.heading, '내 원국 여덟 글자');
+  assert.deepEqual(life.section.blocks.map((b) => b.t), ['ming', 'p', 'p', 'p'], '4기둥 카드 + 설명 3문단');
+  assert.ok(life.section.blocks[1].v.startsWith('신미년 · 계사월 · 정축일 · 기유시. 여덟 글자를 펼치면 중심에는 정화'),
+    `간지·일간 문단 — ${life.section.blocks[1].v.slice(0, 60)}`);
+  assert.ok(life.section.blocks[2].v.includes('사주의 온도는 25.6°C, 따뜻한 사주입니다'),
+    `온도 문단 — ${life.section.blocks[2].v.slice(0, 60)}`);
+  assert.ok(life.section.blocks[2].v.includes('다지는 기운') && life.section.blocks[2].v.includes('자라는 기운'),
+    '강한 기운·비어 있는 기운 문단');
+  assert.ok(life.section.blocks[3].v.includes('태어난 띠는 양') && life.section.blocks[3].v.includes('붉은 소'),
+    `띠·일주 문단 — ${life.section.blocks[3].v.slice(0, 60)}`);
+  assert.equal(life.section.blocks.some((b) => b.t === 'table' || b.t === 'kv'), false, 'lifetime — 표·kv 없음');
+  assert.equal(life.section.blocks.some((b) => b.t === 'oneline' || b.t === 'q'), false, 'lifetime — 한 줄 요약·인용 없음');
+
+  const chart = chartOf(ME);
+  const saju = buildReport('saju', chart, {});
+  assert.equal(saju.sections.some((s) => s.id === 'wonguk' || s.id === 'wonyouk'), false, 'saju — 원국 장 없음');
+  assert.equal(saju.sections[0].id, 'saju-personality', 'saju — 첫 장은 타고난 성격');
+  assert.ok(saju.sections[0].heading.includes('타고난 성격'), saju.sections[0].heading);
+  assert.deepEqual(saju.sections[0].blocks.slice(0, 2).map((b) => b.t), ['oneline', 'p'], 'saju 첫 장 맛보기 블록');
+
+  const daewoon = buildReport('daewoon', chart, {});
+  assert.equal(daewoon.sections.some((s) => s.id === 'wonguk' || s.id === 'wonyouk'), false, 'daewoon — 원국 장 없음');
+  assert.equal(daewoon.sections[0].id, 'dw-timing', 'daewoon — 첫 장은 지금 내 타이밍');
+  assert.ok(daewoon.sections[0].heading.includes('지금 내 타이밍'), daewoon.sections[0].heading);
+  assert.deepEqual(daewoon.sections[0].blocks.slice(0, 2).map((b) => b.t), ['oneline', 'p'], 'daewoon 첫 장 맛보기 블록');
 });
 
 test('신년운세는 기존 웹 원국(4기둥 카드 + 한 줄 요약)을 쓴다', () => {

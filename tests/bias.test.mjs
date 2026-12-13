@@ -1,6 +1,7 @@
 // 최애궁합 — 상품 정의 · 6글자(생시 모름) 계산 · 점수 · 4장 구성 · 무료 맛보기 검증
-// 2026-12-08 앱 미러링: 구 웹의 설렘 요약 박스(4줄)·커플룩·데이트는 앱에 없어서
-// 걷어내고, 앱 4장(여섯 글자·TOP 3·첫 만남·연애 궁합) 구조로 단언을 바꿨다.
+// 2026-12-11~12 앱 정본 개편: 여섯 글자·TOP 3 장은 사라지고
+// 사용법(bi-six) → 케미(bi-us) → 첫 만남의 기록(bi-first) → 자미두수 최애 자리(bi-jami)
+// 4카드 구조다. 아래 단언은 그 실제 출력 구조를 본다.
 // 실행: npm test
 
 import test from 'node:test';
@@ -32,8 +33,18 @@ const BIAS_UNKNOWN = { calendar: 'solar', year: 1997, month: 3, day: 30, timeUnk
 const BIAS_OTHER = { calendar: 'solar', year: 2004, month: 8, day: 31, timeUnknown: true, gender: 'female' };
 
 function blockText(b) {
-  if (b.v == null) return '';
-  return typeof b.v === 'string' ? b.v : JSON.stringify(b.v);
+  const parts = [];
+  if (b.t === 'lead' && b.head) parts.push(b.head);
+  if (b.title) parts.push(b.title);
+  if (b.sub) parts.push(b.sub);
+  if (b.label) parts.push(b.label);
+  if (b.note) parts.push(b.note);
+  if (b.t === 'table') parts.push((b.head || []).join(' '), (b.rows || []).flat().join(' '));
+  if (Array.isArray(b.items)) {
+    parts.push(b.items.map((it) => (typeof it === 'string' ? it : [it.label, it.value, it.text, it.extra, it.note].filter(Boolean).join(' '))).join(' '));
+  }
+  if (b.v != null) parts.push(typeof b.v === 'string' ? b.v : JSON.stringify(b.v));
+  return parts.join(' ');
 }
 function reportText(r) {
   return r.sections.map((s) => `${s.heading} ${s.blocks.map(blockText).join(' ')}`).join(' ');
@@ -83,97 +94,105 @@ test('최애궁합 점수 — 결정론적이고 최애가 다르면 값도 달�
   ok(r1.axes.length === 5 && r1.axes.every((x) => x.value >= 0 && x.value <= 100));
 });
 
-test('최애궁합 리포트 — 4장이 여섯 글자 → TOP 3 → 첫 만남 → 연애 궁합 순서로 놓인다', () => {
+test('최애궁합 리포트 — 4장이 사용법 → 케미 → 첫 만남의 기록 → 자미두수 최애 자리 순서로 놓인다', () => {
   const me = chartOf(ME);
   const bias = chartOf(BIAS_UNKNOWN);
   const r = buildReport('bias', me, { bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') });
   ok(r && r.sections.length === 4, `섹션 ${r && r.sections.length}`);
-  eq(r.sections.map((s) => s.id).join(','), 'bi-six,bi-top3,bi-first,bi-us');
+  eq(r.sections.map((s) => s.id).join(','), 'bi-six,bi-us,bi-first,bi-jami');
+  eq(r.sections.map((s) => s.heading).join(' | '),
+    '차은우 사용법, 마음과 취향 | 두 사람의 케미 | 첫 만남의 기록 | 자미두수로 보는 내가 끌리는 최애 자리');
+  eq(r.sections.map((s) => s.blocks.length).join(','), '10,12,7,2', '장별 블록 수');
+  // 첫 카드만 맛보기 2블록, 두 번째 카드부터 0블록 (잠금 정책)
+  eq(r.sections.map((s) => s.freeBlocks).join(','), '2,0,0,0', '미결제 공개 블록');
 
-  const heads = [
-    ['여섯 글자'],
-    ['찰떡인 일주 TOP 3'],
-    ['우리의 첫 만남은'],
-    ['그래서 나랑 연애하면'],
-  ];
-  heads.forEach((parts, i) => parts.forEach((h) => ok(r.sections[i].heading.includes(h), `${i + 1}번 제목 → ${r.sections[i].heading}`)));
-
-  for (const sec of r.sections) {
-    ok(sec.blocks.length >= (sec.id === 'bi-first' ? 4 : sec.id === 'bi-six' ? 6 : 7), `${sec.id} 블록 부족(${sec.blocks.length})`);
-    eq(sec.freeBlocks, 0, `${sec.id} 미결제 공개 블록`);
-  }
   const text = reportText(r);
   const nameHits = (text.match(/차은우/g) || []).length;
   ok(nameHits >= 5, `이름 노출 ${nameHits}회`);
-  ok(text.includes('2026') && text.includes('2027'), '2026~2027 달 표기');
+  ok(text.includes('2027'), '2027 달·날짜 표기');
+  ok(!/undefined|NaN|\[object/.test(text), '빈칸·자리표시자 없음');
+  // 사라진 옛 장(TOP 3·여섯 글자)은 본문에 남지 않는다
+  ok(!text.includes('TOP 3') && !text.includes('여섯 글자') && !text.includes('찰떡'), '옛 TOP 3·여섯 글자 문구가 남아 있다');
 
-  // 1장 — 여섯 글자 kv + 성격 다섯 줄(온도·역할군 포함)
+  // 1장 사용법 — 일주 동물·강한 기운·서운한 지점·풀리는 말
   const first = r.sections[0].blocks.map(blockText).join(' ');
-  ok(first.includes('여섯 글자'), '1장에 여섯 글자 요약이 없다');
-  ok(first.includes('사주 온도'), '1장에 사주 온도가 없다');
-  const sixKv = r.sections[0].blocks.find((b) => b.t === 'kv');
-  ok(sixKv, '1장 여섯 글자 kv가 없다');
-  eq(sixKv.v[0][0], '여섯 글자', '1장 kv 라벨');
-  eq(sixKv.v[0][1], '정축 · 계묘 · 신미', '1장 여섯 글자 값');
-  eq(r.sections[0].blocks.filter((b) => b.t === 'p').length, 5, '1장 성격 다섯 줄');
+  ok(first.includes('하얀 양'), '1장에 일주 동물이 없다');
+  ok(first.includes('토 기운'), '1장에 가장 강한 기운이 없다');
+  eq(r.sections[0].blocks.filter((b) => b.t === 'sub').map((b) => b.v).join(','),
+    '서운할 때, 마음이 접히는 곳,이 말 한마디면 풀리는 순간', '1장 소제목');
+  eq(r.sections[0].blocks.filter((b) => b.t === 'p').length, 8, '1장 문단 수');
+  ok(!r.sections[0].blocks.some((b) => b.t === 'kv'), '1장에 옛 여섯 글자 kv가 남아 있다');
 
-  // 3장 — 계절·장소·시간이 한 줄 요약 + 문단 네 개로
-  const firstSec = r.sections[2].blocks.map(blockText).join(' ');
-  ok(firstSec.includes('계절은 봄'), '3장 계절이 없다');
-  ok(firstSec.includes('장소는 동쪽'), '3장 장소가 없다');
-  ok(firstSec.includes('시간은 오전 11시'), '3장 시간이 없다');
-
-  // 4장 — 점수·오행 케미 표·엇박자·빛나는 달·다가가는 법
-  const us = r.sections[3].blocks;
-  ok(us.some((b) => b.t === 'score'), '4장에 궁합 점수가 없다');
-  ok(us.map(blockText).join(' ').includes('조심할 엇박자'), '4장에 엇박자가 없다');
-  ok(us.map(blockText).join(' ').includes('둘이 빛나는 달'), '4장에 빛나는 달이 없다');
-  ok(us.map(blockText).join(' ').includes('이렇게 다가가세요'), '4장에 다가가는 법이 없다');
+  // 2장 케미 — 막대 4개 + 닮은 점·다른 점·채워 주는 자리·빛나는 달
+  const us = r.sections[1].blocks;
+  eq(us.filter((b) => b.t === 'bar').map((b) => b.v[0].label).join(','),
+    '설렘 지수,속마음 끌림,오행 케미,기운 보완', '2장 케미 막대');
+  eq(us.filter((b) => b.t === 'sub').map((b) => b.v).join(' | '),
+    '닮은 점, 설명하지 않아도 통하는 곳 | 다른 점, 속도가 어긋나는 지점 | 서로 채워 주는 자리 | 2027년 두 분의 기운이 가장 빛나는 달, 3월 · 8월',
+    '2장 소제목');
+  ok(us.map(blockText).join(' ').includes('온도 차이는 3.9도'), '2장에 온도 차이가 없다');
   ok(!us.map(blockText).join(' ').includes('숨 고를 달'), '앱에 없는 숨 고를 달이 있다');
-  const shine = us.filter((b) => b.t === 'kv');
-  eq(shine.length, 3, '빛나는 달 3개');
-  eq(shine.map((b) => b.v[0][0]).join(','), '2027년 8월,2027년 3월,2027년 6월', '빛나는 달 순서');
-  ok(shine[0].v[0][1].includes('81점') && shine[1].v[0][1].includes('77점') && shine[2].v[0][1].includes('75점'), '빛나는 달 점수');
+
+  // 3장 첫 만남의 기록 — 날짜 소제목 + 서사 문단 6개
+  const firstSec = r.sections[2];
+  eq(firstSec.blocks[0].t, 'sub', '3장 첫 블록은 날짜 소제목');
+  eq(firstSec.blocks[0].v, '2027년 1월 17일 일요일, 두 분이 마주칠 가능성이 가장 높은 날', '3장 날짜');
+  eq(firstSec.blocks.filter((b) => b.t === 'p').length, 6, '3장 서사 문단 수');
+  ok(firstSec.blocks.map(blockText).join(' ').includes('차은우가 서 있었다'), '3장에 만남 장면이 없다');
+
+  // 4장 자미두수 — 내 자미두수가 없으면 게이트 안내 2문단
+  const jamiSec = r.sections[3].blocks.map(blockText).join(' ');
+  ok(jamiSec.includes('부처궁과 교우궁'), '4장에 끌리는 자리 안내가 없다');
+  ok(jamiSec.includes('최애의 태어난 시간은 몰라도 됩니다'), '4장 게이트 안내');
 });
 
-test('최애궁합 리포트 — 맨 위 요약 카드 없이 1장 여섯 글자부터 열린다', () => {
+test('최애궁합 리포트 — 맨 위 요약 카드 없이 1장 사용법부터 열린다', () => {
   const me = chartOf(ME);
   const bias = chartOf(BIAS_UNKNOWN);
-  const r = buildReport('bias', me, { bias, biasName: '차은우' });
+  const r = buildReport('bias', me, { bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') });
   eq(r.preview, undefined, '상단 맛보기 카드 데이터가 남아 있다');
-  eq(r.sections[0].id, 'bi-six', '첫 장은 여섯 글자');
-  eq(r.sections[0].heading, '차은우의 여섯 글자', '첫 카드 제목은 최애의 여섯 글자');
+  eq(r.sections[0].id, 'bi-six', '첫 장은 사용법');
+  eq(r.sections[0].heading, '차은우 사용법, 마음과 취향', '첫 카드 제목');
   eq(r.summary, null, '앱과 같이 요약 없음');
-  const score = r.sections[3].blocks.find((b) => b.t === 'score');
-  ok(score && score.value >= 0 && score.value <= 100, '4장 점수 블록에 궁합 점수가 있다');
+  // 궁합 판정은 부제에 실리고, 본문에는 점수 블록이 따로 없다
+  const reading = biasReading(me, bias);
+  eq(r.subtitle, `${reading.band.title} · ${reading.band.short}`, '부제 판정');
+  ok(!r.sections.flatMap((s) => s.blocks).some((b) => b.t === 'score'), '본문에 점수 블록이 남아 있다');
 });
 
-test('연애 궁합 — 오행 케미 표는 다섯 오행 × 메모, 메모가 한 가지로 도배되지 않는다', () => {
-  // 구 웹의 커플룩(소재·하의·컬러 시밀러 룩)은 앱에 없다. 앱 4장의 오행 케미 표가
-  // 그 자리를 대신한다 — 다섯 오행마다 "나 · 그 사람" 개수와 메모가 들어간다.
+test('두 사람의 케미 — 막대 4개와 채워 주는 자리가 최애마다 달라진다', () => {
+  // 옛 오행 케미 표(다섯 오행 × 메모)는 앱 개편으로 사라졌다.
+  // 대신 케미 막대 4개와 '서로 채워 주는 자리' 문단이 그 자리를 대신한다.
   const me = chartOf(ME);
-  const tableOf = (bias) => buildReport('bias', me, { bias, biasName: '차은우' })
-    .sections[3].blocks.find((b) => b.t === 'table');
-  const table = tableOf(chartOf(BIAS_UNKNOWN));
-  eq(table.head.join(','), '오행,나 · 그 사람,메모');
-  eq(table.rows.length, 5, '다섯 오행');
-  eq(table.rows.map((r) => r[0]).join(','), '목,화,토,금,수');
-  for (const row of table.rows) ok(/^\d+개 · \d+개$/.test(row[1]), `개수 표기 — ${row[1]}`);
-  const memos = new Set(table.rows.map((r) => r[2]));
-  ok(memos.size >= 2, `메모가 한 가지뿐 — ${[...memos]}`);
-  ok(!table.rows.some((r) => r.some((x) => x.includes('undefined'))), '빈 칸 없음');
+  const usOf = (bias) => buildReport('bias', me, { bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') }).sections[1];
+  const us = usOf(chartOf(BIAS_UNKNOWN));
+  const bars = us.blocks.filter((b) => b.t === 'bar').map((b) => b.v[0]);
+  eq(bars.map((x) => x.label).join(','), '설렘 지수,속마음 끌림,오행 케미,기운 보완');
+  eq(bars.map((x) => x.value).join(','), '62,55,88,70', '케미 막대 값');
+  for (const bar of bars) ok(bar.value >= 0 && bar.value <= 100, `${bar.label} ${bar.value}`);
+  const fillIdx = us.blocks.findIndex((b) => b.t === 'sub' && b.v === '서로 채워 주는 자리');
+  ok(fillIdx >= 0, '채워 주는 자리 소제목이 없다');
+  const fill = us.blocks[fillIdx + 1].v;
+  ok(fill.includes('목 기운') && fill.includes('화 기운'), `채워 주는 기운 — ${fill}`);
+  ok(!JSON.stringify(us.blocks).includes('undefined'), '빈 칸 없음');
+  ok(!us.blocks.some((b) => b.t === 'table'), '옛 오행 케미 표가 남아 있다');
 
-  // 같은 두 사주 = 같은 표, 다른 최애를 여럿 넣으면 표도 갈린다
-  eq(JSON.stringify(tableOf(chartOf(BIAS_UNKNOWN)).rows), JSON.stringify(table.rows), '같은 두 사주면 같은 표');
-  const tables = new Set();
+  // 같은 두 사주 = 같은 케미, 다른 최애를 여럿 넣으면 막대도 갈린다
+  eq(JSON.stringify(usOf(chartOf(BIAS_UNKNOWN)).blocks.filter((b) => b.t === 'bar')),
+    JSON.stringify(us.blocks.filter((b) => b.t === 'bar')), '같은 두 사주면 같은 막대');
+  const barSets = new Set();
+  const fillTexts = new Set();
   for (let y = 1988; y <= 1999; y += 1) {
     for (const [m, d] of [[2, 11], [6, 23], [10, 7]]) {
-      const t = tableOf(chartOf({ calendar: 'solar', year: y, month: m, day: d, timeUnknown: true, gender: 'male' }));
-      ok(!JSON.stringify(t.rows).includes('undefined'), '빈 문구 없음');
-      tables.add(JSON.stringify(t.rows));
+      const sec = usOf(chartOf({ calendar: 'solar', year: y, month: m, day: d, timeUnknown: true, gender: 'male' }));
+      ok(!JSON.stringify(sec.blocks).includes('undefined'), '빈 문구 없음');
+      barSets.add(sec.blocks.filter((b) => b.t === 'bar').map((b) => b.v[0].value).join(','));
+      const i = sec.blocks.findIndex((b) => b.t === 'sub' && b.v === '서로 채워 주는 자리');
+      fillTexts.add(sec.blocks[i + 1].v);
     }
   }
-  ok(tables.size >= 4, `케미 표 종류가 너무 적다 (${tables.size}가지)`);
+  ok(barSets.size >= 4, `케미 막대 종류가 너무 적다 (${barSets.size}가지)`);
+  ok(fillTexts.size >= 2, `채워 주는 자리 문구가 한 가지뿐 (${fillTexts.size}가지)`);
 });
 
 test('최애의 필요 기운 — 비어 있는 오행이 먼저, 다 있으면 가장 얇은 오행', () => {
@@ -235,7 +254,7 @@ test('찰떡 일주 TOP 3 — 필요한 오행을 가진 일주가 위로 올라
   ok(top3.some((row) => row.stemOhaeng === need.primary || row.branchOhaeng === need.primary), '가장 필요한 오행을 가진 일주가 들어 있다');
 });
 
-test('찰떡 일주 TOP 3 — 내 일주가 들어가면 「내 일주는?」 박스가 순위를 보여 준다', () => {
+test('찰떡 일주 TOP 3 — 내 일주가 들어가도 리포트에는 TOP 3 박스 대신 케미 막대로 드러난다', () => {
   const me = chartOf(ME);
   let found = null;
   for (let y = 1988; y <= 2002 && !found; y += 1) {
@@ -246,15 +265,17 @@ test('찰떡 일주 TOP 3 — 내 일주가 들어가면 「내 일주는?」 �
     }
   }
   ok(found, '내 일주가 TOP 3에 드는 최애를 찾지 못했다');
-  const r = buildReport('bias', me, { bias: found.bias, biasName: '차은우' });
-  const box = r.sections[1].blocks.find((b) => b.t === 'box');
-  ok(box, 'TOP 3 장에 내 일주 박스가 없다');
-  eq(box.title, '내 일주는?', '박스 제목');
-  ok(box.v[0].includes(`내 일주 ${found.ideal.mine.ilju}`), '내 일주 이름');
-  ok(box.v[0].includes('전체 59개 일주 중'), '59개 중 순위');
   ok(found.ideal.mine.rank >= 1 && found.ideal.mine.rank <= 3, `내 순위 ${found.ideal.mine.rank}`);
+  const r = buildReport('bias', me, { bias: found.bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') });
+  eq(r.sections.map((s) => s.id).join(','), 'bi-six,bi-us,bi-first,bi-jami', '새 4카드 구성');
+  const text = reportText(r);
+  ok(!text.includes('내 일주는?') && !text.includes('전체 59개') && !text.includes('TOP 3'), '옛 TOP 3 박스가 남아 있다');
+  ok(!r.sections.flatMap((s) => s.blocks).some((b) => b.t === 'box'), '박스 블록이 남아 있다');
+  // 잘 맞는 조합은 케미 막대가 높게 나온다 (설렘·오행 케미 97)
+  const bars = r.sections[1].blocks.filter((b) => b.t === 'bar').map((b) => b.v[0]);
+  eq(bars.length, 4, '케미 막대 4개');
+  ok(bars[0].value >= 90 && bars[2].value >= 90, `잘 맞는 조합 막대 ${bars.map((b) => b.value)}`);
 });
-
 
 test('우리의 첫 만남 — 계절·장소·시간이 두 사주로 결정되고, 다른 최애면 장면도 달라진다', () => {
   const me = chartOf(ME);
@@ -282,107 +303,138 @@ test('우리의 첫 만남 — 계절·장소·시간이 두 사주로 결정되
   }
 });
 
-test('첫 만남 리포트 — 계절·장소·시간이 카드 안에 한글로 들어간다', () => {
+test('첫 만남 리포트 — 날짜 소제목과 서사 문단으로 카드가 채워진다', () => {
   const me = chartOf(ME);
   const bias = chartOf(BIAS_UNKNOWN);
-  const r = buildReport('bias', me, { bias, biasName: '차은우' });
-  const fm = firstMeeting(me, bias);
+  const r = buildReport('bias', me, { bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') });
   const sec = r.sections[2];
-  const scene = sec.blocks.find((b) => b.t === 'oneline');
-  ok(scene, '첫 만남 한 줄 장면이 없다');
-  ok(scene.v[0].length > 10, '장면이 너무 짧다');
+  eq(sec.id, 'bi-first');
+  eq(sec.heading, '첫 만남의 기록');
+  const dateSub = sec.blocks[0];
+  eq(dateSub.t, 'sub', '첫 블록은 날짜 소제목');
+  const m = dateSub.v.match(/^(\d{4})년 (\d{1,2})월 (\d{1,2})일 (일|월|화|수|목|금|토)요일, 두 분이 마주칠 가능성이 가장 높은 날$/);
+  ok(m, `날짜 소제목 형식 — ${dateSub.v}`);
+  // 요일 표기가 실제 달력과 맞는다
+  const weekday = '일월화수목금토'[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()];
+  eq(m[4], weekday, '요일 표기');
+  const paras = sec.blocks.filter((b) => b.t === 'p');
+  eq(paras.length, 6, '서사 문단 6개');
+  ok(paras.every((b) => b.v.length > 50), '문단이 너무 짧다');
   const all = sec.blocks.map(blockText).join(' ');
-  ok(all.includes(fm.season.key), '계절 표기');
-  ok(all.includes(fm.place.direction), '방위 표기');
-  ok(/오전|오후|새벽|저녁|밤/.test(all), '시간대 표기');
-  ok(all.includes('기운'), '그날의 기운 표기');
-  ok(!sec.blocks.some((b) => b.t === 'table'), '첫 만남 장에는 표를 두지 않는다');
+  ok(all.includes('차은우'), '상대 이름이 장면에 없다');
+  ok(!/undefined|NaN/.test(all), '빈 문구 없음');
+  ok(!sec.blocks.some((b) => b.t === 'table' || b.t === 'oneline'), '첫 만남 장에는 표·한 줄 요약을 두지 않는다');
+  // 기준일이 바뀌면 만날 날짜도 따라 움직인다
+  const later = buildReport('bias', me, { bias, biasName: '차은우', now: new Date('2027-03-02T12:00:00+09:00') });
+  ok(later.sections[2].blocks[0].v.startsWith('2027년 3월'), `기준일 이동 — ${later.sections[2].blocks[0].v}`);
 });
 
-// 구 웹의 설렘 요약 박스(내 앞에서만 보이는 모습·듣고 싶은 말·데이트 3곳)는 앱에 없다.
-// 앱 4장은 대신 설렘 막대 3개·빛나는 달 3개·다가가는 법 2줄 + 마무리 한 줄로
-// 같은 자리를 채운다 — 아래 네 테스트는 그 앱 구조를 본다.
-const usBlocks = (me, bias, name = '차은우') => buildReport('bias', me, { bias, biasName: name }).sections[3].blocks;
+// 구 웹의 설렘 요약 박스·다가가는 법·엇박자 목록은 앱 개편으로 사라졌다.
+// 대신 케미 막대 4개·빛나는 달 2개·사용법의 풀리는 말·다른 점 문단이
+// 같은 자리를 채운다 — 아래 네 테스트는 그 새 구조를 본다.
+const BIAS_NOW = new Date('2026-11-18T09:00:00+09:00');
+const usBlocks = (me, bias, name = '차은우') => buildReport('bias', me, { bias, biasName: name, now: BIAS_NOW }).sections[1].blocks;
+const sixBlocks = (me, bias, name = '차은우') => buildReport('bias', me, { bias, biasName: name, now: BIAS_NOW }).sections[0].blocks;
 
-test('연애 궁합 — 설렘·끌림·오행 케미 막대 3개가 0~100 안에 있다', () => {
-  const me = chartOf(ME);
-  const bars = usBlocks(me, chartOf(BIAS_UNKNOWN)).filter((b) => b.t === 'bar').map((b) => b.v[0]);
-  eq(bars.length, 3, '막대 3개');
-  eq(bars.map((x) => x.label).join(','), '설렘 지수,속마음 끌림,오행 케미');
-  for (const bar of bars) ok(bar.value >= 0 && bar.value <= 100, `${bar.label} ${bar.value}`);
-});
-
-test('연애 궁합 — 둘이 빛나는 달 3개가 시너지 상위 3달과 같다', () => {
+test('두 사람의 케미 — 설렘·속마음·오행·기운 보완 막대 4개가 0~100 안에 있다', () => {
   const me = chartOf(ME);
   const bias = chartOf(BIAS_UNKNOWN);
-  const syn = synergyMonths(me, bias, undefined, new Date('2026-11-18T09:00:00+09:00'));
-  const kvs = usBlocks(me, bias).filter((b) => b.t === 'kv');
-  eq(kvs.length, 3, '빛나는 달 3개');
-  syn.best.forEach((m, i) => {
-    ok(kvs[i].v[0][0].includes(m.label), `${i + 1}위 달 ${kvs[i].v[0][0]} vs ${m.label}`);
-    ok(kvs[i].v[0][1].includes(`${m.score}점`), `${i + 1}위 점수`);
-  });
-  const text = usBlocks(me, bias).map(blockText).join(' ');
+  const bars = usBlocks(me, bias).filter((b) => b.t === 'bar').map((b) => b.v[0]);
+  eq(bars.length, 4, '막대 4개');
+  eq(bars.map((x) => x.label).join(','), '설렘 지수,속마음 끌림,오행 케미,기운 보완');
+  for (const bar of bars) ok(bar.value >= 0 && bar.value <= 100, `${bar.label} ${bar.value}`);
+  // 앞 세 막대는 궁합 엔진 축 값과 같다
+  const reading = biasReading(me, bias);
+  eq(bars[0].value, reading.spark, '설렘 지수');
+  eq(bars[1].value, reading.axes.find((x) => x.key === 'mind').value, '속마음 끌림');
+  eq(bars[2].value, reading.axes.find((x) => x.key === 'energy').value, '오행 케미');
+});
+
+test('두 사람의 케미 — 기운이 가장 빛나는 달 2개가 시너지 상위 달 안에 있다', () => {
+  const me = chartOf(ME);
+  const bias = chartOf(BIAS_UNKNOWN);
+  const syn = synergyMonths(me, bias, undefined, BIAS_NOW);
+  const blocks = usBlocks(me, bias);
+  const sub = blocks.find((b) => b.t === 'sub' && b.v.includes('빛나는 달'));
+  ok(sub, '빛나는 달 소제목이 없다');
+  eq(sub.v, '2027년 두 분의 기운이 가장 빛나는 달, 3월 · 8월', '빛나는 달 2개');
+  // 표시된 두 달은 시너지 상위 3달 안에 든다
+  const bestLabels = syn.best.map((m) => m.label);
+  ok(bestLabels.includes('2027년 3월') && bestLabels.includes('2027년 8월'), `시너지 상위 ${bestLabels}`);
+  const after = blocks[blocks.indexOf(sub) + 1];
+  ok(after && after.t === 'p' && after.v.length > 10, '빛나는 달 설명 문단이 없다');
+  const text = blocks.map(blockText).join(' ');
   ok(!text.includes('숨 고를 달'), '앱에 없는 숨 고를 달이 있다');
+  ok(!blocks.some((b) => b.t === 'kv'), '옛 빛나는 달 kv가 남아 있다');
 });
 
-test('연애 궁합 — 이렇게 다가가세요 2줄 + 마무리 한 줄이 있다', () => {
+test('사용법 — 이 말 한마디면 풀리는 순간 뒤에 문단 2개가 있다', () => {
   const me = chartOf(ME);
-  const blocks = usBlocks(me, chartOf(BIAS_UNKNOWN));
-  const sub = blocks.findIndex((b) => b.t === 'sub' && b.v === '이렇게 다가가세요');
-  ok(sub >= 0, '다가가는 법 소제목이 없다');
-  const lis = blocks.slice(sub + 1).filter((b) => b.t === 'li');
-  eq(lis.length, 1, '다가가는 법 목록');
-  eq(lis[0].v.length, 2, '다가가는 법 2줄');
-  ok(lis[0].v.every((x) => x.length > 10), '다가가는 법 줄이 너무 짧다');
-  const closing = blocks.find((b) => b.t === 'oneline');
-  ok(closing && closing.v[0].length > 20, '마무리 한 줄이 없다');
-});
-
-test('연애 궁합 — 조심할 엇박자 3줄이 서로 다르고 빈칸이 없다', () => {
-  const me = chartOf(ME);
-  const blocks = usBlocks(me, chartOf(BIAS_UNKNOWN));
-  const sub = blocks.findIndex((b) => b.t === 'sub' && b.v === '조심할 엇박자');
-  ok(sub >= 0, '엇박자 소제목이 없다');
-  // 앱 li 1개가 웹 li 블록 3개로 풀리므로 다음 소제목 전까지 모은다
+  const blocks = sixBlocks(me, chartOf(BIAS_UNKNOWN));
+  const sub = blocks.findIndex((b) => b.t === 'sub' && b.v === '이 말 한마디면 풀리는 순간');
+  ok(sub >= 0, '풀리는 말 소제목이 없다');
   const after = blocks.slice(sub + 1);
-  const end = after.findIndex((b) => b.t === 'sub');
-  const lis = (end >= 0 ? after.slice(0, end) : after).filter((b) => b.t === 'li');
-  eq(lis.length, 3, '엇박자 3줄');
-  const texts = lis.map((b) => b.v[0]);
-  eq(new Set(texts).size, 3, '엇박자 3줄이 서로 달라야 한다');
-  ok(texts.every((x) => x.length > 20), '엇박자 줄이 너무 짧다');
+  eq(after.length, 2, '풀리는 말 뒤 문단 2개');
+  ok(after.every((b) => b.t === 'p' && b.v.length > 20), '풀리는 말 문단이 너무 짧다');
+  ok(after[0].v.includes('무슨 일 있었어'), '건넬 말 한마디가 없다');
+  ok(!blocks.some((b) => b.t === 'li' || b.t === 'oneline'), '옛 다가가는 법 목록·마무리 한 줄이 남아 있다');
+});
+
+test('케미·사용법 — 다른 점과 서운한 지점 문단이 서로 다르고 빈칸이 없다', () => {
+  const me = chartOf(ME);
+  const bias = chartOf(BIAS_UNKNOWN);
+  const us = usBlocks(me, bias);
+  const diffIdx = us.findIndex((b) => b.t === 'sub' && b.v === '다른 점, 속도가 어긋나는 지점');
+  ok(diffIdx >= 0, '다른 점 소제목이 없다');
+  const diff = us[diffIdx + 1];
+  ok(diff && diff.t === 'p' && diff.v.length > 50, '다른 점 문단이 너무 짧다');
+  ok(diff.v.includes('온도 차이는 3.9도'), '온도 차이 설명이 없다');
+
+  const six = sixBlocks(me, bias);
+  const hurtIdx = six.findIndex((b) => b.t === 'sub' && b.v === '서운할 때, 마음이 접히는 곳');
+  ok(hurtIdx >= 0, '서운한 지점 소제목이 없다');
+  const hurt = six.slice(hurtIdx + 1, hurtIdx + 3);
+  eq(hurt.length, 2, '서운한 지점 문단 2개');
+  const texts = [diff.v, ...hurt.map((b) => b.v)];
+  eq(new Set(texts).size, 3, '엇박자 문단 3개가 서로 달라야 한다');
+  ok(texts.every((x) => x.length > 20), '문단이 너무 짧다');
   ok(!texts.some((x) => x.includes('undefined')), '빈 문구 없음');
 });
 
-test('톤 — 리포트 안에 팬·덕질·무대·카메라·최애 프레임이 없다', () => {
+test('톤 — 덕질·카메라·팬 프레임은 없고 최애는 자미두수 장 제목·안내에만 나온다', () => {
   const me = chartOf(ME);
   for (const bias of [chartOf(BIAS_UNKNOWN), chartOf(BIAS_OTHER)]) {
     for (const name of ['차은우', '장원영', '공유']) {
-      const text = reportText(buildReport('bias', me, { bias, biasName: name }));
-      for (const w of ['덕질', '무대', '카메라 앞', '최애 프레임', '최애']) {
+      const r = buildReport('bias', me, { bias, biasName: name, now: BIAS_NOW });
+      const text = reportText(r);
+      for (const w of ['덕질', '무대', '카메라 앞', '최애 프레임']) {
         ok(!text.includes(w), `'${w}'가 리포트에 남아 있다 (${name})`);
       }
       ok(!/팬(?!츠)/.test(text), `'팬'이 남아 있다 (${name})`);
+      // '최애'는 앱 정본의 자미두수 장 제목과 게이트 안내 두 곳에만 쓴다
+      eq((text.match(/최애/g) || []).length, 2, `'최애' 노출 횟수 (${name})`);
+      ok(r.sections[3].heading.includes('최애 자리'), '자미두수 장 제목');
+      ok(r.sections[3].blocks.map(blockText).join(' ').includes('최애의 태어난 시간은 몰라도 됩니다'), '게이트 안내');
+      ok(!r.sections.slice(0, 3).map((s) => `${s.heading} ${s.blocks.map(blockText).join(' ')}`).join(' ').includes('최애'),
+        `앞 세 장에 최애 프레임이 남아 있다 (${name})`);
     }
   }
 });
 
-test('최애 생시를 알면 여덟 글자로도 계산된다', () => {
+test('최애 생시를 알면 여덟 글자로도 계산되고 케미 막대에 반영된다', () => {
   const me = chartOf(ME);
   const bias = chartOf({ calendar: 'solar', year: 1997, month: 3, day: 30, hour: 9, minute: 0, timeUnknown: false, gender: 'male' });
   ok(bias.pillars.hour, '시주가 있어야 한다');
   eq(bias.charCount, 8);
-  const r = buildReport('bias', me, { bias, biasName: '차은우' });
-  // 앱은 생시가 있어도 kv 라벨을 '여섯 글자'로 쓰고 값에 네 기둥 여덟 글자를 담는다
-  // ('여덟' 문구는 앱에 없다 — webreport.ts 전수 검색 0건)
-  const sixKv = r.sections[0].blocks.find((b) => b.t === 'kv');
-  eq(sixKv.v[0][0], '여섯 글자', '앱 표기는 여섯 글자 그대로');
-  eq(sixKv.v[0][1].split(' · ').length, 4, '네 기둥 여덟 글자');
-  ok(sixKv.v[0][1].includes(bias.pillars.hour.ko), '시주 글자가 들어간다');
-  eq(r.sections[0].heading, '차은우의 여섯 글자');
-  ok(reportText(r).includes(bias.pillars.day.ko), '시주가 있어도 일주는 그대로 읽는다');
-  ok(!reportText(r).includes('여덟'), '앱에 없는 여덟 문구가 없다');
+  eq(bias.pillars.hour.ko, '임진', '시주 글자');
+  const r = buildReport('bias', me, { bias, biasName: '차은우', now: BIAS_NOW });
+  eq(r.sections.map((s) => s.id).join(','), 'bi-six,bi-us,bi-first,bi-jami', '생시가 있어도 4카드 구성은 같다');
+  eq(r.sections[0].heading, '차은우 사용법, 마음과 취향');
+  // 시주까지 넣으면 오행이 달라져 케미 막대 값이 바뀐다 (62→66, 88→92, 70→74)
+  const bars = r.sections[1].blocks.filter((b) => b.t === 'bar').map((b) => b.v[0].value);
+  eq(bars.join(','), '66,55,92,74', '생시 반영 케미 막대');
+  ok(reportText(r).includes('하얀 양'), '시주가 있어도 일주 동물은 그대로 읽는다');
+  ok(!reportText(r).includes('여덟') && !reportText(r).includes('여섯 글자'), '앱에 없는 글자 수 문구가 있다');
 });
 
 test('최애 정보가 없으면 리포트 대신 입력이 필요하다고 알린다', () => {

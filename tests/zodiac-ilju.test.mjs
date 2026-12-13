@@ -156,7 +156,7 @@ test('12띠 × 일주동물은 990원 1구슬 상품으로 등록되어 있다',
   assert.ok(BEAD_USABLE_ITEMS.some((i) => i.name === '12띠 × 일주동물' && i.beads === 1), '구슬 사용 상품 목록에 없다');
 });
 
-test('유료 리포트 — 두 얼굴·관계·매력 포인트 3장이 맛보기와 함께 만들어진다', async () => {
+test('유료 리포트 — 겉과 속·연애·강점·일·궁합 5장이 맛보기와 함께 만들어진다', async () => {
   const { buildReport } = await import('../src/content/report.js');
   const { zodiacIljuSections, partnerBranchesOf } = await import('../src/content/zodiac-ilju.js');
   const chart = computeChart({ calendar: 'solar', year: 1992, month: 10, day: 15, hour: 7, minute: 33, gender: 'female' });
@@ -164,33 +164,38 @@ test('유료 리포트 — 두 얼굴·관계·매력 포인트 3장이 맛보�
   const r = buildReport('zodiac-ilju', chart, {});
   assert.ok(r, '리포트가 없다');
   assert.equal(r.title, '12띠 × 일주동물');
-  assert.equal(r.subtitle, '원숭이띠 × 쥐 일주');
+  assert.equal(r.subtitle, '두 기운이 빚어낸 진짜 나');
   assert.equal(r.summary, null, '앱과 같이 요약 없음');
-  assert.equal(r.sections.length, 6);
-  assert.deepEqual(r.sections.map((s) => s.id), ['zi-face', 'zi-collabo', 'zi-rel', 'zi-traits', 'zi-match', 'zi-charm']);
+  assert.equal(r.sections.length, 5);
+  assert.deepEqual(r.sections.map((s) => s.id), ['zi-face', 'zi-love', 'zi-traits', 'zi-work', 'zi-match']);
 
-  const [face, collabo, rel] = r.sections;
-  assert.equal(face.heading, '겉모습 × 속마음', '앱 1장 제목');
-  assert.equal(face.freeBlocks, 2, '첫 장 맛보기는 한 줄 요약 + 첫 문단');
+  const [face] = r.sections;
+  assert.equal(face.kicker, '원숭이띠 × 쥐 일주', '띠 × 일주 표기는 키커에');
+  assert.equal(face.freeBlocks, 1, '첫 장 맛보기는 한 줄 요약까지 (다음 블록이 목록이라 멈춘다)');
+  assert.deepEqual(face.blocks.map((b) => b.t), ['oneline', 'jami', 'p', 'p'], '첫 장 블록 구성');
   assert.ok(face.blocks.length > face.freeBlocks, '잠금 블록이 있어야 한다');
-  const reverse = face.blocks.map((b) => b.v).join(' ');
-  assert.ok(reverse.includes('몰래 계산하는 승부사'), '반전 매력이 리포트에 없다');
+  const faceText = face.blocks.map((b) => (b.items ? b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ') : b.v)).flat().join(' ');
+  assert.ok(faceText.includes('몰래 계산하는 승부사'), '반전 매력이 리포트에 없다');
+  assert.ok(faceText.includes('재빠른 재치'), '겉모습 매력이 리포트에 없다');
 
-  const jami = rel.blocks.find((b) => b.t === 'jami');
+  const jami = face.blocks.find((b) => b.t === 'jami');
   assert.ok(jami && jami.items.length === 2, '남이 보는 나 · 진짜 나 두 자리');
   assert.deepEqual(jami.items.map((it) => it.label), ['남이 보는 나', '진짜 나']);
+  assert.deepEqual(jami.items.map((it) => it.value), ['원숭이띠 · 재빠른 재치', '쥐 · 몰래 계산하는 승부사']);
 
-  const charm = r.sections.find((s) => s.id === 'zi-charm');
-  const appeals = charm.blocks.find((b) => b.t === 'li').v;
-  assert.equal(appeals.length, 3);
-  assert.ok(appeals.every((a) => a.length > 15), '매력 포인트 3줄');
+  // 매력 포인트는 강점 장의 목록 2줄로 들어간다
+  const traits = r.sections.find((s) => s.id === 'zi-traits');
+  const appeals = traits.blocks.find((b) => b.t === 'li').v;
+  assert.equal(appeals.length, 2, '강점 2줄');
+  assert.ok(appeals.every((a) => a.length > 15), '강점 줄이 너무 짧다');
+  assert.ok(appeals[0].includes('원숭이띠의 기질') && appeals[1].includes('쥐의 기질'), '두 동물 기질 강점');
 
   // 미결제 상태에서는 첫 카드도 표·리스트를 통째로 내보내지 않는다 (2026-11-23 정책)
   const visible = r.sections.reduce((n, s) => n + Math.min(s.freeBlocks, s.blocks.length), 0);
   assert.ok(visible <= 2, `공개 블록 ${visible}`);
   for (const s of r.sections.slice(1)) assert.equal(s.freeBlocks, 0, `${s.id} 두 번째 카드 공개`);
 
-  // 144조합 모두 리포트 섹션이 만들어진다
+  // 144조합 모두 웹 로컬 섹션이 만들어진다 (무료 맛보기·잠금 정책용)
   for (const rr of ALL) {
     const secs = zodiacIljuSections({ yearBranch: BRANCHES.findIndex((b) => b.ko === rr.year.branch), dayBranch: BRANCHES.findIndex((b) => b.ko === rr.day.branch) }, { freeBlocks: 2 });
     assert.equal(secs.length, 7, rr.title);
@@ -202,36 +207,48 @@ test('유료 리포트 — 두 얼굴·관계·매력 포인트 3장이 맛보�
   assert.deepEqual(pb.samhap.map((b) => b.animal).sort(), ['용', '원숭이'].sort());
 });
 
-test('유료 리포트 — 콜라보·겉과 속·장단점·성격 궁합 4장이 추가된다', async () => {
+test('유료 리포트 — 연애·강점·일·궁합 장이 앱 5장 구성으로 추가된다', async () => {
   const { buildReport } = await import('../src/content/report.js');
   const { zodiacIljuSections } = await import('../src/content/zodiac-ilju.js');
   const chart = computeChart({ calendar: 'solar', year: 1992, month: 10, day: 15, hour: 7, minute: 33, gender: 'female' });
   const r = buildReport('zodiac-ilju', chart, {});
   const byId = Object.fromEntries(r.sections.map((s) => [s.id, s]));
 
-  // 2장 콜라보 · 3장 겉과 속 · 4장 장단점 · 5장 성격 궁합 (앱 6장 구성)
-  assert.equal(byId['zi-rel'].heading, '남이 보는 나와 진짜 나, 그 사이');
-  assert.ok(!r.sections.some((s) => s.heading.includes('관계-겉과 속이 만나는 방식')), '옛 제목이 남았다');
-  assert.ok(byId['zi-rel'].blocks.some((b) => b.t === 'jami' && b.items.length === 2), '남이 보는 나 · 진짜 나 목록 없음');
+  assert.deepEqual(r.sections.map((s) => s.heading),
+    ['', '연애와 인간관계', '타고난 강점과 조심할 점', '일하는 방식과 돈 습관', '잘 맞는 동물과 시너지 기운']);
+  assert.ok(!r.sections.some((s) => ['zi-collabo', 'zi-rel', 'zi-charm'].includes(s.id)), '옛 장이 남았다');
 
-  // 2장 콜라보 · 4장 장단점 · 5장 성격 궁합
-  assert.ok(byId['zi-collabo'].heading.includes('두 동물이 만난'), byId['zi-collabo'].heading);
+  // 연애 장 — 첫인상·모르는 나·기질·서운한 지점·성별 매력 소제목
+  assert.deepEqual(byId['zi-love'].blocks.filter((b) => b.t === 'sub').map((b) => b.v),
+    ['처음 만났을 때, 타인이 보는 첫인상', '내가 모르는 나, 사람들 속에서 오래 보면 나오는 모습',
+      '그래서 그랬구나, 태어난 날 동물의 기질', '서운해지는 지점', '성별에 따라 달라지는 매력(여)']);
+  // 강점 장 — 빛나는 강점·성별 강점·과해질 때·충전법
   assert.deepEqual(byId['zi-traits'].blocks.filter((b) => b.t === 'sub').map((b) => b.v),
-    ['나의 장점', '조심하면 좋은 단점', '스트레스 받을 때 · 지칠 때']);
-  assert.ok(byId['zi-traits'].blocks.some((b) => b.t === 'p' && b.v.includes('지치는 순간의 내 반응')), '지칠 때 마무리 문단 없음');
+    ['빛나는 강점과 매력', '성별에 따라 달라지는 강점(여)', '과해질 때 조심할 점', '방전될 때 충전법']);
+  // 일 장 — 일할 때·돈 쓸 때
+  assert.deepEqual(byId['zi-work'].blocks.filter((b) => b.t === 'sub').map((b) => b.v),
+    ['일할 때와 협업할 때', '돈 쓸 때와 큰 결정 앞에서']);
+
+  // 궁합 장 — 잘 맞는 띠 kv + lead 2개(마음이 맞는 결·부딪히는 쪽) + 25%/75% 마무리
   const matchKv = byId['zi-match'].blocks.find((b) => b.t === 'kv');
   assert.ok(matchKv && matchKv.v[0][0] === '잘 맞는 띠' && matchKv.v[0][1].includes('뱀띠'), '잘 맞는 띠 없음');
-  assert.ok(byId['zi-match'].blocks.some((b) => b.t === 'p' && b.v.includes('부딪히기 쉬운 쪽은 말 일주')), '부딪히는 일주 없음');
+  const leads = byId['zi-match'].blocks.filter((b) => b.t === 'lead');
+  assert.equal(leads.length, 2, '궁합 lead 2개');
+  assert.ok(leads[0].head.includes('마음이 맞는 결로는 소'), `lead 머리 — ${leads[0].head}`);
+  assert.ok(leads[0].v.startsWith(leads[0].head), 'lead 본문은 머리 문장으로 시작');
+  assert.ok(leads[1].head.includes('부딪히기 쉬운 쪽은 말'), `lead 머리 — ${leads[1].head}`);
+  const closing = byId['zi-match'].blocks[byId['zi-match'].blocks.length - 1];
+  assert.ok(closing.v.includes('25%') && closing.v.includes('75%'), '25%/75% 마무리 없음');
 
-  // 144조합 전수 — 새 4장 모두 블록이 있고, 문장이 깨지지 않는다
+  // 144조합 전수 — 웹 로컬 섹션 문장이 깨지지 않는다
   for (const rr of ALL) {
     const secs = zodiacIljuSections({ yearBranch: BRANCHES.findIndex((b) => b.ko === rr.year.branch), dayBranch: BRANCHES.findIndex((b) => b.ko === rr.day.branch) }, { freeBlocks: 2 });
     for (const sec of secs.slice(3)) {
       assert.ok(sec.blocks.length > 0, `${rr.title}/${sec.id} 블록 없음`);
       const texts = sec.blocks.flatMap((b) => (typeof b.v === 'string' ? [b.v] : Array.isArray(b.v) ? b.v.flatMap((x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x : [])) : []));
-      for (const t of texts) {
-        assert.ok(!t.includes('undefined'), `${rr.title}/${sec.id}: ${t}`);
-        assert.ok(!t.includes('{'), `${rr.title}/${sec.id}: ${t}`);
+      for (const text of texts) {
+        assert.ok(!text.includes('undefined'), `${rr.title}/${sec.id}: ${text}`);
+        assert.ok(!text.includes('{'), `${rr.title}/${sec.id}: ${text}`);
       }
     }
   }

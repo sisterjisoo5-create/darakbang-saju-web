@@ -132,9 +132,9 @@ export function mapAppBlock(b, chart) {
     case 'p': return { t: 'p', v: b.text };
     case 'q': return { t: 'q', v: b.text };
     case 'oneline': return { t: 'oneline', v: [b.text] };
-    case 'lead': return { t: 'p', v: b.text }; // 렌더러에 lead 타입이 없어 p로 내린다
+    case 'lead': return { t: 'lead', head: b.head, v: b.text };
     case 'sub': return { t: 'sub', v: b.text };
-    case 'kv': return { t: 'kv', v: [[b.label, b.value]] };
+    case 'kv': return { t: 'kv', v: [[b.label, b.value, b.text ?? '']] };
     case 'li': return { t: 'li', v: b.items };
     case 'bar': return { t: 'bar', v: [{ label: b.label, value: b.pct, max: 100, note: b.note ?? '' }] };
     case 'table': return { t: 'table', head: b.head, rows: b.rows };
@@ -142,7 +142,7 @@ export function mapAppBlock(b, chart) {
     case 'score': return { t: 'score', value: b.score, label: b.band ? `${b.label} · ${b.band}` : b.label, note: b.note ?? '' };
     case 'ming': return { t: 'ming', chart };
     case 'jami': return { t: 'jami', items: b.items, note: b.note };
-    case 'box': return { t: 'box', title: b.title, sub: b.sub, v: b.lines || [] };
+    case 'box': return { t: 'box', title: b.title, sub: b.sub, v: b.lines || [], items: b.items };
     default: return { t: 'p', v: b.text ?? '' };
   }
 }

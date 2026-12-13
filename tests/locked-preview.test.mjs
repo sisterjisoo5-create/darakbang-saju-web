@@ -108,10 +108,12 @@ test('전 상품 · 전 명식 — 첫 카드 맛보기만, 두 번째 카드부
   }
 });
 
-test('평생 종합 리포트 — 14장 전부, 2장부터 잠긴다', () => {
+test('평생 종합 리포트 — 11장 전부, 2장부터 잠긴다', () => {
   const chart = chartOf(CHARTS[0]);
   const r = reportFor('lifetime', chart);
-  assert.ok(r.sections.length >= 14, `섹션 ${r.sections.length}`);
+  assert.equal(r.sections.length, 11, `섹션 ${r.sections.length}`);
+  assert.deepEqual(r.sections.map((s) => s.id),
+    ['wonguk', 'lt-overview', 'lt-flow', 'lt-noble', 'lt-health', 'lt-jami', 'ny-open', 'ny-months', 'ny-caution', 'ny-points', 'lt-daewoon']);
   assert.equal(r.sections[0].id, 'wonguk');
   assert.equal(r.sections[0].freeBlocks, 2, '원국 카드 맛보기 두 블록');
   for (const sec of r.sections.slice(1)) {
@@ -119,17 +121,23 @@ test('평생 종합 리포트 — 14장 전부, 2장부터 잠긴다', () => {
   }
 });
 
-test('원국 카드 — 맛보기는 원국 그림 + 한 줄까지, 인용문부터는 잠근다', () => {
+test('첫 카드 맛보기 — 상품별 첫 장의 앞 두 블록까지만, 통째 블록 앞에서 멈춘다', () => {
   const chart = chartOf(CHARTS[0]);
-  for (const id of ['saju', 'newyear', 'daewoon', 'lifetime']) {
+  // 앱 정본 첫 장: 정통 사주=타고난 성격, 대운=지금 내 타이밍,
+  // 평생=원국(그림+설명 첫 줄), 신년=웹 원국(그림+한 줄 요약)
+  const expected = {
+    saju: ['saju-personality', ['oneline', 'p']],
+    daewoon: ['dw-timing', ['oneline', 'p']],
+    lifetime: ['wonguk', ['ming', 'p']],
+    newyear: ['wonyouk', ['ming', 'oneline']],
+  };
+  for (const [id, [expectedId, expectedVisible]] of Object.entries(expected)) {
     const r = reportFor(id, chart);
     const first = r.sections[0];
-    // 유료 3종은 앱 원국(id 'wonguk', 그림 + 설명 첫 줄), 신년은 웹 원국(id 'wonyouk', 그림 + 한 줄 요약)
-    const expectedId = id === 'newyear' ? 'wonyouk' : 'wonguk';
-    const expectedVisible = id === 'newyear' ? ['ming', 'oneline'] : ['ming', 'p'];
     assert.equal(first.id, expectedId, `${id} 첫 카드`);
-    assert.equal(first.freeBlocks, 2, `${id} 원국 맛보기`);
-    assert.deepEqual(splitLockedSection(first, 0).visible.map((b) => b.t), expectedVisible, `${id} 원국 공개 블록`);
+    assert.equal(first.freeBlocks, 2, `${id} 첫 카드 맛보기`);
+    assert.deepEqual(splitLockedSection(first, 0).visible.map((b) => b.t), expectedVisible, `${id} 공개 블록`);
+    assert.ok(first.blocks.length > first.freeBlocks, `${id} 잠긴 블록이 있어야 한다`);
   }
 });
 
@@ -148,7 +156,7 @@ test('자미두수 — 12궁 명반판(jami)과 12행 표가 미결제에 노출
   }
 });
 
-test('최애궁합 — TOP 3 리스트·첫 만남·연애 궁합 3장이 통째로 열리지 않는다', () => {
+test('최애궁합 — 케미·첫 만남·자미두수 장이 통째로 열리지 않는다', () => {
   const chart = chartOf(CHARTS[0]);
   const r = reportFor('bias', chart);
   r.sections.forEach((sec, index) => {

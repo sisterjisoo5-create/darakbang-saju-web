@@ -203,11 +203,24 @@ const jami = computeJami({
 });
 const extras = { jami, partner, partnerJami: null, bias: biasChart, biasName: '차은우', now: new Date('2026-11-23T09:00:00+09:00') };
 
+const blockText = (b) => {
+  const parts = [];
+  if (b.t === 'lead' && b.head) parts.push(b.head);
+  if (b.title) parts.push(b.title);
+  if (b.sub) parts.push(b.sub);
+  if (b.label) parts.push(b.label);
+  if (b.note) parts.push(b.note);
+  if (b.t === 'table') parts.push((b.head || []).join(' '), (b.rows || []).flat().join(' '));
+  if (Array.isArray(b.items)) {
+    parts.push(b.items.map((it) => (typeof it === 'string' ? it : [it.label, it.value, it.text, it.extra, it.note].filter(Boolean).join(' '))).join(' '));
+  }
+  if (Array.isArray(b.v)) {
+    parts.push(b.v.map((x) => (typeof x === 'string' ? x : Array.isArray(x) ? x.join(' ') : `${x.label || ''} ${x.note || ''}`)).join(' '));
+  } else if (typeof b.v === 'string') parts.push(b.v);
+  return parts.join(' ');
+};
 const reportText = (report) => report.sections
-  .map((sec) => [sec.heading, ...sec.blocks.map((b) => {
-    if (Array.isArray(b.items)) return b.items.map((it) => `${it.label} ${it.value} ${it.text}`).join(' ');
-    return Array.isArray(b.v) ? b.v.flat().join(' ') : b.v || '';
-  })].join(' '))
+  .map((sec) => [sec.heading, sec.kicker, ...sec.blocks.map(blockText)].join(' '))
   .join(' ');
 
 /** 리포트에서 실제로 쓰는 낱말들 — 이 뒤에 붙은 조사를 본다
@@ -275,16 +288,15 @@ test('자미두수 명반 — 「{별}이 앉았습니다」가 별 이름 받�
   assert.deepEqual(badJosa(html, Object.keys(JAMI_STAR_MEANING)), [], '명반 안 조사 오류');
 });
 
-test('자미두수 별 「…앉아 있어요」 — 설명 끝소리에 따라 이/가가 갈린다', () => {
-  // 2026-12-08 앱 미러링 결정: 앱은 starWithLine("천부(창고의 기운)") 전체에
-  // particle을 걸어 마지막 문자 ')' 때문에 항상 '가'를 붙인다
-  // ("창고의 기운)가 앉아 있습니다"). 과제 지시 1번도 이 조사 1곳을 앱으로
-  // 맞추라고 했으므로, 테스트도 앱 형식을 기준으로 삼는다.
+test('자미두수 별 「…앉아 있죠」 — 별 이름 받침에 따라 이/가가 갈린다', () => {
+  // 앱 정본 연애운 배우자 자리 문장: "당신의 배우자 자리에는 {별}이/가 앉아 있죠."
   const withStars = (main) => ({ ...jami, bucheoPalace: { ...jami.bucheoPalace, empty: false, main, borrowed: [] } });
-  const noBatchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['태양']) }));
-  assert.match(noBatchim, /한낮의 해\)가 앉아 있습니다/, '태양(한낮의 해) → 가');
-  const batchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['천부']) }));
-  assert.match(batchim, /창고의 기운\)가 앉아 있습니다/, '천부(창고의 기운) → 앱은 괄호 끝이라 가');
+  const batchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['태양']) }));
+  assert.match(batchim, /배우자 자리에는 태양이 앉아 있죠/, '태양(받침) → 이');
+  assert.ok(!batchim.includes('태양가 앉아'), '태양가 오타 없음');
+  const noBatchim = reportText(buildReport('love', chart, { ...extras, jami: withStars(['천부']) }));
+  assert.match(noBatchim, /배우자 자리에는 천부가 앉아 있죠/, '천부(받침 없음) → 가');
+  assert.ok(!noBatchim.includes('천부이 앉아'), '천부이 오타 없음');
 
   const board = renderJamiBoard({ ...jami, myeongPalace: { ...jami.myeongPalace, empty: false, main: ['천부'] } });
   assert.match(board, /천부가 앉았습니다/, '명궁 천부 → 천부가 앉았습니다');
