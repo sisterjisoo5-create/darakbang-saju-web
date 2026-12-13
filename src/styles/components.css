@@ -18,6 +18,7 @@
 .rp-head__text { min-width: 0; }
 .rp-head__text h1 { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.25; color: var(--ink); }
 .rp-head__text p { color: var(--text-dim); font-size: 13.5px; margin-top: 4px; }
+.rp-head__text p.rp-head__pair { color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: .01em; }
 .rp-head__actions { margin-left: auto; flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 560px) {
   .rp-head { gap: 12px; flex-wrap: wrap; }

@@ -90,6 +90,9 @@ const state = {
   partnerJami: null,
   biasChart: null,
   biasEdit: false,
+  /* 1:1 사주 궁합 — 진입할 때마다 입력/확인 화면부터 연다(input), 궁합 보기를 눌러야 결과(result) */
+  compatStep: 'input',
+  lastRouteKey: null,
   payProduct: null,
   payMethod: DEFAULT_PAY_METHOD,
   agree: { terms: false, privacy: false, refund: false },
@@ -465,17 +468,23 @@ function jpFooterHTML() {
    홈
    ──────────────────────────────────────────── */
 /* 생년월일시 입력 줄 — 입력 화면(폼)과 놀이터(상대 생일)가 같은 마크업을 쓴다 */
-function birthRowsHTML(p) {
+function birthRowsHTML(p, opts = {}) {
+  /* prefix가 있으면 한 폼에 두 사람(나·상대)을 함께 넣을 수 있게 필드·seg 키를 가른다.
+     prefix가 없으면 기존 입력 화면들과 완전히 같은 마크업이다. */
+  const pre = opts.prefix || '';
+  const nm = (base) => (pre ? pre + base[0].toUpperCase() + base.slice(1) : base);
+  const segKey = (base) => nm(base);
+  const timeLabel = opts.timeLabel || '태어난 시간을 몰라요';
   return `
       <div class="birth-card__row" style="margin-bottom:10px">
-        <div class="seg" data-seg="calendar">
+        <div class="seg" data-seg="${segKey('calendar')}">
           <button type="button" data-action="seg" data-seg-value="solar" class="${p.calendar === 'solar' ? 'is-on' : ''}">양력</button>
           <button type="button" data-action="seg" data-seg-value="lunar" class="${p.calendar === 'lunar' ? 'is-on' : ''}">음력</button>
         </div>
         <label class="toggle-line" data-leap-wrap style="${p.calendar === 'lunar' ? '' : 'display:none'}">
-          <input type="checkbox" name="leap" ${p.leap ? 'checked' : ''} /> 윤달
+          <input type="checkbox" name="${nm('leap')}" ${p.leap ? 'checked' : ''} /> 윤달
         </label>
-        <div class="seg" data-seg="gender" style="margin-left:auto">
+        <div class="seg" data-seg="${segKey('gender')}" style="margin-left:auto">
           <button type="button" data-action="seg" data-seg-value="female" class="${p.gender === 'female' ? 'is-on' : ''}">여성</button>
           <button type="button" data-action="seg" data-seg-value="male" class="${p.gender === 'male' ? 'is-on' : ''}">남성</button>
         </div>
@@ -483,30 +492,29 @@ function birthRowsHTML(p) {
       <div class="birth-card__row">
         <div class="field">
           <label>태어난 해</label>
-          <input type="number" name="year" min="1900" max="2049" value="${p.year}" placeholder="1992" inputmode="numeric" />
+          <input type="number" name="${nm('year')}" min="1900" max="2049" value="${p.year}" placeholder="1992" inputmode="numeric" />
         </div>
         <div class="field">
           <label>월</label>
-          <input type="number" name="month" min="1" max="12" value="${pad2(p.month)}" inputmode="numeric" />
+          <input type="number" name="${nm('month')}" min="1" max="12" value="${pad2(p.month)}" inputmode="numeric" />
         </div>
         <div class="field">
           <label>일</label>
-          <input type="number" name="day" min="1" max="31" value="${pad2(p.day)}" inputmode="numeric" />
+          <input type="number" name="${nm('day')}" min="1" max="31" value="${pad2(p.day)}" inputmode="numeric" />
         </div>
       </div>
       <div class="birth-card__row row--time">
         <div class="field">
           <label>시</label>
-          <input type="number" name="hour" min="0" max="23" value="${pad2(p.hour)}" placeholder="0~23" inputmode="numeric" />
+          <input type="number" name="${nm('hour')}" min="0" max="23" value="${pad2(p.hour)}" placeholder="0~23" inputmode="numeric" />
         </div>
         <div class="field">
           <label>분</label>
-          <input type="number" name="minute" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" />
+          <input type="number" name="${nm('minute')}" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" />
         </div>
-        <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="timeUnknown" ${p.timeUnknown ? 'checked' : ''} /> 태어난 시간을 몰라요</label>
+        <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="${nm('timeUnknown')}" ${p.timeUnknown ? 'checked' : ''} /> ${timeLabel}</label>
       </div>`;
 }
-
 function birthFormHTML(profile, opts = {}) {
   /* 저장된 기록이 없으면 고정 날짜 대신 대한민국 현재 시각(Asia/Seoul)으로 채운다 */
   const p = profile || defaultBirthInput();
@@ -2465,6 +2473,68 @@ function partnerFormHTML(partner, relation = 'none', opts = {}) {
     </form>`;
 }
 
+/* 1:1 사주 궁합 입력/확인 화면 — 진입할 때마다 먼저 열린다(2026-12-13 시연 님 지시).
+   저장된 내 생년월일·상대 생년월일이 있으면 불러와 표시하고, 그 자리에서 고칠 수 있다.
+   내 생년월일이 아직 없으면 같은 화면에서 나 + 상대를 함께 입력해 바로 결과를 본다. */
+function compatInputView(product) {
+  const me = state.data.profile || defaultBirthInput();
+  const partner = state.data.partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
+  const relation = state.data.partnerRelation || 'none';
+  return `
+      <section class="result-page">
+        <div class="wrap">
+          <div class="result-head">
+            <div>
+              <div class="result-head__meta"><span class="chip chip--accent">1:1 사주 궁합</span><span class="chip">무료</span></div>
+              <h1>두 사람의 생년월일을 확인해 주세요</h1>
+              <p>궁합은 두 사람의 온도와 합·충을 겹쳐 읽습니다. 저장된 생년월일이 있으면 그대로 불러왔으니, 다른 사람과 보려면 상대 생년월일만 바꿔 주세요. 시간을 몰라도 괜찮아요.</p>
+            </div>
+          </div>
+          <div class="sheet">
+            <div class="sheet__head">
+              <div><div class="sheet__kicker">COMPAT</div><div class="sheet__title">나와 상대방 생년월일시</div></div>
+              <div class="sheet__stamp">1:1<br />궁합</div>
+            </div>
+            <form class="birth-card" data-form="compat" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}" data-relation="${relation}">
+              <div data-birth-block="me">
+                <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
+                ${birthRowsHTML(me, { prefix: 'me' })}
+              </div>
+              <div data-birth-block="partner" style="margin-top:18px">
+                <div class="field" style="margin-bottom:8px"><label>상대방 생년월일시</label></div>
+                ${birthRowsHTML(partner, { prefix: 'partner', timeLabel: '상대방 시간을 몰라요' })}
+              </div>
+              <div style="margin-top:16px">
+                <div class="field" style="margin-bottom:6px"><label>어떤 사이인가요?</label></div>
+                <div class="seg" data-seg="relation" style="flex-wrap:wrap">
+                  ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="seg" data-seg-value="${r.id}" class="${relation === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
+                </div>
+              </div>
+              <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">궁합 보기 →</button>
+              <div class="birth-card__note birth-card__note--single">
+                <span>입력값은 이 브라우저에만 저장됩니다</span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>`;
+}
+
+/* 궁합 결과 상단 — 누구와 본 궁합인지 실제 계산된 두 사람의 생년월일로 표시한다.
+   음력으로 입력한 경우에만 날짜 앞에 음력을 붙여 양력과 헷갈리지 않게 한다. */
+function compatPairLabel() {
+  const fmt = (chart, withGender) => {
+    const i = chart && chart.input;
+    if (!i || i.year == null) return '';
+    const date = `${i.calendar === 'lunar' ? '음력 ' : ''}${i.year}.${pad2(i.month)}.${pad2(i.day)}`;
+    return withGender ? `${date} · ${i.gender === 'male' ? '남성' : '여성'}` : date;
+  };
+  const me = fmt(state.chart, false);
+  const partner = fmt(state.partnerChart, true);
+  if (!me || !partner) return '';
+  return `나(${me}) × 상대(${partner})`;
+}
+
 /* ────────────────────────────────────────────
    최애궁합 — 최애 정보 입력 · 무료 맛보기
    ──────────────────────────────────────────── */
@@ -2570,9 +2640,11 @@ function reportHeaderHTML(product, report, unlocked) {
   } else {
     subtitle = report.subtitle || '';
   }
+  const pairLabel = product.id === 'compat' ? compatPairLabel() : '';
   const actions = [
     !unlocked ? `<button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">${product.beads}구슬로 전체 열기</button>` : '',
     product.requireBias ? '<button class="btn btn--quiet btn--sm" data-action="edit-bias">최애 정보 바꾸기</button>' : '',
+    product.id === 'compat' ? '<button class="btn btn--quiet btn--sm" data-action="compat-change-partner">상대 변경</button>' : '',
   ].filter(Boolean).join('');
   return `
         <div class="rp-head" data-capture-skip>
@@ -2580,6 +2652,7 @@ function reportHeaderHTML(product, report, unlocked) {
           <div class="rp-head__text">
             <h1>${esc(title)}</h1>
             ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
+            ${pairLabel ? `<p class="rp-head__pair">${esc(pairLabel)}</p>` : ''}
           </div>
           ${actions ? `<div class="rp-head__actions">${actions}</div>` : ''}
         </div>`;
@@ -2607,6 +2680,11 @@ function sajupaljaCardHTML(chart, extraHTML = '') {
 function productView(id) {
   const product = productById(id);
   if (!product) return `<section class="result-page"><div class="wrap-narrow"><div class="sheet">상품을 찾을 수 없습니다.</div></div></section>`;
+  /* 1:1 사주 궁합은 저장된 상대가 있어도 진입 시 입력/확인 화면을 먼저 보여 주고,
+     궁합 보기를 눌렀을 때만 결과가 열린다. 내 생년월일이 없어도 같은 화면에서 함께 입력한다. */
+  if (product.id === 'compat' && (state.compatStep !== 'result' || !state.chart || !state.partnerChart)) {
+    return compatInputView(product);
+  }
   if (!state.chart) {
     /* 미리보기에서는 결제창 대신 「생년월일 넣고 바로 열기」 — 입력을 마치면 이 상품 리포트가 바로 열린다.
        일반 방문자는 예전 그대로 #/input 으로 가고, 입력을 마치면 무료 결과가 열린다. */
@@ -2701,6 +2779,7 @@ function productView(id) {
               <div class="seg" style="flex-wrap:wrap">
                 ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="compat-relation" data-relation="${r.id}" class="${(state.data.partnerRelation || 'none') === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
               </div>
+              <button type="button" class="btn btn--quiet btn--sm" data-action="compat-change-partner" style="margin-left:auto">상대 변경</button>
             </div>`
           : ''}
 
@@ -3240,6 +3319,49 @@ function handleBirthSubmit(form) {
   setTimeout(() => toast(`${test.dayMaster.ko}일간 · ${test.summary}`, 3200), 200);
 }
 
+/* 한 폼에 두 사람(나·상대)이 들어 있는 궁합 입력 폼에서 prefix별로 읽는다 */
+function readPrefixedBirthForm(form, prefix) {
+  const fd = new FormData(form);
+  const get = (base) => fd.get(prefix + base[0].toUpperCase() + base.slice(1));
+  const timeUnknown = !!get('timeUnknown');
+  return {
+    calendar: form.dataset[`${prefix}Calendar`] || 'solar',
+    year: Number(get('year')),
+    month: Number(get('month')),
+    day: Number(get('day')),
+    hour: timeUnknown ? 12 : Number(get('hour') || 0),
+    minute: timeUnknown ? 0 : Number(get('minute') || 0),
+    timeUnknown,
+    gender: form.dataset[`${prefix}Gender`] || 'female',
+    leap: !!get('leap'),
+  };
+}
+
+function handleCompatSubmit(form) {
+  const me = readPrefixedBirthForm(form, 'me');
+  const meTest = computeChart(me);
+  if (!meTest.ok) {
+    toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
+    return;
+  }
+  const partner = readPrefixedBirthForm(form, 'partner');
+  const partnerTest = computeChart(partner);
+  if (!partnerTest.ok) {
+    toast(partnerTest.errors[0] || '상대 생년월일을 다시 확인해 주세요. 없는 날짜예요.');
+    return;
+  }
+  state.data.profile = me;
+  state.data.createdAt = state.data.createdAt || new Date().toISOString();
+  state.data.partner = partner;
+  state.data.partnerRelation = form.dataset.relation || 'none';
+  save();
+  syncCharts();
+  state.compatStep = 'result';
+  render();
+  scrollPageTop();
+  toast('궁합 결과가 열렸어요.');
+}
+
 function handlePartnerSubmit(form) {
   const profile = readBirthForm(form);
   const test = computeChart(profile);
@@ -3282,6 +3404,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (form.dataset.form === 'birth') handleBirthSubmit(form);
   if (form.dataset.form === 'partner') handlePartnerSubmit(form);
+  if (form.dataset.form === 'compat') handleCompatSubmit(form);
   if (form.dataset.form === 'bias') handleBiasSubmit(form);
   if (form.dataset.form === 'play-charm') handlePlayCharmSubmit(form);
   if (form.dataset.form === 'play-receipt') handlePlayReceiptSubmit(form);
@@ -3306,6 +3429,13 @@ document.addEventListener('change', (e) => {
   if (form && t.name === 'meTimeUnknown') {
     const on = t.checked;
     $$('input[name="meHour"], input[name="meMinute"]', form).forEach((i) => {
+      i.disabled = on;
+      i.style.opacity = on ? '0.45' : '1';
+    });
+  }
+  if (form && t.name === 'partnerTimeUnknown') {
+    const on = t.checked;
+    $$('input[name="partnerHour"], input[name="partnerMinute"]', form).forEach((i) => {
       i.disabled = on;
       i.style.opacity = on ? '0.45' : '1';
     });
@@ -3388,12 +3518,21 @@ document.addEventListener('click', (e) => {
     const form = t.closest('form');
     if (!seg || !form) return;
     const key = seg.dataset.seg;
-    if (key === 'calendar' || key === 'gender' || key === 'relation') form.dataset[key] = t.dataset.segValue;
+    if (['calendar', 'gender', 'relation', 'meCalendar', 'meGender', 'partnerCalendar', 'partnerGender'].includes(key)) form.dataset[key] = t.dataset.segValue;
     $$('button', seg).forEach((b) => b.classList.toggle('is-on', b === t));
-    if (key === 'calendar') {
-      const leapWrap = $('[data-leap-wrap]', form);
+    if (key === 'calendar' || key === 'meCalendar' || key === 'partnerCalendar') {
+      const block = t.closest('[data-birth-block]') || form;
+      const leapWrap = $('[data-leap-wrap]', block);
       if (leapWrap) leapWrap.style.display = t.dataset.segValue === 'lunar' ? '' : 'none';
     }
+    return;
+  }
+
+  /* ── 1:1 궁합 상대 변경 — 입력/확인 화면으로 돌아가 다른 사람으로 다시 본다 ── */
+  if (a === 'compat-change-partner') {
+    state.compatStep = 'input';
+    render();
+    scrollPageTop();
     return;
   }
 
@@ -5102,6 +5241,12 @@ function fitOneLineBars() {
 function render() {
   syncCharts();
   const r = route();
+  /* 화면 진입이 바뀔 때만 궁합을 입력 단계로 되돌린다 — 결과 화면에서 관계만 바꿀 때는 결과가 유지된다 */
+  const routeKey = r.id ? `${r.name}/${r.id}` : r.name;
+  if (routeKey !== state.lastRouteKey) {
+    if (routeKey === 'product/compat') state.compatStep = 'input';
+    state.lastRouteKey = routeKey;
+  }
   $('#site-header').innerHTML = headerHTML();
   $('#site-footer').innerHTML = isJpPath() ? jpFooterHTML() : footerHTML();
   const view = $('#view');
@@ -5145,6 +5290,13 @@ function render() {
     const jpCb = form.querySelector('input[name="meTimeUnknown"]');
     if (jpCb && jpCb.checked) {
       $$('input[name="meHour"], input[name="meMinute"]', form).forEach((i) => {
+        i.disabled = true;
+        i.style.opacity = '0.45';
+      });
+    }
+    const partnerCb = form.querySelector('input[name="partnerTimeUnknown"]');
+    if (partnerCb && partnerCb.checked) {
+      $$('input[name="partnerHour"], input[name="partnerMinute"]', form).forEach((i) => {
         i.disabled = true;
         i.style.opacity = '0.45';
       });
