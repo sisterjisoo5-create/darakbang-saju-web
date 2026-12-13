@@ -154,9 +154,11 @@ test('명반판 — 명궁·신궁 배지, 공궁 차입, 사화 배지, 길성�
 
 test('자미두수 목록 — 심층 리포트가 열두 자리를 장별로 나눠 읽고 평생 리포트 자미두수 장과 같은 라벨을 쓴다', () => {
   const jami = buildReport('jami', computeChart(SIYEON), { jami: J });
-  // 앱 정본은 12궁 전체 읽기 한 장이 아니라 주제별 7장이다
+  // 앱 정본은 맨 앞 12궁 명반 격자 + 주제별 7장이다
   assert.deepEqual(jami.sections.map((s) => s.id),
-    ['jm-myeong', 'jm-sahua', 'jm-love', 'jm-money', 'jm-daewoon', 'jm-lucky', 'jm-trap']);
+    ['jm-board', 'jm-myeong', 'jm-sahua', 'jm-love', 'jm-money', 'jm-daewoon', 'jm-lucky', 'jm-trap']);
+  assert.equal(jami.sections[0].blocks[0].t, 'jami-board', '맨 앞 장은 12궁 명반판');
+  assert.ok(jami.sections[0].blocks[0].jami.palaces.length === 12, '명반판 12궁 데이터');
   assert.equal(jami.sections.some((s) => s.blocks.some((b) => b.t === 'table')), false, '세로 12행 표 없음');
   // 첫 장부터 자미두수 목록이라 미결제 맛보기는 0블록이다
   for (const sec of jami.sections) assert.equal(sec.freeBlocks, 0, `${sec.id} 미결제 공개 블록`);

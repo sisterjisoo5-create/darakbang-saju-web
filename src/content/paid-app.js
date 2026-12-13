@@ -126,8 +126,9 @@ export function toWJami(jami) {
   return jami;
 }
 
-/** 앱 WBlock → 웹사이트 블록. 대조 토큰이 같아지도록 값을 맞춘다. */
-export function mapAppBlock(b, chart) {
+/** 앱 WBlock → 웹사이트 블록. 대조 토큰이 같아지도록 값을 맞춘다.
+    재물운 점수 블록은 앱처럼 숫자·점수 라벨을 숨기고 그릇 이름(밴드)과 설명만 남긴다. */
+export function mapAppBlock(b, chart, productId = '') {
   switch (b.type) {
     case 'p': return { t: 'p', v: b.text };
     case 'q': return { t: 'q', v: b.text };
@@ -139,7 +140,9 @@ export function mapAppBlock(b, chart) {
     case 'bar': return { t: 'bar', v: [{ label: b.label, value: b.pct, max: 100, note: b.note ?? '' }] };
     case 'table': return { t: 'table', head: b.head, rows: b.rows };
     case 'chips': return { t: 'chips', v: b.items };
-    case 'score': return { t: 'score', value: b.score, label: b.band ? `${b.label} · ${b.band}` : b.label, note: b.note ?? '' };
+    case 'score':
+      if (productId === 'wealth') return { t: 'score', hideValue: true, label: b.band || '', note: b.note ?? '' };
+      return { t: 'score', value: b.score, label: b.band ? `${b.label} · ${b.band}` : b.label, note: b.note ?? '' };
     case 'ming': return { t: 'ming', chart };
     case 'jami': return { t: 'jami', items: b.items, note: b.note };
     case 'box': return { t: 'box', title: b.title, sub: b.sub, v: b.lines || [], items: b.items };
@@ -178,8 +181,8 @@ export function buildPaidReport(productId, chart, extras = {}) {
       scoreSection.blocks.unshift({ type: 'score', label: '궁합 점수', score: r.overall, band: compatBand(r.overall).title });
     }
   }
-  // 정통 사주 해설(saju) 부제에서는 성별 표기를 빼고, 나머지는 그대로 둔다 (앱과 동일)
-  const subtitle = id === 'saju' ? out.subtitle.replace(/ · (남|여)(?= · |$)/, '') : out.subtitle;
+  // 정통 사주 해설(saju)·평생 종합(lifetime) 부제에서는 성별 표기를 빼고, 나머지는 그대로 둔다 (앱과 동일)
+  const subtitle = id === 'saju' || id === 'lifetime' ? out.subtitle.replace(/ · (남|여)(?= · |$)/, '') : out.subtitle;
   return {
     title: out.title,
     subtitle,
@@ -190,7 +193,7 @@ export function buildPaidReport(productId, chart, extras = {}) {
       kicker: s.kicker,
       locked: true,
       freeBlocks: i === 0 ? 2 : 1,
-      blocks: s.blocks.map((b) => mapAppBlock(b, chart)),
+      blocks: s.blocks.map((b) => mapAppBlock(b, chart, id)),
     })),
   };
 }

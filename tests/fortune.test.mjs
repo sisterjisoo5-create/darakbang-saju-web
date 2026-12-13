@@ -175,6 +175,16 @@ test('운세 상품 12종 — 가격·구슬·후킹 문구·캐릭터가 규칙
   eq(productById('reunion').requirePartner, true);
   eq(productById('compat').requirePartner, true);
   eq(productById('newyear').badge, 'NEW!');
+  // 5단계 — 나머지 6종 상품 설명·배지가 앱 정본 개편 내용과 어긋나지 않는다
+  eq(productById('wealth').freeTag, '일부는 무료');
+  ok(!productById('wealth').features.some((f) => f.includes('점수')), '재물운 설명에 숨긴 점수가 남아 있다');
+  ok(productById('career').features.some((f) => f.includes('직장인·사업가')), '직업운 설명에 직장인·사업가 관점이 없다');
+  ok(productById('daewoon').features.includes('나이대별 10년 지도'), '대운 설명이 타이밍 지도 구성이 아니다');
+  ok(!productById('daewoon').features.some((f) => /대운수|실행 캘린더/.test(f)), '대운 설명에 구버전 표기가 남아 있다');
+  ok(productById('jami').features.includes('열두 자리 명반'), '자미두수 설명에 명반이 없다');
+  ok(productById('lifetime').features.some((f) => f.includes('귀인')), '평생 설명에 귀인 장이 없다');
+  ok(productById('lifetime').features.some((f) => f.includes('체질과 건강')), '평생 설명에 체질·생활 처방 장이 없다');
+  ok(!productById('lifetime').features.some((f) => f.includes('평생 요약')), '평생 설명에 삭제된 요약 한 장이 남아 있다');
 });
 
 test('직업 · 이직운 카드 — 8번째 상품(개 캐릭터 · 990원 · 1구슬)', () => {
@@ -325,7 +335,7 @@ test('재회운 — 점수는 같은 입력에 항상 같고 0~100 안에 있다
   ok(otherScore && otherScore.value !== scoreBlock.value, `상대에 따라 재회 온도 변화 (${scoreBlock.value} vs ${otherScore && otherScore.value})`);
 });
 
-test('재물운 — 재물 그릇 점수 범위와 통로 판정', () => {
+test('재물운 — 재물 그릇 판정과 통로, 점수 숫자는 앱처럼 숨긴다', () => {
   const c = chartOf(ME);
   const w = wealthReading(c);
   ok(w.vessel >= 30 && w.vessel <= 96, `그릇 ${w.vessel}`);
@@ -334,7 +344,9 @@ test('재물운 — 재물 그릇 점수 범위와 통로 판정', () => {
   const r = buildReport('wealth', c, {});
   ok(r.subtitle.includes('일간') && r.subtitle.includes(c.iljuAnimal), `부제 ${r.subtitle}`);
   const vesselBlock = r.sections[0].blocks.find((b) => b.t === 'score');
-  ok(vesselBlock && vesselBlock.value === w.vessel, '재물 그릇 점수가 본문에 없다');
+  ok(vesselBlock && vesselBlock.hideValue === true, '재물 그릇 점수 숫자가 숨겨지지 않았다');
+  eq(vesselBlock.value, undefined, '재물 그릇 점수 숫자가 본문에 남아 있다');
+  ok(vesselBlock.label && !vesselBlock.label.includes('점수'), `재물 그릇 라벨 ${vesselBlock.label}`);
 });
 
 test('무료 맛보기 — 잠금 전에는 첫 카드의 한 줄 글만, 두 번째 카드부터는 0블록', () => {

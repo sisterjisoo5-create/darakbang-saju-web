@@ -2100,7 +2100,13 @@ function renderBlock(b) {
     case 'sub':
       return `<h4>${esc(b.v)}</h4>`;
     case 'li':
-      return `<ul>${b.v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      return `<ul>${b.v.map((x) => {
+        // 재물운 달 흐름(26년 12월 꼴)은 앱처럼 월 표기만 금색 굵게 읽힌다
+        const m = String(x).match(/^(\d{2}년 \d{1,2}월)( · .*)$/);
+        return m
+          ? `<li><b style="color:var(--gold)">${esc(m[1])}</b>${esc(m[2])}</li>`
+          : `<li>${esc(x)}</li>`;
+      }).join('')}</ul>`;
     case 'kv':
       return `<dl class="kv-grid">${b.v.map(([k, v, text]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${text ? `<p style="margin:4px 0 0">${esc(text)}</p>` : ''}</dd></div>`).join('')}</dl>`;
     case 'bar':
@@ -2118,6 +2124,10 @@ function renderBlock(b) {
       return `<table><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
         <tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     case 'score':
+      // 재물운은 앱처럼 점수 숫자를 숨기고 그릇 이름과 설명만 보여 준다
+      if (b.hideValue) {
+        return `<div class="score-block"><div class="score-block__text"><b>${esc(b.label)}</b><p>${esc(b.note)}</p></div></div>`;
+      }
       return `<div class="score-block"><div class="score-ring" style="--p:${b.value}%"><span>${b.value}</span></div>
         <div class="score-block__text"><b>${esc(b.label)}</b><p>${esc(b.note)}</p></div></div>`;
     case 'chips':
@@ -2140,6 +2150,8 @@ function renderBlock(b) {
         : '';
       return `<div class="rp-box${b.tone ? ` rp-box--${b.tone}` : ''}">${title}${sub}${body}${items}</div>`;
     }
+    case 'jami-board':
+      return renderJamiBoard(b.jami);
     case 'jami': {
       // items 형태(자미두수 심층·평생·대운 나이대) — 세로 목록으로 렌더링
       if (Array.isArray(b.items)) {
@@ -2658,8 +2670,8 @@ function productView(id) {
   });
   if (!report || report.needPartner || report.needBias) return '';
 
-  // 정통 사주 해설(saju) 칩에서는 성별을 빼고, 나머지 상품은 그대로 둔다 (앱과 동일)
-  const birthLabel = product.id === 'saju'
+  // 정통 사주 해설(saju)·평생 종합(lifetime) 칩에서는 성별을 빼고, 나머지 상품은 그대로 둔다 (앱과 동일)
+  const birthLabel = product.id === 'saju' || product.id === 'lifetime'
     ? formatBirthLabel(state.chart).replace(/ · [남여](?= · |$)/, '')
     : formatBirthLabel(state.chart);
   let ctaUsed = unlocked;
@@ -2736,6 +2748,8 @@ function productView(id) {
                 </div>
                 <div style="font-size:11px;color:var(--text-mute)">승인번호 ${esc(order ? order.txId : '')}</div>
               </div>`
+            : product.id === 'lifetime'
+            ? ''
             : `<div class="sheet" style="padding:15px 20px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
                   <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-dim)">
@@ -2747,7 +2761,7 @@ function productView(id) {
               </div>`
         }
 
-        ${product.id === 'newyear'
+        ${product.id === 'newyear' || (product.id === 'daewoon' && unlocked)
           ? `<p style="font-size:14px;line-height:1.75;color:var(--text-dim);margin:2px 0 0">${esc(report.summary)}</p>`
           : ''}
 

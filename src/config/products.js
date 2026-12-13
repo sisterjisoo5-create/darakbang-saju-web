@@ -145,7 +145,7 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'tiger',
     requirePartner: false,
-    features: ['삶의 중심·마음의 자리', '12궁 전체 읽기', '배우자 자리·자녀 자리', '돈 자리·일 자리', '길성 지도와 함정'],
+    features: ['삶의 중심·마음의 자리', '열두 자리 명반', '핵심 4대 포인트', '배우자·자녀·돈·일 자리', '10년 대한 타임라인', '도와주는 별 지도·함정과 처방'],
   },
   {
     id: 'career',
@@ -157,7 +157,7 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'dog',
     requirePartner: false,
-    features: ['일의 그릇과 강점', '맞는 일의 판·직업군', '이직 타이밍과 조심할 달', '지금 대운의 일 흐름', '옮길까 남을까 체크리스트'],
+    features: ['일의 그릇과 강점', '내 결이 빛나는 판', '직장인·사업가 관점', '옮길까 남을까의 신호', '달마다의 일·판을 바꾸기 전 확인할 것'],
   },
   {
     id: 'wealth',
@@ -166,10 +166,10 @@ export const PRODUCTS = [
     price: 990,
     beads: 1,
     badge: null,
-    freeTag: null,
+    freeTag: '일부는 무료',
     char: 'pig',
     requirePartner: false,
-    features: ['재물 그릇 점수', '돈이 들어오는 통로', '새는 구멍 찾기', '물 들어오는 시기', '부자 되는 습관 5'],
+    features: ['재물 그릇과 돈이 들어오는 길', '새는 구멍, 돈이 빠져나가는 자리', '부자 되는 습관 다섯', '물 들어올 때 노 젓는 앞으로의 6개월'],
   },
   {
     id: 'daewoon',
@@ -181,7 +181,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'ox',
     requirePartner: false,
-    features: ['대운수와 방향', '지금 대운부터 앞으로의 대운 표', '지금 대운의 의미', '내 대운의 농사 계절', '10년 실행 캘린더'],
+    features: ['지금 내 타이밍', '내 인생의 황금기', '앞으로의 5년', '지금 10년의 흐름과 다음 10년 준비', '나이대별 10년 지도'],
   },
   {
     id: 'saju',
@@ -193,7 +193,7 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'jani',
     requirePartner: false,
-    features: ['내 원국 8글자 상세', '성격 3단 분석', '재물 그릇과 새는 곳', '직업 적성과 일하는 방식', '연애 패턴과 배우자상'],
+    features: ['타고난 성격과 기질', '재물 그릇과 돈이 머무는 모양', '일과 직업, 어디서 빛나는가', '연애와 배우자', '비어 있는 기운 채우는 법', '사람 사이에서 빛나는 법·나를 지키는 법', '나 사용법'],
   },
   {
     id: 'lifetime',
@@ -205,7 +205,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'dragon',
     requirePartner: false,
-    features: ['정통 사주 해설 전체', '성격·재물·일·연애', '자미두수 삶의 중심·배우자·돈 자리', '앞으로 열두 달 월별', '10년 대운 타임라인', '평생 요약 한 장'],
+    features: ['내 원국 여덟 글자·평생 총평', '돈·일·사랑이 이어지는 방식', '나를 살리는 귀인', '체질과 건강, 생활 처방', '자미두수 삶의 중심·배우자·돈 자리', '앞으로 열두 달의 문·주의할 달', '인생의 황금기와 10년 흐름'],
   }
 ];
 

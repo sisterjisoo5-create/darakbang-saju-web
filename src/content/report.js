@@ -488,8 +488,20 @@ function buildReportRaw(productId, chartInput, extras = {}) {
   if (productId === 'jami') {
     // 자미두수 심층 — 앱 정본 빌더로 만든다. 시간 미상이면 게이트 안내 1섹션만
     // (자시 가정 12자리 풀이를 렌더링하지 않는다).
+    // 시간을 알면 앱처럼 섹션 앞에 12궁 명반 격자를 먼저 둔다. 명반은 통째 블록이라
+    // 미결제 맛보기에는 열리지 않는다(freeBlocks 0).
     const paid = buildPaidReport('jami', chart, { jami, now });
-    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
+    const board = jami && !jami.timeUnknown
+      ? [{
+          id: 'jm-board',
+          heading: '열두 자리 명반',
+          kicker: '12궁 명반',
+          locked: true,
+          freeBlocks: 0,
+          blocks: [{ t: 'jami-board', jami }],
+        }]
+      : [];
+    return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: [...board, ...paid.sections] };
   }
 
   return null;

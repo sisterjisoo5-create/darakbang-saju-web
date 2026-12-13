@@ -25,7 +25,7 @@ import {
   lockSections,
 } from '../src/content/lock-policy.js';
 
-const BULK_TYPES = ['li', 'kv', 'bar', 'table', 'score', 'jami', 'box'];
+const BULK_TYPES = ['li', 'kv', 'bar', 'table', 'score', 'jami', 'jami-board', 'box'];
 
 /** 서로 다른 명식 다섯 개 — 계산 갈래(시간 미상·시주 있음·역행 대운 등)를 함께 지난다 */
 const CHARTS = [
@@ -145,12 +145,12 @@ test('자미두수 — 12궁 명반판(jami)과 12행 표가 미결제에 노출
   const chart = chartOf(CHARTS[0]);
   for (const id of ['jami', 'lifetime']) {
     const r = reportFor(id, chart);
-    const jamiSecs = r.sections.filter((s) => s.blocks.some((b) => b.t === 'jami'));
+    const jamiSecs = r.sections.filter((s) => s.blocks.some((b) => b.t === 'jami' || b.t === 'jami-board'));
     assert.ok(jamiSecs.length > 0, `${id} 자미두수 카드 없음`);
     for (const sec of jamiSecs) {
       const index = r.sections.indexOf(sec);
       const { visible } = splitLockedSection(sec, index);
-      assert.equal(visible.some((b) => b.t === 'jami'), false, `${id}/${sec.id} 12궁 차트 노출`);
+      assert.equal(visible.some((b) => b.t === 'jami' || b.t === 'jami-board'), false, `${id}/${sec.id} 12궁 차트 노출`);
       if (index > 0) assert.equal(visible.length, 0, `${id}/${sec.id} 자미두수 본문 노출`);
     }
   }
