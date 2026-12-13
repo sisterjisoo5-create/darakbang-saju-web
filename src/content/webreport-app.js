@@ -2,7 +2,7 @@
 // server/src/products.ts의 신년운세(buildNewYearDetail) 부분을 esbuild로 타입만
 // 벗겨 옮긴 것이다. 문구는 여기서 직접 고치지 말 것.
 // 앱에서 webreport.ts·products.ts가 바뀌면 이 파일을 다시 생성한다.
-// 기준: choeaetalk main a8c80c8 (2026-12-13 교체)
+// 기준: choeaetalk main aa243f3 (2026-12-13 교체)
 // 생성: ./node_modules/.bin/esbuild port-webreport-src.ts --format=esm --outfile=src/content/webreport-app.js
 // (입력 파일은 앱 webreport.ts에서 import 경로만 ./webreport-shim.js로 바꾸고,
 //  products.ts 신년운세 부분을 WChart 입력으로 적응해 뒤에 붙인 것)
@@ -1711,7 +1711,6 @@ function zodiacCombo(c) {
   const eLine = eRel.line(ye, de);
   return {
     title: `${yf.animal}\uB760 \xD7 ${dh.animal} \uC77C\uC8FC`,
-    headline: `\uCC98\uC74C \uBCF4\uC774\uB294 \uBAA8\uC2B5\uC740 ${yf.face}, \uC624\uB798 \uBCF4\uBA74 \uB4DC\uB7EC\uB098\uB294 \uACB0\uC740 ${dh.name}`,
     subtitle: `${BRANCH_ANIMAL[c.yearBranch]}\uB760 \xD7 ${BRANCH_ANIMAL[c.dayBranch]} \uC77C\uC8FC`,
     oneLine: `\uC0AC\uB78C\uB4E4\uC740 \uB2F9\uC2E0\uC744 '${yf.face}'${particle(yf.face, "\uC73C\uB85C", "\uB85C")} \uAE30\uC5B5\uD558\uC9C0\uB9CC, \uC0AC\uB791 \uC55E\uC5D0\uC11C\uB294 '${dh.name}', ${rel.short}\uC785\uB2C8\uB2E4.`,
     yearFace: { ...yf, branch: yb, branchHan: BRANCH_HAN[c.yearBranch], ohaeng: ye },
@@ -3769,7 +3768,7 @@ function secLoveFortune(c, jami) {
   return [
     {
       id: "lf-mind",
-      heading: "\uC88B\uC544\uD558\uB294 \uC0AC\uB78C \uC55E\uC5D0\uC11C \uBA38\uB9BF\uC18D\uC740 \uC774\uB807\uAC8C \uB3CC\uC544\uAC11\uB2C8\uB2E4",
+      heading: "\uC5F0\uC560\uD560 \uB54C \uB0B4 \uBC18\uC751",
       kicker: "\uC0DD\uAC01\xB7\uD589\uB3D9\xB7\uD6C4\uD68C, \uD55C \uC7A5\uBA74\uC73C\uB85C",
       blocks: [
         { type: "oneline", text: `\uC0AC\uB791 \uC55E\uC5D0\uC11C\uB294 '${dh.name}', ${dh.animal}\uC758 \uB9C8\uC74C\uC73C\uB85C \uC0AC\uB791\uD569\uB2C8\uB2E4` },
@@ -3780,7 +3779,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-pace",
-      heading: "\uB370\uC6CC\uC9C0\uB294 \uC18D\uB3C4\uC640 \uC2DD\uB294 \uC18D\uB3C4\uB294 \uB530\uB85C \uC6C0\uC9C1\uC785\uB2C8\uB2E4",
+      heading: "\uC0AC\uB791\uC758 \uC628\uB3C4",
       kicker: "\uAE08\uC0AC\uBE60\uC77C\uAE4C, \uAE08\uC0AC\uC2DD\uC77C\uAE4C",
       blocks: [
         {
@@ -3796,7 +3795,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-pull",
-      heading: "\uB04C\uB9AC\uB294 \uC0AC\uB78C\uC740 \uB9E4\uBC88 \uAC19\uC740 \uACB0\uC785\uB2C8\uB2E4",
+      heading: "\uBC18\uBCF5\uB418\uB294 \uC774\uC0C1\uD615",
       kicker: "\uBC18\uBCF5\uB418\uB294 \uB04C\uB9BC",
       blocks: [
         { type: "p", text: LOVE_PULL[db] },
@@ -3806,7 +3805,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-want",
-      heading: "\uB9C8\uC74C\uC774 \uAC00\uB294 \uC0AC\uB78C\uC5D0\uAC8C\uB294 \uACF5\uD1B5\uC810\uC774 \uC788\uC2B5\uB2C8\uB2E4",
+      heading: "\uB0B4 \uB208\uC5D0 \uB4E4\uC5B4\uC624\uB294 \uC0AC\uB78C",
       kicker: "\uB0B4\uAC00 \uC790\uAFB8 \uB208\uC774 \uAC00\uB294 \uCABD",
       blocks: [
         { type: "p", text: `\uB2F9\uC2E0\uC774 \uBC14\uB77C\uB294 \uC0AC\uB78C\uC740 ${want.want}` },
@@ -3817,7 +3816,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-cool",
-      heading: "\uB9C8\uC74C\uC774 \uC2DD\uB294 \uAC74 \uB531 \uB450 \uC7A5\uBA74\uC785\uB2C8\uB2E4",
+      heading: "\uC815 \uB5A8\uC5B4\uC9C0\uB294 \uC21C\uAC04",
       kicker: "\uADF8 \uD55C\uB9C8\uB514, \uADF8 \uD589\uB3D9",
       blocks: [
         { type: "li", items: LOVE_COOL[db] },
@@ -3826,7 +3825,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-fight",
-      heading: "\uB2E4\uD230 \uB0A0, \uC11C\uC6B4\uD568\uC740 \uC774 \uC21C\uC11C\uB85C \uD480\uB9BD\uB2C8\uB2E4",
+      heading: "\uC11C\uC6B4\uD568\uC744 \uB0B4\uB824 \uB193\uB294 \uBC29\uBC95",
       kicker: "\uC2F8\uC6B4 \uB0A0\uC758 \uC21C\uC11C",
       blocks: [
         { type: "p", text: `\uB2E4\uD23C\uC740 \uD070 \uC0AC\uAC74\uC5D0\uC11C \uC2DC\uC791\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. ${coolTrigger} \uAC19\uC740 \uC7A5\uBA74\uC774 \uD558\uB8E8 \uC774\uD2C0 \uC313\uC774\uACE0, \uC5B4\uB290 \uB0A0 \uB9D0\uC774 \uD22D \uB04A\uAE30\uB294 \uCABD\uC774\uC8E0. \uADF8\uB798\uC11C \uC11C\uC6B4\uD568\uC740 \uADF8\uB0A0 \uC548\uC5D0 \uAEBC\uB0B4\uB294 \uD3B8\uC774 \uB0AB\uC2B5\uB2C8\uB2E4.` },
@@ -3841,7 +3840,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-when",
-      heading: "\uC778\uC5F0\uC758 \uBB38\uC774 \uC5F4\uB9AC\uB294 \uB2EC\uC740 \uB530\uB85C \uC788\uC2B5\uB2C8\uB2E4",
+      heading: "\uC6D4\uBCC4 \uC778\uC5F0 \uD0C0\uC774\uBC0D",
       kicker: "\uD55C\uB208\uC5D0 \uBCF4\uB294 \uC778\uC5F0 \uD750\uB984",
       blocks: [
         { type: "p", text: "\uC774\uBC88 \uB2EC\uBD80\uD130\uC758 \uC778\uC5F0 \uD750\uB984\uC785\uB2C8\uB2E4. \uB9C9\uB300\uAC00 \uB192\uC744\uC218\uB85D \uC0C8 \uB9CC\uB0A8\uC774 \uC0DD\uAE30\uAC70\uB098 \uAC00\uAE4C\uC6CC\uC9C0\uB294 \uB300\uD654\uAC00 \uB298\uC5B4\uB098\uAE30 \uC26C\uC6B4 \uB2EC\uC785\uB2C8\uB2E4." },
@@ -3851,7 +3850,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-meet",
-      heading: "\uC88B\uC740 \uC778\uC5F0\uC740 \uC790\uB9AC\uC640 \uB9D0\uACFC \uD0C0\uC774\uBC0D\uC5D0\uC11C \uAC08\uB9BD\uB2C8\uB2E4",
+      heading: "\uC88B\uC740 \uC778\uC5F0 \uB9CC\uB098\uB294 \uBC95",
       kicker: "\uB9CC\uB0A0 \uC790\uB9AC, \uAC74\uB12C \uB9D0, \uACE0\uB97C \uB54C",
       blocks: [
         {
@@ -3870,7 +3869,7 @@ function secLoveFortune(c, jami) {
     },
     {
       id: "lf-bu",
-      heading: "\uBC30\uC6B0\uC790 \uC790\uB9AC\uC5D0 \uC549\uC740 \uBCC4\uC774 \uB0B4 \uC5F0\uC560\uC758 \uACB0\uC744 \uB9D0\uD574 \uC90D\uB2C8\uB2E4",
+      heading: "\uC790\uBBF8\uB450\uC218 \uBC30\uC6B0\uC790\uAD81",
       kicker: "\uC790\uBBF8\uB450\uC218\uB85C \uC77D\uB294 \uC790\uB9AC",
       blocks: [
         { type: "p", text: "\uC774 \uBC30\uC6B0\uC790 \uC790\uB9AC\uB294 \uC0AC\uC8FC\uAC00 \uC544\uB2C8\uB77C \uC790\uBBF8\uB450\uC218\uC5D0\uC11C \uC77D\uB294 \uC790\uB9AC\uC785\uB2C8\uB2E4. \uC790\uBBF8\uB450\uC218\uB294 \uD0DC\uC5B4\uB09C \uC2DC\uAC04\uC73C\uB85C \uC5F4\uB450 \uC790\uB9AC\uB97C \uBC30\uCE58\uD558\uACE0, \uADF8 \uC790\uB9AC\uC5D0 \uC549\uC740 \uBCC4\uB85C \uC0AC\uB78C\uC758 \uACB0\uC744 \uC77D\uB294 \uC790\uBBF8\uB450\uC218\uC785\uB2C8\uB2E4." },
@@ -4735,13 +4734,14 @@ function secZodiac(c) {
   const partnersParticle = (list, suffix) => particle(fmtPartners(list, suffix), "\uACFC", "\uC640");
   return [
     /* 배너 1 — 요약 카드. 제목 없이 두 동물이 만나 생기는 전체 기질을 요약한다.
-       '겉/속' 비교는 이 카드에만 둔다. */
+       '겉/속' 비교는 이 카드에만 둔다.
+       맨 위 겉/속 한 줄 요약은 바로 위 요약 배너(ZodiacSummaryBox의
+       '겉은 …, 속은 ….')와 겹쳐 삭제했다 (2026-12-13 지시). */
     {
       id: "zi-face",
       heading: "",
       kicker: z.title,
       blocks: [
-        { type: "oneline", text: z.headline },
         {
           type: "jami",
           items: [
