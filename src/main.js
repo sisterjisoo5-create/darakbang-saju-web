@@ -2826,7 +2826,10 @@ function reportHeaderHTML(product, report, unlocked) {
   const unified = ['saju', 'newyear', 'compat', 'love', 'career', 'wealth'].includes(product.id);
   const title = product.id === 'saju' ? '정통 사주 해설' : product.id === 'compat' ? '1:1 사주 궁합' : report.title;
   let subtitle;
-  if (product.id === 'compat') {
+  if (product.id === 'daewoon') {
+    // 앱 정본 요약 문장을 제목 아래 부제로 (2026-12-13 시연님 지시)
+    subtitle = '인생의 사계절과 황금기를 짚어주는 10년 타이밍 지도';
+  } else if (product.id === 'compat') {
     const rel = COMPAT_RELATIONS.find((r) => r.id === (state.data.partnerRelation || 'none'));
     subtitle = rel && rel.id !== 'none' ? rel.label : '';
   } else if (unified) {

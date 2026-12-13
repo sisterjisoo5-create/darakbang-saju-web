@@ -114,8 +114,9 @@ test('평생은 앱 원국(4기둥 카드 + 설명 3문단), 정통·대운은 �
 
   const daewoon = buildReport('daewoon', chart, {});
   assert.equal(daewoon.sections.some((s) => s.id === 'wonguk' || s.id === 'wonyouk'), false, 'daewoon — 원국 장 없음');
-  assert.equal(daewoon.sections[0].id, 'dw-timing', 'daewoon — 첫 장은 지금 내 타이밍');
-  assert.ok(daewoon.sections[0].heading.includes('지금 내 타이밍'), daewoon.sections[0].heading);
+  assert.equal(daewoon.sections[0].id, 'dw-timing', 'daewoon — 첫 장은 이 10년의 속도');
+  assert.deepEqual(daewoon.sections.map((x) => x.id), ['dw-timing', 'dw-golden', 'dw-turning', 'dw-next', 'dw-shift', 'dw-map'], 'daewoon — 6개 배너 순서');
+  assert.equal(daewoon.sections[0].heading, '이 10년의 속도');
   assert.deepEqual(daewoon.sections[0].blocks.slice(0, 2).map((b) => b.t), ['oneline', 'p'], 'daewoon 첫 장 맛보기 블록');
 });
 
