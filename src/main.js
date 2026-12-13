@@ -1996,10 +1996,10 @@ function renderBlock(b) {
       return `<h4>${esc(b.v)}</h4>`;
     case 'li':
       return `<ul>${b.v.map((x) => {
-        // 재물운 달 흐름(26년 12월 꼴)은 앱처럼 월 표기만 금색 굵게 읽힌다
-        const m = String(x).match(/^(\d{2}년 \d{1,2}월)( · .*)$/);
+        // 월별 흐름(2026년 12월 꼴, 재물운 26년 12월 꼴)은 앱처럼 앞 날짜만 골드 semibold로 읽힌다
+        const m = String(x).match(/^(\d{2,4}년 \d{1,2}월)( · .*)$/);
         return m
-          ? `<li><b style="color:var(--gold)">${esc(m[1])}</b>${esc(m[2])}</li>`
+          ? `<li><b style="color:var(--gold);font-weight:600">${esc(m[1])}</b>${esc(m[2])}</li>`
           : `<li>${esc(x)}</li>`;
       }).join('')}</ul>`;
     case 'kv':

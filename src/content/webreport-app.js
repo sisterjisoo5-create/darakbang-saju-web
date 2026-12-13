@@ -2,7 +2,7 @@
 // server/src/products.ts의 신년운세(buildNewYearDetail) 부분을 esbuild로 타입만
 // 벗겨 옮긴 것이다. 문구는 여기서 직접 고치지 말 것.
 // 앱에서 webreport.ts·products.ts가 바뀌면 이 파일을 다시 생성한다.
-// 기준: choeaetalk main d8f2c27 (2026-12-13 교체)
+// 기준: choeaetalk main 594c353 (2026-12-13 교체)
 // 생성: ./node_modules/.bin/esbuild port-webreport-src.ts --format=esm --outfile=src/content/webreport-app.js
 // (입력 파일은 앱 webreport.ts에서 import 경로만 ./webreport-shim.js로 바꾸고,
 //  products.ts 신년운세 부분을 WChart 입력으로 적응해 뒤에 붙인 것)
@@ -4641,7 +4641,7 @@ function secCareer(c, jami) {
   return [
     {
       id: "cr-vessel",
-      heading: "\uC77C\uC758 \uADF8\uB987, \uB098\uB294 \uC5B4\uB5A4 \uD310\uC5D0\uC11C \uCEE4\uC9C0\uB294 \uC0AC\uB78C\uC778\uAC00",
+      heading: "\uD0C0\uACE0\uB09C \uC77C\uC758 \uADF8\uB987",
       kicker: "\uC77C\uC758 \uD06C\uAE30\uC640 \uACB0",
       blocks: [
         { type: "p", text: careerVesselText(ci) },
@@ -4650,7 +4650,7 @@ function secCareer(c, jami) {
     },
     {
       id: "cr-field",
-      heading: "\uB0B4 \uACB0\uC774 \uBE5B\uB098\uB294 \uD310\uC740 \uB530\uB85C \uC788\uC2B5\uB2C8\uB2E4",
+      heading: "\uC5B4\uC6B8\uB9AC\uB294 \uC77C\uACFC \uD658\uACBD",
       kicker: `${gatePlain(ci.gate)}\uC758 \uD310`,
       blocks: [
         { type: "p", text: CAREER_GATE_LINES[ci.gate] },
@@ -4661,7 +4661,7 @@ function secCareer(c, jami) {
     },
     {
       id: "cr-now",
-      heading: "\uC9C0\uAE08 \uB0B4\uAC00 \uC120 \uD310, \uBC14\uAFC0 \uB54C\uC778\uAC00 \uC9C0\uD0AC \uB54C\uC778\uAC00",
+      heading: "\uD604\uC7AC \uC790\uB9AC\uC758 \uBC29\uD5A5",
       kicker: `${ci.cur.fromAge}\u2013${ci.cur.toAge}\uC138 \uD750\uB984`,
       blocks: [
         { type: "p", text: `\uC9C0\uAE08\uC740 ${ci.cur.fromAge}\u2013${ci.cur.toAge}\uC138 \uD750\uB984\uC785\uB2C8\uB2E4. ${DAEWOON_WORK_LINE[ci.cur.sipsung] ?? ""}` },
@@ -4671,7 +4671,7 @@ function secCareer(c, jami) {
     },
     {
       id: "cr-move",
-      heading: "\uC62E\uAE38\uAE4C \uB0A8\uC744\uAE4C, \uD310\uC744 \uBC14\uAFC0 \uB54C\uC758 \uC2E0\uD638",
+      heading: "\uC774\uC9C1 \uD0C0\uC774\uBC0D\uACFC \uC6D4\uBCC4 \uD750\uB984",
       kicker: "\uC62E\uAE38\uAE4C, \uB0A8\uC744\uAE4C",
       blocks: [
         // 이직운 점수("이직 온도 55점")는 화면에서 빼 달라는 요청(2026-12-12)에 따라 점수 없이
@@ -4683,7 +4683,7 @@ function secCareer(c, jami) {
     },
     {
       id: "cr-decide",
-      heading: "\uD310\uC744 \uBC14\uAFB8\uAE30 \uC804\uC5D0 \uD655\uC778\uD560 \uAC83",
+      heading: "\uC774\uC9C1 \uC804 \uCCB4\uD06C\uB9AC\uC2A4\uD2B8",
       kicker: "\uD655\uC778\uD560 \uAC83 \uC5EC\uC12F",
       blocks: [
         {
