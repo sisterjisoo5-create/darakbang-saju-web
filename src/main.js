@@ -2079,8 +2079,45 @@ function monthVBarHTML(bars) {
   </div>`;
 }
 
-/* 블록 목록 렌더 — 신년 월별 흐름의 가로 막대 12개를 세로 막대 그래프 하나로 묶는다 */
+/* 궁합 점수 세로 막대 그래프 — 앱 ChemBars와 같은 구성:
+   네 축 + 총점(궁합 점수) 5칸 균등 배치, 막대 위 XX점, 골드 세로 막대,
+   막대 아래 항목명. 막대 높이는 최소 8%로 클램프한다. */
+function chemVBarHTML(scoreBlock, bars) {
+  const items = bars
+    .map((b) => (b.v && b.v[0]) || null)
+    .filter(Boolean)
+    .map((x) => ({ label: x.label, value: Number(x.value) || 0 }));
+  if (scoreBlock) items.push({ label: '궁합 점수', value: Number(scoreBlock.value) || 0 });
+  const band = scoreBlock && scoreBlock.label && scoreBlock.label.includes(' · ')
+    ? scoreBlock.label.split(' · ').slice(1).join(' · ')
+    : '';
+  return `<div class="chem-vbar" role="img" aria-label="궁합 점수 그래프">
+    ${band ? `<p class="chem-vbar__band">${esc(band)}</p>` : ''}
+    <div class="chem-vbar__scores">${items.map((it) => `<span class="chem-vbar__score">${it.value}점</span>`).join('')}</div>
+    <div class="chem-vbar__plot">${items.map((it) => `<span class="chem-vbar__col"><span class="chem-vbar__fill" style="height:${Math.min(Math.max(it.value, 8), 100)}%"></span></span>`).join('')}</div>
+    <div class="chem-vbar__labels">${items.map((it) => `<span class="chem-vbar__label">${esc(it.label)}</span>`).join('')}</div>
+  </div>`;
+}
+
+/* 블록 목록 렌더 — 신년 월별 흐름의 가로 막대 12개를 세로 막대 그래프 하나로 묶고,
+   궁합 점수 섹션의 원형 점수 + 가로 막대 4줄을 앱 ChemBars 세로 막대로 묶는다 */
 function renderBlocks(sec, product, blocks) {
+  if (sec && sec.id === 'cp-score' && product && product.id === 'compat') {
+    const scoreBlock = blocks.find((b) => b.t === 'score') || null;
+    let html = '';
+    for (let i = 0; i < blocks.length; i += 1) {
+      if (blocks[i].t === 'score') continue;
+      if (blocks[i].t === 'bar') {
+        const run = [];
+        while (i < blocks.length && blocks[i].t === 'bar') { run.push(blocks[i]); i += 1; }
+        i -= 1;
+        html += chemVBarHTML(scoreBlock, run);
+      } else {
+        html += renderBlock(blocks[i]);
+      }
+    }
+    return html;
+  }
   if (!sec || sec.id !== 'ny-months' || !product || product.id !== 'newyear') {
     return blocks.map(renderBlock).join('');
   }
@@ -2520,19 +2557,33 @@ function compatInputView(product) {
       </section>`;
 }
 
-/* 궁합 결과 상단 — 누구와 본 궁합인지 실제 계산된 두 사람의 생년월일로 표시한다.
-   음력으로 입력한 경우에만 날짜 앞에 음력을 붙여 양력과 헷갈리지 않게 한다. */
-function compatPairLabel() {
-  const fmt = (chart, withGender) => {
-    const i = chart && chart.input;
-    if (!i || i.year == null) return '';
-    const date = `${i.calendar === 'lunar' ? '음력 ' : ''}${i.year}.${pad2(i.month)}.${pad2(i.day)}`;
-    return withGender ? `${date} · ${i.gender === 'male' ? '남성' : '여성'}` : date;
-  };
-  const me = fmt(state.chart, false);
-  const partner = fmt(state.partnerChart, true);
-  if (!me || !partner) return '';
-  return `나(${me}) × 상대(${partner})`;
+/* 궁합 결과 상단 나 × 상대 2칸 비교 카드 — 앱 CompatCompareBox와 같은 구성:
+   나/상대 라벨 · 일주동물 원형 이미지 · 양/음 · 남/여 · YYYY.MM.DD ·
+   ○○띠 × 색 동물 · 일주 한 줄 헤드라인. */
+function compatCompareTileHTML(label, chart) {
+  if (!chart) return '';
+  const i = chart.input || {};
+  const dayZ = zodiacByBranch(chart.pillars.day.branch);
+  const calGender = `${i.calendar === 'lunar' ? '음' : '양'} · ${i.gender === 'male' ? '남' : '여'}`;
+  const date = i.year == null ? '' : `${i.year}.${pad2(i.month)}.${pad2(i.day)}`;
+  return `
+          <div class="compat-tile">
+            <p class="compat-tile__label">${esc(label)}</p>
+            <span class="compat-tile__badge"><img src="${zodiacImage(dayZ.key)}" alt="${esc(dayZ.animal)} 일주 동물" decoding="async" /></span>
+            <p class="compat-tile__meta">${esc(calGender)}</p>
+            ${date ? `<p class="compat-tile__date">${esc(date)}</p>` : ''}
+            <p class="compat-tile__animal">${esc(chart.dii)}띠 × ${esc(chart.iljuAnimal)}</p>
+            <p class="compat-tile__line">${esc(dayZ.iljuLine)}</p>
+          </div>`;
+}
+
+function compatCompareHTML() {
+  if (!state.chart || !state.partnerChart) return '';
+  return `
+        <div class="compat-compare" data-capture-skip>
+          ${compatCompareTileHTML('나', state.chart)}
+          ${compatCompareTileHTML('상대', state.partnerChart)}
+        </div>`;
 }
 
 /* ────────────────────────────────────────────
@@ -2640,7 +2691,6 @@ function reportHeaderHTML(product, report, unlocked) {
   } else {
     subtitle = report.subtitle || '';
   }
-  const pairLabel = product.id === 'compat' ? compatPairLabel() : '';
   const actions = [
     !unlocked ? `<button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">${product.beads}구슬로 전체 열기</button>` : '',
     product.requireBias ? '<button class="btn btn--quiet btn--sm" data-action="edit-bias">최애 정보 바꾸기</button>' : '',
@@ -2652,7 +2702,6 @@ function reportHeaderHTML(product, report, unlocked) {
           <div class="rp-head__text">
             <h1>${esc(title)}</h1>
             ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
-            ${pairLabel ? `<p class="rp-head__pair">${esc(pairLabel)}</p>` : ''}
           </div>
           ${actions ? `<div class="rp-head__actions">${actions}</div>` : ''}
         </div>`;
@@ -2773,15 +2822,7 @@ function productView(id) {
 
         ${product.id === 'saju' && unlocked ? sajupaljaCardHTML(state.chart) : ''}
 
-        ${product.id === 'compat'
-          ? `<div class="sheet" data-capture-skip style="padding:13px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span style="font-size:12px;color:var(--text-dim)">어떤 사이인가요?</span>
-              <div class="seg" style="flex-wrap:wrap">
-                ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="compat-relation" data-relation="${r.id}" class="${(state.data.partnerRelation || 'none') === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
-              </div>
-              <button type="button" class="btn btn--quiet btn--sm" data-action="compat-change-partner" style="margin-left:auto">상대 변경</button>
-            </div>`
-          : ''}
+        ${product.id === 'compat' ? compatCompareHTML() : ''}
 
         ${secHTML}
 
@@ -3533,14 +3574,6 @@ document.addEventListener('click', (e) => {
     state.compatStep = 'input';
     render();
     scrollPageTop();
-    return;
-  }
-
-  /* ── 1:1 궁합 관계 바꾸기 ─────────────────── */
-  if (a === 'compat-relation') {
-    state.data.partnerRelation = t.dataset.relation || 'none';
-    save();
-    render();
     return;
   }
 

@@ -1,6 +1,7 @@
 // 1:1 사주 궁합 입력 동선·상대 표시 — 2026-12-13 시연 님 지시
 // 진입 시 항상 입력/확인 화면 먼저, 궁합 보기를 눌러야 결과.
-// 결과 상단에는 나(YYYY.MM.DD) × 상대(YYYY.MM.DD · 성별) + 상대 변경 버튼.
+// 결과 상단에는 나 × 상대 2칸 비교 카드 + 헤더 오른쪽 상대 변경 버튼 1개,
+// 궁합 점수는 앱 ChemBars 세로 막대 그래프(네 축 + 궁합 점수).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,7 +27,7 @@ test('궁합 진입 — 저장된 상대가 있어도 입력/확인 화면을 �
 });
 
 test('궁합 입력 화면 — 내 생년월일 불러오기(수정 가능) + 상대 + 관계 5종 + 궁합 보기', () => {
-  const input = mainJs.slice(mainJs.indexOf('function compatInputView'), mainJs.indexOf('function compatPairLabel'));
+  const input = mainJs.slice(mainJs.indexOf('function compatInputView'), mainJs.indexOf('function compatCompareTileHTML'));
   assert.ok(input.includes('state.data.profile || defaultBirthInput()'), '내 생년월일 불러오기');
   assert.ok(input.includes('state.data.partner ||'), '저장된 상대 불러오기');
   assert.ok(input.includes("birthRowsHTML(me, { prefix: 'me' })"), '내 입력 칸(수정 가능)');
@@ -45,22 +46,43 @@ test('궁합 입력 화면 — 내 생년월일 불러오기(수정 가능) + �
   assert.ok(mainJs.includes("form.dataset.form === 'compat') handleCompatSubmit(form)"), '폼 제출 연결');
 });
 
-test('궁합 결과 상단 — 나 × 상대 생년월일 표시 + 상대 변경 버튼, 관계명 부제 유지', () => {
-  const pair = mainJs.slice(mainJs.indexOf('function compatPairLabel'), mainJs.indexOf('최애궁합 — 최애 정보 입력'));
-  assert.ok(pair.includes('나(${me}) × 상대(${partner})'), '나(날짜) × 상대(날짜 · 성별) 형식');
-  assert.ok(pair.includes("'남성' : '여성'"), '상대 성별 표시');
-  const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
-  assert.ok(head.includes('rp-head__pair'), '제목 아래 상대 표시 줄');
-  assert.ok(head.includes('COMPAT_RELATIONS.find'), '관계명 부제 유지');
-  assert.ok(head.includes('data-action="compat-change-partner">상대 변경</button>'), '상단 상대 변경 버튼');
-  assert.match(css, /\.rp-head__text p\.rp-head__pair \{/);
-  // 상대 변경을 누르면 입력 화면으로 돌아간다
-  assert.ok(mainJs.includes("a === 'compat-change-partner'"), '상대 변경 액션');
-  const action = mainJs.slice(mainJs.indexOf("a === 'compat-change-partner'"), mainJs.indexOf("a === 'compat-relation'"));
-  assert.ok(action.includes("state.compatStep = 'input';"), '입력 화면으로 복귀');
-  // 관계 선택 줄 옆에도 상대 변경 버튼
+test('궁합 결과 상단 — 관계 선택 박스·나×상대 텍스트 줄 삭제, 2칸 비교 카드 + 상대 변경 1개', () => {
   const view = mainJs.slice(mainJs.indexOf('function productView'), mainJs.indexOf('function myView'));
-  assert.ok((view.match(/compat-change-partner/g) || []).length >= 1, '관계 선택 옆 상대 변경');
+  // 결과 화면의 어떤 사이인가요? 박스와 관계 버튼은 없다(관계는 입력 화면에서 선택)
+  assert.ok(!view.includes('어떤 사이인가요?'), '결과 화면 관계 선택 박스 삭제');
+  assert.ok(!mainJs.includes('data-action="compat-relation"'), '결과 화면 관계 버튼 삭제');
+  // 상대 변경 버튼은 헤더 오른쪽 한 개만
+  const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
+  assert.ok(head.includes('data-action="compat-change-partner">상대 변경</button>'), '헤더 상대 변경 버튼');
+  assert.ok(head.includes('COMPAT_RELATIONS.find'), '관계명 부제 유지');
+  assert.ok(!head.includes('rp-head__pair'), '나×상대 텍스트 줄 삭제');
+  assert.equal((mainJs.match(/data-action="compat-change-partner"/g) || []).length, 1, '상대 변경 버튼 1개');
+  assert.ok(!css.includes('rp-head__pair'), '텍스트 줄 스타일 삭제');
+  // 헤더 바로 아래 나 × 상대 2칸 비교 카드(앱 CompatCompareBox 구성)
+  assert.ok(view.includes("product.id === 'compat' ? compatCompareHTML() : ''"), '비교 카드 연결');
+  const tile = mainJs.slice(mainJs.indexOf('function compatCompareTileHTML'), mainJs.indexOf('최애궁합 — 최애 정보 입력'));
+  for (const token of ['compat-tile__label', 'compat-tile__badge', 'zodiacImage(dayZ.key)', 'compat-tile__meta', 'compat-tile__date', 'compat-tile__animal', 'compat-tile__line', 'dayZ.iljuLine', "compatCompareTileHTML('나', state.chart)", "compatCompareTileHTML('상대', state.partnerChart)"]) {
+    assert.ok(tile.includes(token), `비교 카드 ${token}`);
+  }
+  assert.match(css, /\.compat-compare \{ display: grid; grid-template-columns: 1fr 1fr;/);
+  // 상대 변경을 누르면 입력 화면으로 돌아간다
+  const action = mainJs.slice(mainJs.indexOf("a === 'compat-change-partner'"), mainJs.indexOf("a === 'play-seg'"));
+  assert.ok(action.includes("state.compatStep = 'input';"), '입력 화면으로 복귀');
+});
+
+test('궁합 점수 — 앱 ChemBars 세로 막대 그래프(네 축 + 궁합 점수 5칸)', () => {
+  assert.ok(mainJs.includes('function chemVBarHTML'), '세로 막대 렌더러');
+  assert.ok(mainJs.includes("sec.id === 'cp-score' && product && product.id === 'compat'"), '궁합 점수 섹션 전용');
+  assert.ok(mainJs.includes("items.push({ label: '궁합 점수'"), '총점 라벨은 앱 정본 궁합 점수');
+  assert.match(css, /\.chem-vbar__fill \{[^}]*background: var\(--gold\)/);
+  const me = computeChart({ calendar: 'solar', year: 2001, month: 5, day: 18, hour: 12, minute: 0, timeUnknown: true, gender: 'female' });
+  const partner = computeChart({ calendar: 'solar', year: 1993, month: 7, day: 16, hour: 12, minute: 0, timeUnknown: true, gender: 'male' });
+  const r = buildReport('compat', me, { partner, relation: 'lover', now: new Date('2026-12-13T15:00:00+09:00') });
+  const sec = r.sections.find((x) => x.id === 'cp-score');
+  const bars = sec.blocks.filter((b) => b.t === 'bar').map((b) => b.v[0]);
+  assert.deepEqual(bars.map((b) => [b.label, b.value]), [
+    ['생활 가치관', 67], ['속마음 끌림', 69], ['기운 보완', 97], ['갈등 소통', 63],
+  ], '네 축 점수 유지');
 });
 
 test('재회운 게이트 무변경 — 상대 없으면 입력 폼만, 관계 선택 숨김 유지', () => {

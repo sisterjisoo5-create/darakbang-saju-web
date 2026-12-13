@@ -18,7 +18,6 @@
 .rp-head__text { min-width: 0; }
 .rp-head__text h1 { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.25; color: var(--ink); }
 .rp-head__text p { color: var(--text-dim); font-size: 13.5px; margin-top: 4px; }
-.rp-head__text p.rp-head__pair { color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: .01em; }
 .rp-head__actions { margin-left: auto; flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 560px) {
   .rp-head { gap: 12px; flex-wrap: wrap; }
@@ -50,6 +49,46 @@
 .vbar__fill.is-hot { background: var(--gold); }
 .vbar__months { margin-top: 6px; }
 @media (min-width: 640px) { .vbar__fill { width: 20px; } }
+
+/* 궁합 결과 상단 나 × 상대 2칸 비교 카드 — 앱 CompatCompareBox와 같은 구성 */
+.compat-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.compat-tile {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  border-radius: 16px; padding: 16px 12px;
+  background: linear-gradient(168deg, #141c33 0%, #101728 55%, #0d1424 100%);
+  border: 1px solid rgba(245, 239, 226, 0.09);
+}
+.compat-tile__label { font-size: 12px; font-weight: 700; color: var(--text-dim); }
+.compat-tile__badge {
+  margin-top: 10px; width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 32% 24%, #fffaef, #f6ecd6 45%, #e6d7b8);
+  box-shadow: 0 0 0 1px rgba(230, 195, 120, 0.6), inset 0 0 20px rgba(120, 88, 30, 0.16);
+}
+.compat-tile__badge img { width: 76%; height: 76%; object-fit: contain; display: block; }
+.compat-tile__meta { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--text-dim); }
+.compat-tile__date { margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--text-dim); }
+.compat-tile__animal { margin-top: 4px; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.compat-tile__line { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--text-dim); }
+
+/* 궁합 점수 세로 막대 그래프 — 앱 ChemBars와 같은 구성(네 축 + 궁합 점수) */
+.chem-vbar { margin: 14px 0 20px; }
+.chem-vbar__band { text-align: center; font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 12px; }
+.chem-vbar__scores, .chem-vbar__labels { display: flex; gap: 1px; }
+.chem-vbar__score, .chem-vbar__label {
+  flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap;
+  font-size: 13px; font-weight: 700; line-height: 1.2;
+}
+.chem-vbar__score { color: var(--gold); }
+.chem-vbar__plot {
+  display: flex; gap: 1px; height: 144px; align-items: stretch;
+  margin-top: 6px; border-bottom: 2px solid rgba(245, 239, 226, 0.16);
+}
+.chem-vbar__col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.chem-vbar__fill { display: block; width: 32px; max-width: 100%; border-radius: 6px 6px 0 0; background: var(--gold); }
+.chem-vbar__labels { margin-top: 6px; }
+.chem-vbar__label { font-size: 12px; color: var(--ink); }
+@media (min-width: 640px) { .chem-vbar__fill { width: 40px; } }
 
 .sheet {
   position: relative;
