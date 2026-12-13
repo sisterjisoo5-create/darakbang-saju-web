@@ -5,18 +5,50 @@
 .result-head__meta { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; align-items: center; }
 .result-head h1 { font-size: clamp(25px, 2.9vw, 36px); color: var(--ink); }
 .result-head p { color: var(--text-dim); font-size: 13.5px; margin-top: 9px; }
-/* 리포트 상단 액션 — [이미지 저장] + 바로 옆 한 줄 안내. 무료 결과로 가던 버튼은 없앴다 */
-.report-bar { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; max-width: 100%; }
-.report-bar__hint { flex: 1 1 auto; min-width: 0; font-size: 11.5px; line-height: 1.45; letter-spacing: -0.01em; color: var(--text-mute); }
-.report-bar__extra { margin-left: auto; }
-/* 좁은 화면 — 안내는 [이미지 저장] 옆에 두고, 최애 정보 바꾸기는 아랫줄로 내린다 */
-.report-bar__break { display: none; }
-@media (max-width: 560px) {
-  .report-bar { flex: 1 1 100%; }
-  .report-bar__hint { flex: 1 1 0; font-size: 11px; }
-  .report-bar__break { display: block; flex: 1 1 100%; height: 0; }
-  .report-bar__extra { flex: 0 0 auto; margin-left: 0; }
+/* 리포트 상세 상단 헤더 — 앱 정본: 원형 띠 캐릭터 + 큰 제목 + 부제 한 줄,
+   오른쪽에는 결제·최애 정보 바꾸기 같은 기존 동선만 둔다 */
+.rp-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.rp-head__badge {
+  flex: none; width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 32% 24%, #fffaef, #f6ecd6 45%, #e6d7b8);
+  box-shadow: 0 0 0 1px rgba(230, 195, 120, 0.6), 0 0 0 5px rgba(230, 195, 120, 0.07), inset 0 0 20px rgba(120, 88, 30, 0.16);
 }
+.rp-head__badge img { width: 76%; height: 76%; object-fit: contain; display: block; }
+.rp-head__text { min-width: 0; }
+.rp-head__text h1 { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.25; color: var(--ink); }
+.rp-head__text p { color: var(--text-dim); font-size: 13.5px; margin-top: 4px; }
+.rp-head__actions { margin-left: auto; flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) {
+  .rp-head { gap: 12px; flex-wrap: wrap; }
+  .rp-head__badge { width: 56px; height: 56px; }
+  .rp-head__actions { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+}
+
+/* 사주팔자 카드 — 제목 → 구분선 → 일주 프로필(원형+띠×일주+헤드라인) → 4기둥 표 */
+.rp-saju__title { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.rp-saju__rule { border-top: 1px solid rgba(245, 239, 226, 0.12); margin: 14px 0 20px; }
+.rp-saju__profile { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; }
+.rp-saju__disc { width: 96px; height: 96px; }
+.rp-saju .ming { margin-bottom: 4px; }
+
+/* 신년 월별 흐름 세로 막대 그래프 — 앱 NewYearReportView와 같은 구성 */
+.vbar { margin: 14px 0 20px; }
+.vbar__scores, .vbar__months { display: flex; gap: 1px; }
+.vbar__score, .vbar__month {
+  flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap;
+  font-size: 10px; font-weight: 700; line-height: 1;
+}
+.vbar__score.is-hot { color: var(--gold); }
+.vbar__plot {
+  display: flex; gap: 1px; height: 144px; align-items: stretch;
+  margin-top: 6px; border-bottom: 2px solid rgba(245, 239, 226, 0.16);
+}
+.vbar__col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.vbar__fill { display: block; width: 14px; max-width: 100%; border-radius: 6px 6px 0 0; background: #2563eb; }
+.vbar__fill.is-hot { background: var(--gold); }
+.vbar__months { margin-top: 6px; }
+@media (min-width: 640px) { .vbar__fill { width: 20px; } }
 
 .sheet {
   position: relative;
@@ -522,9 +554,9 @@
 .upsell__card b { font-size: 14px; color: var(--ink); font-family: var(--serif); }
 .upsell__card p { font-size: 11.5px; color: var(--text-mute); margin-top: 3px; }
 
-/* 리포트 페이지 하단 고정 액션 */
-.report-actions { position: sticky; bottom: 16px; display: flex; justify-content: center; gap: 9px; margin-top: 16px; z-index: 5; }
-.report-actions .btn { box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.95), 0 0 26px -12px rgba(230, 195, 120, 0.4); }
+/* 리포트 페이지 하단 액션 — 플로팅(sticky)을 없애 페이지 맨 아래에 둔다.
+   모바일에서 사주팔자 표 하단을 가리지 않게 하기 위함 (2026-12-13 시연 님 지시) */
+.report-actions { display: flex; justify-content: center; gap: 9px; margin-top: 20px; }
 
 @media (max-width: 900px) {
   .jb-cell { min-height: 118px; padding: 9px 9px 8px; gap: 3px; }

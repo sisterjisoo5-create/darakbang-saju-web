@@ -16,14 +16,14 @@ function stubNavigator(value) {
   Object.defineProperty(globalThis, 'navigator', { value, configurable: true, writable: true });
 }
 
-test('리포트 화면 — 「리포트 인쇄 · PDF」 를 「이미지 저장」 으로 바꿨다', () => {
+test('리포트 화면 — 상단 이미지 저장 버튼은 삭제, 저장 경로는 놀이터 등 다른 화면에 남는다', () => {
   assert.ok(!mainJs.includes('리포트 인쇄'), '인쇄 버튼 문구가 남지 않는다');
   assert.ok(!mainJs.includes("data-action=\"print\""), '인쇄 액션이 남지 않는다');
   assert.ok(!mainJs.includes('window.print()'), '인쇄 호출이 남지 않는다');
-  assert.ok(mainJs.includes('data-action="save-image"'), '이미지 저장 버튼이 있다');
+  // 2026-12-13 시연 님 지시 — 리포트 상단 이미지 저장 버튼·안내 문구 삭제
+  assert.ok(!mainJs.includes('data-action="save-image"'), '리포트 상단 이미지 저장 버튼 삭제');
   assert.equal(SAVE_LABEL, '이미지 저장');
-  // 모든 리포트가 같은 productView 를 쓰므로 버튼 자리도 한 곳이다
-  assert.equal(mainJs.split('data-action="save-image"').length - 1, 1, '이미지 저장 버튼은 리포트 화면 한 곳');
+  assert.ok(mainJs.includes('data-action="play-save-image"'), '놀이터 저장 기능은 유지');
   assert.ok(mainJs.includes('id="report-capture"'), '캡처 대상이 되는 리포트 카드 영역이 있다');
 });
 
@@ -31,9 +31,9 @@ test('이미지 저장 — 누르는 것들(버튼·영수증·조작 바)은 �
   const skips = mainJs.split('data-capture-skip').length - 1;
   assert.ok(skips >= 3, `캡처 제외 표시가 ${skips}곳 (버튼 묶음·영수증·하단 조작 바)`);
   assert.match(mainJs, /<div class="report-actions" data-capture-skip>/);
-  // 미리보기 영수증(검수 모드)·결제 영수증은 이미지에 담지 않는다
-  assert.match(mainJs, /class="sheet preview-receipt" data-capture-skip/);
-  assert.match(mainJs, /<div class="sheet" data-capture-skip style="padding:15px 20px/);
+  // 앱 정본 헤더·관계 선택 박스는 이미지에 담지 않는다 (옛 영수증 박스는 삭제)
+  assert.match(mainJs, /<div class="rp-head" data-capture-skip>/);
+  assert.ok(!mainJs.includes('preview-receipt'), '미리보기 영수증 박스 삭제');
 });
 
 test('이미지 저장 — html-to-image 를 번들 의존성으로 쓴다 (CDN 없음)', () => {
@@ -149,7 +149,7 @@ test('이미지 저장 — 장마다 미니 헤더(제목·생년월일시)와 �
   assert.match(mainJs, /const meta = state\.chart \? formatBirthLabel\(state\.chart\) : '';/);
   assert.match(mainJs, /saveReportImages\(\{ reportRoot: root, baseName, title, meta \}\)/);
   // 큰 웹 상단 머리(제목·칩·버튼)는 저장본에 넣지 않는다 — 미니 헤더가 그 자리를 대신한다
-  assert.match(mainJs, /<div class="result-head" data-capture-skip>/);
+  assert.match(mainJs, /<div class="rp-head" data-capture-skip>/);
   // 스타일
   assert.match(css, /\.capture-page__head\s*\{[^}]*border-bottom/);
   assert.match(css, /\.capture-page__foot\s*\{[^}]*justify-content:\s*space-between/);

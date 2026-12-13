@@ -76,12 +76,12 @@ test('main.js — 잠금 판정이 무료 표시를 먼저 보고, 유료 10종�
   assert.match(src, /pcard__badge--free">무료</, '무료 배지');
   assert.match(src, /pcard__price--free"><s>\$\{won\(p\.price\)\}<\/s>무료/, '가격 자리 — 정가 취소선 + 무료');
   assert.match(src, /const free = Boolean\(product\.free\);/, '상품 화면이 product.free 를 읽는다');
-  assert.match(src, /chip chip--ok">✓ 무료 공개</, '상품 화면 머리 칩');
+  assert.ok(!src.includes('✓ 무료 공개'), '상품 화면 머리 무료 공개 칩 삭제 (2026-12-13)');
 });
 
 test('main.js — 유료 상품의 잠금·결제 문구는 그대로 남아 있다', () => {
   const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(src, /맛보기 공개 · \$\{product\.beads\}구슬/, '미결제 칩');
+  assert.ok(!src.includes('맛보기 공개 ·'), '미결제 알약 칩 삭제 (2026-12-13)');
   assert.match(src, /data-action="open-pay" data-pid="\$\{product\.id\}">\$\{product\.beads\}구슬\(\$\{won\(product\.price\)\}\)로 전체 열기/, '잠금 해제 버튼');
   assert.match(src, /const \{ visible, hidden \} = splitLockedSection\(sec, index\);/, '잠금 정책 그대로');
 });

@@ -1,4 +1,4 @@
-// 내 다락방 [다시 보기] · 리포트 상단 액션 바([이미지 저장] + 안내 한 줄) 고정 검사
+// 내 다락방 [다시 보기] · 리포트 상단 앱 정본 헤더(원형 캐릭터+제목+부제) 고정 검사
 // 실제 화면·레이아웃은 scripts/check-report-bar.py 가 375·390px 브라우저로 확인하고,
 // 여기서는 마크업·문구·예외 처리 계약이 깨지지 않는지 지킨다.
 import test from 'node:test';
@@ -41,24 +41,28 @@ test('다시 보기 — 내 다락방 주문 줄에만, 템플릿 주소를 그�
   assert.ok(row.includes('${REPLAY_LABEL}'), '문구는 상수에서');
 });
 
-test('리포트 상단 — 「무료 결과로」는 사라지고 [이미지 저장] + 안내 한 줄만 남는다', () => {
+test('리포트 상단 — 옛 알약 배지·이미지 저장 버튼·무료 공개 자니 박스는 사라지고 앱 헤더만 남는다', () => {
   assert.ok(!mainJs.includes('무료 결과로'), '무료 결과로 버튼·문구가 남지 않는다');
-  assert.ok(mainJs.includes('class="report-bar" data-capture-skip'), '상단 액션 바');
+  assert.ok(!mainJs.includes('class="report-bar"'), '옛 상단 액션 바 삭제');
+  assert.ok(!mainJs.includes('data-action="save-image"'), '리포트 상단 이미지 저장 버튼 삭제 (2026-12-13)');
+  assert.ok(!mainJs.includes('✓ 무료 공개'), '무료 공개 알약 배지 삭제');
+  assert.ok(!mainJs.includes('전체 열람 · 결제·구슬 차감 없음'), '무료 공개 자니 박스 삭제');
+  // 저장 라이브러리 상수는 놀이터 등 다른 화면 저장 기능과 함께 그대로 둔다
   assert.equal(SAVE_LABEL, '이미지 저장');
   assert.equal(SAVE_HINT, '저장해 두면 브라우저를 바꿔도 사라지지 않아요');
-
-  const bar = mainJs.slice(mainJs.indexOf('class="report-bar"'), mainJs.indexOf('class="report-bar"') + 900);
-  const btn = bar.indexOf('data-action="save-image"');
-  const hint = bar.indexOf('report-bar__hint');
-  assert.ok(btn > 0 && hint > btn, '이미지 저장 버튼 오른쪽에 안내 문구');
-  assert.ok(bar.includes('${esc(SAVE_HINT)}'), '안내 문구는 상수에서');
-  assert.ok(bar.indexOf('data-action="open-pay"') > 0, '잠금 상태에서는 결제 버튼');
+  const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function reportHeaderHTML') + 1600);
+  assert.ok(head.includes('class="rp-head" data-capture-skip'), '앱 정본 헤더');
+  assert.ok(head.includes('rp-head__badge'), '원형 띠 캐릭터');
+  assert.ok(head.indexOf('data-action="open-pay"') > 0, '잠금 상태에서는 결제 버튼 유지');
+  assert.ok(head.includes('data-action="edit-bias"'), '최애 정보 바꾸기 동선 유지');
 });
 
-test('리포트 상단 — 안내와 버튼이 좁은 화면에서도 한 줄에 붙어 있고 넘치지 않는다', () => {
-  assert.match(css, /\.report-bar \{ display: flex; align-items: center;[^}]*flex-wrap: wrap;/);
-  assert.match(css, /\.report-bar__hint \{ flex: 1 1 auto; min-width: 0;/);
-  assert.match(css, /@media \(max-width: 560px\) \{[\s\S]*?\.report-bar \{ flex: 1 1 100%; \}[\s\S]*?\.report-bar__hint \{ flex: 1 1 0;/);
+test('리포트 상단 — 헤더가 좁은 화면에서도 넘치지 않고 하단 버튼은 플로팅이 아니다', () => {
+  assert.match(css, /\.rp-head \{ display: flex; align-items: center;/);
+  assert.match(css, /\.rp-head__badge \{[^}]*border-radius: 50%;/);
+  assert.match(css, /@media \(max-width: 560px\) \{[\s\S]*?\.rp-head \{ gap: 12px; flex-wrap: wrap; \}/);
+  assert.match(css, /\.report-actions \{ display: flex; justify-content: center;/);
+  assert.ok(!/\.report-actions \{[^}]*position: sticky/.test(css), '하단 내 다락방 버튼 플로팅 제거');
 });
 
 test('내 다락방 주문 줄 — 두 줄 배치로 주문번호가 길어도 넘치지 않는다', () => {

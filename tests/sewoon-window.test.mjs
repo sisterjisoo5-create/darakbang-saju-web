@@ -111,7 +111,7 @@ test('신년 리포트 — 월별 흐름 12개가 결제일 기준 창을 쓴다
   ok(report.subtitle.includes('11월 – 2027년 10월'), `부제 ${report.subtitle}`);
   eq(report.summary, '지금부터 열두 달, 어느 달에 문이 열리고 어느 달에 힘을 빼야 하는지 담았습니다.', `요약 ${report.summary}`);
 
-  eq(openSec.heading, '앞으로 열두 달의 문 — 오늘부터 이어지는 열두 달');
+  eq(openSec.heading, '앞으로 열두 달의 문');
   // 올해 총운 — 비유 한 줄 + 3문단 + 좋은 달·힘을 빼야 할 달 2칸 (결제일·기준일·온도 설명 없음)
   eq(openSec.blocks[0].t, 'p', '맨 위는 비유 한 줄');
   ok(openSec.blocks[0].v.length > 5, '비유 문장');
@@ -220,7 +220,7 @@ test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 �
 test('다섯 가지 올해 운세 — 5분야 × 6줄, 달 이름이 모두 창 안에 있다', () => {
   const { report } = sectionsOf('newyear', NOW);
   const five = report.sections.find((s) => s.id === 'ny-five');
-  eq(five.heading, '다섯 가지 올해 운세 — 애정·재물·직장·학업·건강');
+  eq(five.heading, '다섯 가지 올해 운세');
   const subs = five.blocks.filter((b) => b.t === 'sub').map((b) => b.v);
   assert.deepEqual(subs, ['애정·대인운', '재물운', '직장·일운', '학업·시험운', '건강·컨디션운']);
   eq(five.blocks.filter((b) => b.t === 'p').length, 30);

@@ -6,7 +6,7 @@
 //
 // 확인 항목
 //  · 일반 방문자 : 배지 없음 · 유료 리포트 12종 모두 잠김 · 결제 버튼 노출 · 코드 힌트 없음
-//  · ?preview=3f990 : 배지 표시 · 12종 모두 잠금 없이 공개 · 미리보기 영수증 · 결제 버튼 없음
+//  · ?preview=3f990 : 배지 표시 · 12종 모두 잠금 없이 공개 · 결제 버튼 없음 (상단 영수증 박스는 2026-12-13 삭제, 배지는 전역 스트립)
 //  · 잘못된 코드(0000·3f9900·빈 값) : 켜지지 않고 잠김 유지
 //  · 같은 탭에서 파라미터 없이 다시 들어와도 저장 표식으로 유지
 //  · 무료 결과 화면의 12띠 카드 : 일반 = 결제 버튼 / 미리보기 = 전체 열람 링크
@@ -136,9 +136,11 @@ async function main() {
       await visit(window, `#/product/${id}`);
       s = state(window);
       check(s.strip === null, `${id} — 배지 없음`);
-      check(s.locked > 0, `${id} — 잠김 유지 (lock ${s.locked}곳)`);
+      // 무료 오픈 2종(신년·궁합)은 일반 방문자도 잠금·결제 버튼 없이 열린다
+      const freeOpen = id === 'newyear' || id === 'compat';
+      check(freeOpen ? s.locked === 0 : s.locked > 0, `${id} — ${freeOpen ? '무료 공개' : '잠김 유지'} (lock ${s.locked}곳)`);
       check(s.receipt === null && !s.paid, `${id} — 미리보기 영수증·결제 완료 없음`);
-      check(s.payButtons > 0, `${id} — 결제 버튼 노출 (${s.payButtons})`);
+      check(freeOpen ? s.payButtons === 0 : s.payButtons > 0, `${id} — 결제 버튼 ${freeOpen ? '없음' : '노출'} (${s.payButtons})`);
       check(s.previewInputs === 0, `${id} — 코드 입력칸 없음`);
     }
     await visit(window, '#/free');
@@ -161,7 +163,7 @@ async function main() {
       check(s.strip !== null, `${id} — 배지 유지`);
       check(s.locked === 0, `${id} — 잠금 없이 전체 공개 (lock ${s.locked}곳)`);
       check(s.sheets >= 2, `${id} — 리포트 장 ${s.sheets}개 렌더`);
-      check(s.receipt !== null && s.receipt.includes('검수용 미리보기 모드'), `${id} — 미리보기 영수증`);
+      check(s.receipt === null, `${id} — 상단 영수증 박스 없음 (배지는 전역 스트립)`);
       check(!s.paid, `${id} — 「결제 완료」 없음`);
       check(s.payButtons === 0, `${id} — 결제 버튼 없음`);
     }
@@ -217,7 +219,7 @@ async function main() {
     const s = state(window);
     check(s.strip !== null, '그 상품 — 미리보기 배지 유지');
     check(s.locked === 0 && s.payButtons === 0, '그 상품 — 잠금·결제 버튼 없음');
-    check(s.receipt !== null && s.receipt.includes('검수용 미리보기 모드'), '그 상품 — 미리보기 영수증');
+    check(s.receipt === null, '그 상품 — 상단 영수증 박스 없음');
 
     await visit(window, '#/product/wealth');
     const s2 = state(window);
@@ -237,7 +239,7 @@ async function main() {
     const s = state(window);
     check(window.location.hash === '#/product/saju', '카드 클릭 → 바로 그 상품');
     check(s.locked === 0 && s.payButtons === 0, '결제창 없이 전체 열람');
-    check(s.receipt !== null, '미리보기 영수증');
+    check(s.receipt === null, '상단 영수증 박스 없음');
     window.close();
   }
 
