@@ -85,10 +85,14 @@ test('궁합 점수 — 앱 ChemBars 세로 막대 그래프(네 축 + 궁합 �
   ], '네 축 점수 유지');
 });
 
-test('재회운 게이트 무변경 — 상대 없으면 입력 폼만, 관계 선택 숨김 유지', () => {
+test('재회운 게이트 유지 — 상대 없으면 결과 없음, 진입 시 나 + 상대 입력 화면 먼저', () => {
   const view = mainJs.slice(mainJs.indexOf('function productView'), mainJs.indexOf('function myView'));
   assert.ok(view.includes('product.requirePartner && !state.partnerChart'), '상대 필수 게이트 유지');
-  assert.ok(view.includes("{ hideRelation: true, submitLabel: '재회운 보기 →' }"), '재회운 폼 그대로');
+  assert.ok(
+    view.includes("product.id === 'reunion' && (state.reunionStep !== 'result' || !state.chart || !state.partnerChart)"),
+    '결과 단계가 아니면 입력 화면',
+  );
+  assert.ok(view.includes('return reunionInputView(product);'), '재회운 입력 화면 반환');
   const r = buildReport('reunion', computeChart({ calendar: 'solar', year: 2001, month: 5, day: 18, hour: 12, minute: 0, timeUnknown: true, gender: 'female' }), { partner: null });
   assert.ok(r.needPartner, '상대 없으면 재회운 결과 없음');
 });
@@ -104,7 +108,7 @@ test('기준 쌍 총점 74점 유지 — 나 2001.05.18 여 시간모름 / 상�
 
 test('궁합 헤더 상대 변경 버튼 — 모바일에서도 같은 행 오른쪽 끝(줄바꿈 없음)', () => {
   const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
-  assert.ok(head.includes("product.id === 'compat' || product.id === 'bias' ? ' rp-head--compat' : ''"), '궁합·최애궁합 헤더 전용 클래스');
+  assert.ok(head.includes("product.id === 'compat' || product.id === 'bias' || product.id === 'reunion' ? ' rp-head--compat' : ''"), '궁합·최애궁합·재회운 헤더 전용 클래스');
   // 다른 리포트 헤더의 모바일 줄바꿈 규칙은 그대로 두고 궁합만 덮는다
   assert.match(css, /\.rp-head--compat \{ flex-wrap: nowrap; \}/);
   assert.match(css, /\.rp-head--compat \.rp-head__text \{ flex: 1 1 auto; \}/);

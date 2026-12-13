@@ -47,7 +47,7 @@ test('최애궁합 입력 화면 — 내 생년월일 불러오기 + 최애 이�
   assert.equal(productById('bias').freeTag, '일부는 무료');
   assert.ok(input.includes("product.freeTag || '일부는 무료'"), '일부는 무료 배지');
   // 제출하면 나와 최애를 저장하고 결과 단계로 넘어간다 — 최애는 궁합 상대와 별도 저장칸
-  const submit = mainJs.slice(mainJs.indexOf('function handleBiasSubmit'), mainJs.indexOf("document.addEventListener('submit'"));
+  const submit = mainJs.slice(mainJs.indexOf('function handleBiasSubmit'), mainJs.indexOf('function handleReunionSubmit'));
   assert.ok(submit.includes('state.data.profile = me;'), '내 생년월일 저장');
   assert.ok(submit.includes('state.data.bias = { name, profile };'), '최애 전용 저장칸에 저장');
   assert.ok(!submit.includes('state.data.partner'), '궁합 상대 저장칸은 건드리지 않는다');
@@ -84,7 +84,7 @@ test('최애궁합 결과 상단 — 나 × 최애 2칸 비교 카드, 최애 �
 
 test('최애궁합 헤더 — 모바일에서도 최애 정보 바꾸기가 같은 행 오른쪽 끝', () => {
   const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
-  assert.ok(head.includes("product.id === 'compat' || product.id === 'bias' ? ' rp-head--compat' : ''"), '줄바꿈 없는 헤더 클래스 공유');
+  assert.ok(head.includes("product.id === 'compat' || product.id === 'bias' || product.id === 'reunion' ? ' rp-head--compat' : ''"), '줄바꿈 없는 헤더 클래스 공유');
   assert.ok(head.includes("product.id === 'bias' ? ' rp-head--bias' : ''"), '최애 헤더 전용 클래스');
   const mobile = css.slice(css.indexOf('@media (max-width: 560px)'));
   assert.match(mobile, /\.rp-head--compat \{ gap: 10px; flex-wrap: nowrap; \}/);

@@ -2,7 +2,7 @@
 // server/src/products.ts의 신년운세(buildNewYearDetail) 부분을 esbuild로 타입만
 // 벗겨 옮긴 것이다. 문구는 여기서 직접 고치지 말 것.
 // 앱에서 webreport.ts·products.ts가 바뀌면 이 파일을 다시 생성한다.
-// 기준: choeaetalk main 4ffad0d (2026-12-13 교체)
+// 기준: choeaetalk main 906c119 (2026-12-13 교체)
 // 생성: ./node_modules/.bin/esbuild port-webreport-src.ts --format=esm --outfile=src/content/webreport-app.js
 // (입력 파일은 앱 webreport.ts에서 import 경로만 ./webreport-shim.js로 바꾸고,
 //  products.ts 신년운세 부분을 WChart 입력으로 적응해 뒤에 붙인 것)
@@ -4074,7 +4074,7 @@ function secReunion(c, jami, partner, partnerName, partnerJami) {
   return [
     {
       id: "rj-temp",
-      heading: "\uB9C8\uC74C\uC5D0 \uB0A8\uC740 \uC628\uB3C4\uBD80\uD130 \uC7AC\uC5B4 \uBD05\uB2C8\uB2E4",
+      heading: "\uB0A8\uC544 \uC788\uB294 \uC628\uB3C4",
       kicker: "\uADF8\uB9AC\uC6C0\xB7\uB048\xB7\uC2DC\uAE30, \uC138 \uAC00\uC9C0 \uC628\uB3C4",
       blocks: [
         { type: "score", label: "\uC7AC\uD68C \uC628\uB3C4", score: r.score, band: r.band.title, note: r.band.line },
@@ -4085,31 +4085,31 @@ function secReunion(c, jami, partner, partnerName, partnerJami) {
     },
     {
       id: "rj-why",
-      heading: "\uC6B0\uB9AC\uAC00 \uC5B4\uAE0B\uB09C \uAC74 \uD55C \uBC88\uC758 \uD070 \uC0AC\uAC74\uC774 \uC544\uB2C8\uC5C8\uC2B5\uB2C8\uB2E4",
+      heading: "\uC774\uBCC4\uC774 \uC313\uC778 \uC21C\uAC04",
       kicker: "\uC791\uC740 \uC9C0\uCE68\uC774 \uC313\uC778 \uC790\uB9AC",
       blocks: whyBlocks
     },
     {
       id: "rj-them",
-      heading: "\uADF8 \uC0AC\uB78C\uC758 \uB9C8\uC74C\uC740 \uC9C0\uAE08 \uC5B4\uB514\uCBE4\uC77C\uAE4C",
+      heading: "\uADF8 \uC0AC\uB78C\uC758 \uC9C0\uAE08 \uC18D\uB9C8\uC74C",
       kicker: "\uAE30\uC5B5\uACFC \uC790\uC874\uC2EC \uC0AC\uC774",
       blocks: themBlocks
     },
     {
       id: "rj-when",
-      heading: "\uC5F0\uB77D\uC774 \uD1B5\uD558\uB294 \uBB38\uC740 \uC774 \uB2EC\uC5D0 \uC5F4\uB9BD\uB2C8\uB2E4",
+      heading: "\uC5F0\uB77D \uB2FF\uB294 \uD0C0\uC774\uBC0D",
       kicker: "\uACBD\uACC4\uC2EC\uC774 \uD480\uB9AC\uB294 \uD750\uB984",
       blocks: whenBlocks
     },
     {
       id: "rj-action",
-      heading: "\uBA3C\uC800 \uC5F0\uB77D\uD560\uAE4C, \uC544\uC9C1 \uAE30\uB2E4\uB9B4\uAE4C",
+      heading: "\uBA3C\uC800 \uC5F0\uB77D vs \uAE30\uB2E4\uB9BC",
       kicker: "\uC9C0\uAE08 \uD560 \uD589\uB3D9, \uB531 \uD558\uB098",
       blocks: actionBlocks
     },
     {
       id: "rj-answer",
-      heading: "\uB3CC\uC544\uAC08\uC9C0 \uC811\uC744\uC9C0, \uB2F5\uC740 \uB0B4 \uCABD\uC5D0 \uC788\uC2B5\uB2C8\uB2E4",
+      heading: "\uC7AC\uD68C vs \uC815\uB9AC\uC758 \uAE30\uC900",
       kicker: "\uB2E4\uC74C \uC120\uD0DD\uC758 \uAE30\uC900",
       blocks: [
         { type: "p", text: verdict },

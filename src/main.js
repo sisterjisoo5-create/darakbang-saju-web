@@ -93,6 +93,8 @@ const state = {
   biasStep: 'input',
   /* 1:1 사주 궁합 — 진입할 때마다 입력/확인 화면부터 연다(input), 궁합 보기를 눌러야 결과(result) */
   compatStep: 'input',
+  /* 재회운 — 진입할 때마다 나 + 상대 입력/확인 화면부터 연다(input), 재회운 보기를 눌러야 결과(result) */
+  reunionStep: 'input',
   lastRouteKey: null,
   payProduct: null,
   payMethod: DEFAULT_PAY_METHOD,
@@ -2103,6 +2105,33 @@ function chemVBarHTML(scoreBlock, bars, ariaLabel = '궁합 점수 그래프') {
 /* 블록 목록 렌더 — 신년 월별 흐름의 가로 막대 12개를 세로 막대 그래프 하나로 묶고,
    궁합 점수 섹션의 원형 점수 + 가로 막대 4줄과 최애궁합 케미 막대 4줄을
    앱 ChemBars 세로 막대로 묶는다(최애궁합은 총점 없이 네 축만, 다른 리포트 무영향) */
+/* 재회운 첫 카드(rj-temp '남아 있는 온도') 도넛 게이지 — 앱과 같은 구성:
+   왼쪽 도넛형 원형 점수 + 바로 아래 '재회 온도' 라벨, 오른쪽은 밴드명
+   중복 제목('재회 온도 · 미련이 오래 남는 사주') 없이 설명 본문만,
+   하단 그리움·인연의 끈·이어질 시기 3개 온도 바. */
+function reunionTempHTML(scoreBlock, bars) {
+  const value = Math.min(100, Math.max(0, Number(scoreBlock && scoreBlock.value) || 0));
+  const note = (scoreBlock && scoreBlock.note) || '';
+  const barRows = bars
+    .map((b) => (b.v && b.v[0]) || null)
+    .filter(Boolean)
+    .map((x) => {
+      const pct = Math.max(4, Math.round((x.value / (x.max || 100)) * 100));
+      return `<div class="bar-row"><div class="bar-row__label">${esc(x.label)}</div>
+            <div class="bar-row__track"><div class="bar-row__fill" style="width:${pct}%;background:var(--gold)"></div></div>
+            <div class="bar-row__val">${esc(x.value)}점</div></div>`;
+    })
+    .join('');
+  return `<div class="score-block reunion-temp">
+        <div class="reunion-temp__gauge">
+          <div class="score-ring" style="--p:${value}%"><span>${value}</span></div>
+          <p class="reunion-temp__label">재회 온도</p>
+        </div>
+        ${note ? `<div class="score-block__text"><p>${esc(note)}</p></div>` : ''}
+      </div>
+      <div class="bars">${barRows}</div>`;
+}
+
 function renderBlocks(sec, product, blocks) {
   if (sec && sec.id === 'cp-score' && product && product.id === 'compat') {
     const scoreBlock = blocks.find((b) => b.t === 'score') || null;
@@ -2128,6 +2157,22 @@ function renderBlocks(sec, product, blocks) {
         while (i < blocks.length && blocks[i].t === 'bar') { run.push(blocks[i]); i += 1; }
         i -= 1;
         html += chemVBarHTML(null, run, '두 사람의 케미 그래프');
+      } else {
+        html += renderBlock(blocks[i]);
+      }
+    }
+    return html;
+  }
+  if (sec && sec.id === 'rj-temp' && product && product.id === 'reunion') {
+    const scoreBlock = blocks.find((b) => b.t === 'score') || null;
+    let html = '';
+    for (let i = 0; i < blocks.length; i += 1) {
+      if (blocks[i].t === 'score') continue;
+      if (blocks[i].t === 'bar') {
+        const run = [];
+        while (i < blocks.length && blocks[i].t === 'bar') { run.push(blocks[i]); i += 1; }
+        i -= 1;
+        html += reunionTempHTML(scoreBlock, run);
       } else {
         html += renderBlock(blocks[i]);
       }
@@ -2607,6 +2652,51 @@ function compatCompareHTML() {
         </div>`;
 }
 
+/* 재회운 입력/확인 화면 — 진입할 때마다 먼저 열린다(2026-12-13 시연 님 지시).
+   1:1 사주 궁합 입력 화면과 같은 구조로 내 생년월일시 + 상대 생년월일시를
+   한 화면에서 받는다(관계 선택 없음). 저장된 내 생년월일·상대 정보가 있으면
+   불러와 표시하고 그 자리에서 고칠 수 있다. 상대는 궁합과 같은 저장칸
+   (data.partner)을 공유한다. 입력은 결제 전에 가능하고, 결제 게이트는
+   결과 본문 잠금 범위를 그대로 지킨다. */
+function reunionInputView(product) {
+  const me = state.data.profile || defaultBirthInput();
+  const partner = state.data.partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
+  const canCancel = Boolean(state.chart && state.partnerChart);
+  return `
+      <section class="result-page">
+        <div class="wrap">
+          <div class="result-head">
+            <div>
+              <div class="result-head__meta"><span class="chip chip--accent">재회운</span><span class="chip">${esc(product.freeTag || '일부는 무료')}</span></div>
+              <h1>재회운을 볼 상대의 생년월일을 넣어 주세요</h1>
+              <p>재회 온도는 두 사람의 사주를 겹쳐 읽습니다. 저장된 생년월일이 있으면 그대로 불러왔으니, 다른 사람과 보려면 상대 생년월일만 바꿔 주세요. 시간을 몰라도 괜찮아요.</p>
+            </div>
+          </div>
+          <div class="sheet">
+            <div class="sheet__head">
+              <div><div class="sheet__kicker">REUNION</div><div class="sheet__title">나와 상대방 생년월일시</div></div>
+              <div class="sheet__stamp">재회<br />온도</div>
+            </div>
+            <form class="birth-card" data-form="reunion" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}">
+              <div data-birth-block="me">
+                <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
+                ${birthRowsHTML(me, { prefix: 'me' })}
+              </div>
+              <div data-birth-block="partner" style="margin-top:18px">
+                <div class="field" style="margin-bottom:8px"><label>상대방 생년월일시</label></div>
+                ${birthRowsHTML(partner, { prefix: 'partner', timeLabel: '상대방 시간을 몰라요' })}
+              </div>
+              <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">재회운 보기 →</button>
+              <div class="birth-card__note birth-card__note--single">
+                <span>입력값은 이 브라우저에만 저장됩니다</span>
+              </div>
+            </form>
+            ${canCancel ? '<div style="margin-top:10px"><button class="btn btn--quiet btn--sm" data-action="cancel-reunion-edit">그대로 둘게요</button></div>' : ''}
+          </div>
+        </div>
+      </section>`;
+}
+
 /* 최애궁합 결과 상단 나 × 최애 2칸 비교 카드 — 앱 CompatCompareBox와 같은 구성.
    오른쪽 라벨은 최애 이름(없으면 '최애'). 앱의 최애 사주팔자 배너는 웹에서 생략한다. */
 function biasCompareHTML() {
@@ -2748,9 +2838,10 @@ function reportHeaderHTML(product, report, unlocked) {
     !unlocked ? `<button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">${product.beads}구슬로 전체 열기</button>` : '',
     product.requireBias ? '<button class="btn btn--quiet btn--sm" data-action="edit-bias">최애 정보 바꾸기</button>' : '',
     product.id === 'compat' ? '<button class="btn btn--quiet btn--sm" data-action="compat-change-partner">상대 변경</button>' : '',
+    product.id === 'reunion' ? '<button class="btn btn--quiet btn--sm" data-action="reunion-change-partner">상대 변경</button>' : '',
   ].filter(Boolean).join('');
   return `
-        <div class="rp-head${product.id === 'compat' || product.id === 'bias' ? ' rp-head--compat' : ''}${product.id === 'bias' ? ' rp-head--bias' : ''}" data-capture-skip>
+        <div class="rp-head${product.id === 'compat' || product.id === 'bias' || product.id === 'reunion' ? ' rp-head--compat' : ''}${product.id === 'bias' ? ' rp-head--bias' : ''}" data-capture-skip>
           <span class="rp-head__badge"><img src="${zodiacImage(product.char)}" alt="" /></span>
           <div class="rp-head__text">
             <h1>${esc(title)}</h1>
@@ -2792,6 +2883,12 @@ function productView(id) {
      입력은 결제 전에 가능하고, 결제 게이트는 결과 본문 잠금 범위를 그대로 지킨다. */
   if (product.id === 'bias' && (state.biasStep !== 'result' || !state.chart || !state.biasChart)) {
     return biasInputView(product);
+  }
+  /* 재회운도 저장된 상대가 있어도 진입 시 나 + 상대 입력/확인 화면을 먼저 보여 주고,
+     재회운 보기를 눌렀을 때만 결과가 열린다. 내 생년월일이 없어도 같은 화면에서 함께 입력한다.
+     상대 필수 게이트·결제 게이트는 그대로다. */
+  if (product.id === 'reunion' && (state.reunionStep !== 'result' || !state.chart || !state.partnerChart)) {
+    return reunionInputView(product);
   }
   if (!state.chart) {
     /* 미리보기에서는 결제창 대신 「생년월일 넣고 바로 열기」 — 입력을 마치면 이 상품 리포트가 바로 열린다.
@@ -2885,6 +2982,8 @@ function productView(id) {
         ${product.id === 'compat' ? compatCompareHTML() : ''}
 
         ${product.id === 'bias' ? biasCompareHTML() : ''}
+
+        ${product.id === 'reunion' ? compatCompareHTML() : ''}
 
         ${product.id === 'zodiac-ilju' ? zodiacBannerHTML(state.chart) : ''}
 
@@ -3513,6 +3612,31 @@ function handleBiasSubmit(form) {
   toast(`${name}의 여섯 글자로 궁합을 계산했어요.`, 3200);
 }
 
+function handleReunionSubmit(form) {
+  const me = readPrefixedBirthForm(form, 'me');
+  const meTest = computeChart(me);
+  if (!meTest.ok) {
+    toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
+    return;
+  }
+  const partner = readPrefixedBirthForm(form, 'partner');
+  const partnerTest = computeChart(partner);
+  if (!partnerTest.ok) {
+    toast(partnerTest.errors[0] || '상대 생년월일을 다시 확인해 주세요. 없는 날짜예요.');
+    return;
+  }
+  state.data.profile = me;
+  state.data.createdAt = state.data.createdAt || new Date().toISOString();
+  /* 상대는 1:1 사주 궁합과 같은 저장칸(data.partner)을 공유한다 */
+  state.data.partner = partner;
+  save();
+  syncCharts();
+  state.reunionStep = 'result';
+  render();
+  scrollPageTop();
+  toast('재회운이 열렸어요.');
+}
+
 document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]');
   if (!form) return;
@@ -3520,6 +3644,7 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'birth') handleBirthSubmit(form);
   if (form.dataset.form === 'partner') handlePartnerSubmit(form);
   if (form.dataset.form === 'compat') handleCompatSubmit(form);
+  if (form.dataset.form === 'reunion') handleReunionSubmit(form);
   if (form.dataset.form === 'bias') handleBiasSubmit(form);
   if (form.dataset.form === 'play-charm') handlePlayCharmSubmit(form);
   if (form.dataset.form === 'play-receipt') handlePlayReceiptSubmit(form);
@@ -3653,6 +3778,21 @@ document.addEventListener('click', (e) => {
   /* ── 1:1 궁합 상대 변경 — 입력/확인 화면으로 돌아가 다른 사람으로 다시 본다 ── */
   if (a === 'compat-change-partner') {
     state.compatStep = 'input';
+    render();
+    scrollPageTop();
+    return;
+  }
+
+  /* ── 재회운 상대 변경 — 입력/확인 화면으로 돌아가 다른 사람으로 다시 본다 ── */
+  if (a === 'reunion-change-partner') {
+    state.reunionStep = 'input';
+    render();
+    scrollPageTop();
+    return;
+  }
+
+  if (a === 'cancel-reunion-edit') {
+    state.reunionStep = 'result';
     render();
     scrollPageTop();
     return;
@@ -4049,6 +4189,7 @@ document.addEventListener('click', (e) => {
     state.biasChart = null;
     state.biasStep = 'input';
     state.compatStep = 'input';
+    state.reunionStep = 'input';
     closeModal();
     render();
     toast('기록을 모두 지웠어요.');
@@ -5362,6 +5503,7 @@ function render() {
   if (routeKey !== state.lastRouteKey) {
     if (routeKey === 'product/compat') state.compatStep = 'input';
     if (routeKey === 'product/bias') state.biasStep = 'input';
+    if (routeKey === 'product/reunion') state.reunionStep = 'input';
     state.lastRouteKey = routeKey;
   }
   $('#site-header').innerHTML = headerHTML();
