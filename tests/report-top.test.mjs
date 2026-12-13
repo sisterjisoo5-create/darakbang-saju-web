@@ -67,9 +67,16 @@ test('신년 운세 — 섹션 제목은 앞으로 열두 달의 문 / 다섯 �
     five.blocks.filter((b) => b.t === 'sub').map((b) => b.v),
     ['애정·대인운', '재물운', '직장·일운', '학업·시험운', '건강·컨디션운'],
   );
-  // 평생 종합의 같은 id 섹션 제목은 건드리지 않는다
+  // 평생 종합의 같은 id 섹션은 배너 7 제목(앞으로 열두 달 흐름)을 쓴다
   const life = buildReport('lifetime', chart, { now: NOW });
-  assert.ok(life.sections.find((s) => s.id === 'ny-open').heading.includes('오늘부터 이어지는 열두 달'));
+  assert.equal(life.sections.find((s) => s.id === 'ny-open').heading, '앞으로 열두 달 흐름');
+  assert.equal(life.sections.find((s) => s.id === 'ny-months').heading, '달마다 다른 기운');
+  assert.equal(life.sections.find((s) => s.id === 'ny-caution').heading, '마음과 기운이 새기 쉬운 두 달');
+  assert.equal(life.sections.find((s) => s.id === 'ny-points').heading, '재물 · 관계 · 일 사용법');
+  assert.ok(life.sections.some((s) => s.id === 'dw-shift' && s.heading === '대운이 바뀔 때 오는 신호와 대처법'), '평생에 대운 전환 배너');
+  // 평생 종합 사주팔자 카드에 오행 온도 바 그래프가 열람 상태에서만 붙는다
+  assert.ok(mainJs.includes("sec.id === 'wonguk' && unlocked"), '평생 오행 온도 열람 게이트');
+  assert.ok(mainJs.includes('${tempScaleHTML(chart)}') && mainJs.includes('${ohaengBarsHTML(chart)}'), '오행 온도 바 구성');
 });
 
 test('신년 월별 흐름 — 세로 막대 그래프(12칸·점수·85점 골드 ★·월 라벨), 상세 풀이 유지', () => {

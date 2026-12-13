@@ -92,7 +92,7 @@ test('평생은 앱 원국(4기둥 카드 + 설명 3문단), 정통·대운은 �
   const life = wonyoukSection('lifetime');
   assert.ok(life.section, 'lifetime — 원국 섹션');
   assert.equal(life.section.id, 'wonguk', 'lifetime — 앱 원국 섹션');
-  assert.equal(life.section.heading, '내 원국 여덟 글자');
+  assert.equal(life.section.heading, '내 사주팔자');
   assert.deepEqual(life.section.blocks.map((b) => b.t), ['ming', 'p', 'p', 'p'], '4기둥 카드 + 설명 3문단');
   assert.ok(life.section.blocks[1].v.startsWith('신미년 · 계사월 · 정축일 · 기유시. 여덟 글자를 펼치면 중심에는 정화'),
     `간지·일간 문단 — ${life.section.blocks[1].v.slice(0, 60)}`);

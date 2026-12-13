@@ -108,12 +108,12 @@ test('전 상품 · 전 명식 — 첫 카드 맛보기만, 두 번째 카드부
   }
 });
 
-test('평생 종합 리포트 — 11장 전부, 2장부터 잠긴다', () => {
+test('평생 종합 리포트 — 13장 전부, 2장부터 잠긴다', () => {
   const chart = chartOf(CHARTS[0]);
   const r = reportFor('lifetime', chart);
-  assert.equal(r.sections.length, 11, `섹션 ${r.sections.length}`);
+  assert.equal(r.sections.length, 13, `섹션 ${r.sections.length}`);
   assert.deepEqual(r.sections.map((s) => s.id),
-    ['wonguk', 'lt-overview', 'lt-flow', 'lt-noble', 'lt-health', 'lt-jami', 'ny-open', 'ny-months', 'ny-caution', 'ny-points', 'lt-daewoon']);
+    ['wonguk', 'lt-overview', 'lt-flow', 'lt-noble', 'lt-health', 'lt-jami-part1', 'lt-jami-part2', 'ny-open', 'ny-months', 'ny-caution', 'dw-shift', 'ny-points', 'lt-daewoon']);
   assert.equal(r.sections[0].id, 'wonguk');
   assert.equal(r.sections[0].freeBlocks, 2, '원국 카드 맛보기 두 블록');
   for (const sec of r.sections.slice(1)) {

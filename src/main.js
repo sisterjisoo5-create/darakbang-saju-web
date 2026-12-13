@@ -2179,6 +2179,16 @@ function renderBlocks(sec, product, blocks) {
     }
     return html;
   }
+  /* 평생 종합 자미두수 Part 2 — 내면의 나(삶의 중심 자리)와 바깥의 나(바깥 활동 자리)를
+     띠×일주 대비 카드처럼 나란히 놓고 비교한다. */
+  if (sec && sec.id === 'lt-jami-part2' && product && product.id === 'lifetime') {
+    return blocks.map((b) => {
+      if (b.t === 'jami' && Array.isArray(b.items)) {
+        return `<div class="rp-box"><dl class="rp-box__rows jami-compare">${b.items.map((it) => `<div><dt>${esc(it.label)}</dt><dd><b>${esc(it.value)}</b><p style="margin:4px 0 0">${esc(it.text)}</p></dd></div>`).join('')}</dl></div>`;
+      }
+      return renderBlock(b);
+    }).join('');
+  }
   if (!sec || sec.id !== 'ny-months' || !product || product.id !== 'newyear') {
     return blocks.map(renderBlock).join('');
   }
@@ -2857,7 +2867,7 @@ function reportHeaderHTML(product, report, unlocked) {
 /* 사주팔자 카드 — 앱 신년 첫 배너(NySection 내 사주팔자)와 같은 구성:
    제목 → 구분선 → 일주동물 원형 + ○○띠 × 색 동물 + 일주 헤드라인 → 4기둥 표.
    extraHTML은 평생 종합의 원국 설명 문단처럼 카드 안에 이어지는 본문. */
-function sajupaljaCardHTML(chart, extraHTML = '') {
+function sajupaljaCardHTML(chart, extraHTML = '', withOhaengTemp = false) {
   const dayZ = zodiacByBranch(chart.pillars.day.branch);
   return `
       <div class="sheet rp rp-saju" id="sec-sajupalja">
@@ -2869,6 +2879,11 @@ function sajupaljaCardHTML(chart, extraHTML = '') {
           <p class="myeong-ilju-line">${esc(dayZ.iljuLine)}</p>
         </div>
         ${mingTableHTML(chart)}
+        ${withOhaengTemp ? `
+          <h3>오행 온도</h3>
+          <p class="temp-sub">내 사주의 따뜻한 기운(불·나무)과 서늘한 기운(물·쇠) 비율로 본 타고난 온도</p>
+          ${tempScaleHTML(chart)}
+          ${ohaengBarsHTML(chart)}` : ''}
         ${extraHTML}
       </div>`;
 }
@@ -2954,7 +2969,9 @@ function productView(id) {
               { unlocked, product, cta, index },
             )
           : '';
-        return sajupaljaCardHTML(state.chart, extra);
+        /* 평생 종합(wonguk)은 앱 원국 카드처럼 오행 온도 바 그래프까지 같은 구성으로
+           보여 준다. 미결제 맛보기 경계는 그대로라 열람(unlocked) 상태에서만 노출한다. */
+        return sajupaljaCardHTML(state.chart, extra, sec.id === 'wonguk' && unlocked);
       }
       /* 제목·키커가 모두 빈 장(12띠 첫 장 zi-face)은 앱처럼 제목 없이 본문부터
          보여 준다 — 옛 키커·3층 다락방 스탬프 헤더를 두지 않는다. */

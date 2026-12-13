@@ -199,14 +199,22 @@ test('자미두수 목록 — 심층 리포트가 열두 자리를 장별로 나
   }
 
   const life = buildReport('lifetime', computeChart(SIYEON), { jami: J, now: new Date('2026-11-22T15:00:00+09:00') });
-  const sec = life.sections.find((s) => s.id === 'lt-jami');
+  const sec = life.sections.find((s) => s.id === 'lt-jami-part1');
   assert.ok(sec, '평생 리포트에 자미두수 장');
-  assert.equal(sec.blocks[0].t, 'jami', '자미두수 장도 목록 형태');
-  assert.equal(sec.blocks[0].items.length, 3, '삶의 중심·배우자·돈 자리 셋');
-  assert.deepEqual(sec.blocks[0].items.map((it) => it.label), ['삶의 중심 자리', '배우자 자리', '돈 자리']);
+  assert.equal(sec.heading, 'Part 1. 돈·일·사랑의 흐름', '자미두수 Part 1 제목');
+  const jamiBlock = sec.blocks.find((b) => b.t === 'jami');
+  assert.ok(jamiBlock, '자미두수 장도 목록 형태');
+  assert.equal(jamiBlock.items.length, 3, '삶의 중심·배우자·돈 자리 셋');
+  assert.deepEqual(jamiBlock.items.map((it) => it.label), ['삶의 중심 자리', '배우자 자리', '돈 자리']);
   // 평생 장의 세 자리는 심층 리포트에도 같은 라벨로 나온다
-  for (const it of sec.blocks[0].items) assert.ok(placeLabels.has(it.label), `평생 ${it.label}가 심층 목록에 없다`);
-  assert.equal(sec.blocks[0].items[0].value, itemsOf('jm-myeong')[0].value, '삶의 중심 자리 값 일치');
+  for (const it of jamiBlock.items) assert.ok(placeLabels.has(it.label), `평생 ${it.label}가 심층 목록에 없다`);
+  assert.ok(jamiBlock.items[0].value.startsWith(itemsOf('jm-myeong')[0].value), '삶의 중심 자리 값 일치');
+  const part2 = life.sections.find((s) => s.id === 'lt-jami-part2');
+  assert.ok(part2, '평생 리포트에 자미두수 Part 2 장');
+  assert.equal(part2.heading, 'Part 2. 사람들에게 보여지는 나', '자미두수 Part 2 제목');
+  const compare = part2.blocks.find((b) => b.t === 'jami');
+  assert.ok(compare, 'Part 2 대비 목록');
+  assert.deepEqual(compare.items.map((it) => it.label), ['내면의 나 · 삶의 중심 자리', '바깥의 나 · 바깥 활동 자리'], '내면 vs 바깥 대비');
 });
 
 test('명반판 — 명궁에 주성이 있으면 공궁 문구 없이 주성 이름을 남긴다', () => {
