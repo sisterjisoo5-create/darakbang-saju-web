@@ -128,12 +128,13 @@ test('리포트 제목도 같은 이름 — 카드와 리포트가 어긋나지 
   const may = buildReport('newyear', chart, { now: new Date('2027-05-15T00:00:00Z') });
   eq(may.title, '일년 운세');
   // 본문의 월별 열두 달은 시즌과 무관하게 결제일 기준 그대로 (27.05 ~ 28.04)
-  ok(may.subtitle.includes('2027년 5월 – 2028년 4월'), `부제 ${may.subtitle}`);
+  // 부제·달 이름은 앱 정본 표기 — 기준 해(2027년)의 달은 "N월"만 적는다
+  ok(may.subtitle.includes('5월 – 2028년 4월'), `부제 ${may.subtitle}`);
   const monthSec = may.sections.find((s) => s.id === 'ny-months');
-  const bar = monthSec.blocks.find((b) => b.t === 'bar');
-  eq(bar.v.length, 12);
-  eq(bar.v[0].label, '27.05');
-  eq(bar.v[11].label, '28.04');
+  const bars = monthSec.blocks.filter((b) => b.t === 'bar');
+  eq(bars.length, 12);
+  eq(bars[0].v[0].label, '5월');
+  eq(bars[11].v[0].label, '2028년 4월');
 
   const next = buildReport('newyear', chart, { now: new Date('2027-11-20T12:00:00Z') });
   eq(next.title, '2028 신년 운세');

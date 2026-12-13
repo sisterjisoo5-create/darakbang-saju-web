@@ -1,5 +1,5 @@
-// 유료 10종 리포트 — 앱 정본 빌더(webreport-app.js, 다락방 앱 webreport.ts 이식본)로
-// 만드는 경로. 웹사이트 엔진이 이미 계산한 chart/jami를 앱의 WChart/WJami
+// 운세 12종 리포트 — 앱 정본 빌더(webreport-app.js, 다락방 앱 webreport.ts +
+// products.ts 신년운세 이식본)로 만드는 경로. 웹사이트 엔진이 이미 계산한 chart/jami를 앱의 WChart/WJami
 // 모양으로 바꾸는 어댑터 + 앱 WBlock을 웹사이트 블록({ t, v }) 모양으로
 // 바꾸는 변환기만 여기에 둔다. 엔진 계산·점수는 일절 건드리지 않는다.
 //
@@ -9,7 +9,7 @@
 // 돌려줘 앱과 같은 게이트가 뜬다. (love/reunion/career의 자미 기반 줄도
 // 함께 사라진다.)
 
-import { buildWebSections } from './webreport-app.js';
+import { buildWebSections, buildNewYearReport, compatScore, compatBand } from './webreport-app.js';
 import { setKstToday } from './webreport-shim.js';
 import { formatBirthLabel } from '../engine/saju.js';
 import { BRANCHES } from '../engine/constants.js';
@@ -147,8 +147,10 @@ export function mapAppBlock(b, chart) {
   }
 }
 
-/** 유료 10종 리포트 — 앱 정본과 같은 제목·부제·요약·섹션으로 조립한다.
-    productId 'zodiac-ilju'는 앱 id 'zodiac'으로 바꾼다. */
+/** 운세 12종 리포트 — 앱 정본과 같은 제목·부제·요약·섹션으로 조립한다.
+    productId 'zodiac-ilju'는 앱 id 'zodiac'으로 바꾼다.
+    신년 운세(newyear)는 앱 products.ts 경로(buildNewYearReport)로 만들고,
+    원국 섹션은 report.js가 웹사이트 secWonyouk를 앞에 붙인다. */
 export function buildPaidReport(productId, chart, extras = {}) {
   // 앱 빌더가 쓰는 '오늘'은 호출자가 준 now(결제·열람 시점)로 맞춘다.
   if (extras.now) setKstToday(extras.now);
@@ -157,13 +159,25 @@ export function buildPaidReport(productId, chart, extras = {}) {
   const myJami = toWJami(extras.jami);
   const partnerJami = toWJami(extras.partnerJami);
   const id = productId === 'zodiac-ilju' ? 'zodiac' : productId;
-  const out = buildWebSections(id, me, {
-    partner,
-    partnerName: extras.biasName || extras.partnerName || '상대',
-    partnerRelation: extras.relation || 'none',
-    myJami,
-    partnerJami,
-  });
+  const out = id === 'newyear'
+    ? buildNewYearReport(me)
+    : buildWebSections(id, me, {
+        partner,
+        partnerName: extras.biasName || extras.partnerName || '상대',
+        partnerRelation: extras.relation || 'none',
+        myJami,
+        partnerJami,
+      });
+  if (id === 'compat' && partner) {
+    // 앱은 궁합 총점을 상단 점수 카드로 따로 보여 주고 섹션 안에는 밴드 문장만
+    // 남긴다. 웹사이트에는 상단 점수 카드가 없어, 같은 계산(compatScore)으로
+    // 점수 블록을 궁합 점수 섹션 맨 앞에 붙인다 — 점수 로직 변경 없음.
+    const r = compatScore(me, partner, myJami, partnerJami);
+    const scoreSection = out.sections.find((s) => s.id === 'cp-score');
+    if (scoreSection) {
+      scoreSection.blocks.unshift({ type: 'score', label: '궁합 점수', score: r.overall, band: compatBand(r.overall).title });
+    }
+  }
   // 정통 사주 해설(saju) 부제에서는 성별 표기를 빼고, 나머지는 그대로 둔다 (앱과 동일)
   const subtitle = id === 'saju' ? out.subtitle.replace(/ · (남|여)(?= · |$)/, '') : out.subtitle;
   return {

@@ -25,11 +25,11 @@ function sectionsOf(productId, now) {
   const report = buildReport(productId, chart, { now });
   const monthSec = report.sections.find((s) => s.id === 'ny-months');
   const openSec = report.sections.find((s) => s.id === 'ny-open');
-  const bar = monthSec.blocks.find((b) => b.t === 'bar');
+  const bars = monthSec.blocks.filter((b) => b.t === 'bar');
   const table = monthSec.blocks.find((b) => b.t === 'table');
-  const boxes = monthSec.blocks.filter((b) => b.t === 'box');
-  const kv = openSec.blocks.find((b) => b.t === 'kv');
-  return { report, monthSec, openSec, bar, table, boxes, kv };
+  const monthSubs = monthSec.blocks.filter((b) => b.t === 'sub');
+  const kvs = openSec.blocks.filter((b) => b.t === 'kv');
+  return { report, monthSec, openSec, bars, table, monthSubs, kvs };
 }
 
 function blockText(sec) {
@@ -104,45 +104,51 @@ test('열두 달 창 — 세운이 바뀌는 지점을 묶어 준다 (11월 열�
 });
 
 test('신년 리포트 — 월별 흐름 12개가 결제일 기준 창을 쓴다', () => {
-  const { report, monthSec, openSec, bar, boxes, kv } = sectionsOf('newyear', NOW);
+  const { report, monthSec, openSec, bars, monthSubs, kvs } = sectionsOf('newyear', NOW);
   eq(report.title, '2027 신년 운세', '2026년 11월 열람 — 시즌 이름');
-  ok(report.subtitle.includes('2026년 11월 – 2027년 10월'), `부제 ${report.subtitle}`);
-  eq(report.summary, '지금부터 열두 달, 어느 달에 문이 열리고 어느 달에 힘을 빼야 하는지 담았어요.', `요약 ${report.summary}`);
+  // 부제·달 이름은 앱 정본 표기 — 기준 해(창 두 번째 달의 해)의 달은 "N월"만 적는다
+  ok(report.subtitle.includes('11월 – 2027년 10월'), `부제 ${report.subtitle}`);
+  eq(report.summary, '지금부터 열두 달, 어느 달에 문이 열리고 어느 달에 힘을 빼야 하는지 담았습니다.', `요약 ${report.summary}`);
 
-  eq(openSec.heading, '앞으로 열두 달의 문');
-  // 올해 총운 — 비유 인용문 + 3문단 + 좋은 달·힘을 빼야 할 달 2칸 (결제일·기준일·온도 설명 없음)
-  eq(openSec.blocks[0].t, 'q', '맨 위는 비유 한 줄');
+  eq(openSec.heading, '앞으로 열두 달의 문 — 오늘부터 이어지는 열두 달');
+  // 올해 총운 — 비유 한 줄 + 3문단 + 좋은 달·힘을 빼야 할 달 2칸 (결제일·기준일·온도 설명 없음)
+  eq(openSec.blocks[0].t, 'p', '맨 위는 비유 한 줄');
   ok(openSec.blocks[0].v.length > 5, '비유 문장');
-  const sub = monthSec.blocks.find((b) => b.t === 'sub');
-  eq(sub.v, '2026년 11월 – 2027년 10월. 점수가 높을수록 기운이 잘 붙는 달이에요.', `소제목 ${sub.v}`);
+  eq(monthSec.blocks[0].v, '11월 – 2027년 10월. 점수가 높을수록 기운이 잘 붙는 달입니다.', `월별 부제 ${monthSec.blocks[0].v}`);
 
-  // 막대 12개 — 좁은 폭에서도 깨지지 않는 연.월 이름, 메모(월건·십성) 없음
-  eq(bar.v.length, 12);
-  eq(bar.v.map((x) => x.label).join(' '), '26.11 26.12 27.01 27.02 27.03 27.04 27.05 27.06 27.07 27.08 27.09 27.10');
-  for (const b of bar.v) {
-    ok(!b.label.includes('월') && b.label.length === 5, `막대 이름 ${b.label}`);
-    ok(!b.note, `막대 메모 없음 ${b.label}`);
-    ok(b.value >= 45 && b.value <= 95, `${b.label} 온도 ${b.value}`);
+  // 막대 12개 — 달 이름은 앱 정본 표기, 메모는 점수·한 줄 (월건·십성 없음)
+  eq(bars.length, 12);
+  eq(bars.map((b) => b.v[0].label).join(' '), '11월 12월 2027년 1월 2027년 2월 2027년 3월 2027년 4월 2027년 5월 2027년 6월 2027년 7월 2027년 8월 2027년 9월 2027년 10월');
+  for (const b of bars) {
+    ok(b.v[0].value >= 45 && b.v[0].value <= 95, `${b.v[0].label} 온도 ${b.v[0].value}`);
+    ok(/^\d+점 · .+달$/.test(b.v[0].note), `막대 메모 ${b.v[0].note}`);
   }
 
-  // 달마다 4줄 풀이 카드 12개 — 제목은 "2026년 11월 — 69점" 꼴, 월건·십성 표 없음
-  eq(boxes.length, 12);
-  eq(boxes.map((b) => b.title.split(' — ')[0]).join(' '), '2026년 11월 2026년 12월 2027년 1월 2027년 2월 2027년 3월 2027년 4월 2027년 5월 2027년 6월 2027년 7월 2027년 8월 2027년 9월 2027년 10월');
-  for (const box of boxes) {
-    eq(box.v.length, 4, `${box.title} 4줄`);
-    for (const line of box.v) ok(line && !/undefined|NaN/.test(line), `${box.title} 빈 줄`);
-    ok(/ — \d+점$/.test(box.title), `카드 제목 ${box.title}`);
+  // 달마다 소제목 + 4줄 풀이 12개 — 제목은 "11월 — 69점 · …달" 꼴, 월건·십성 표 없음
+  eq(monthSubs.length, 12);
+  eq(monthSubs.map((b) => b.v.split(' — ')[0]).join(' '), '11월 12월 2027년 1월 2027년 2월 2027년 3월 2027년 4월 2027년 5월 2027년 6월 2027년 7월 2027년 8월 2027년 9월 2027년 10월');
+  for (const sub of monthSubs) {
+    ok(/ — \d+점 · .+달$/.test(sub.v), `달 제목 ${sub.v}`);
+    const idx = monthSec.blocks.indexOf(sub);
+    const lines = monthSec.blocks.slice(idx + 1, idx + 5);
+    eq(lines.length, 4, `${sub.v} 4줄`);
+    for (const line of lines) {
+      eq(line.t, 'p', `${sub.v} 풀이 줄`);
+      ok(line.v && !/undefined|NaN/.test(line.v), `${sub.v} 빈 줄`);
+    }
   }
   ok(!monthSec.blocks.some((b) => b.t === 'table'), '월건·십성 표 없음');
 
-  // 좋은 달·힘을 빼야 할 달 2칸 — "2026년 12월"처럼만 적고 기준일 칸 없음
-  eq(kv.v.length, 2);
-  eq(kv.v.map(([k]) => k).join(','), '가장 좋은 달,힘을 빼야 할 달');
-  const labels = new Set(rollingMonths(chart.dayStem, { now: NOW }).list.map((m) => m.label));
-  for (const [, value] of kv.v) {
-    for (const label of value.split(', ')) ok(labels.has(label), `창 밖 달 ${label}`);
+  // 좋은 달·힘을 빼야 할 달 2칸 — 앱 정본 달 표기로만 적고 기준일 칸 없음
+  eq(kvs.length, 2);
+  eq(kvs.map((b) => b.v[0][0]).join(','), '가장 좋은 달,힘을 빼야 할 달');
+  const win = rollingMonths(chart.dayStem, { now: NOW }).list;
+  const mainYear = win[1].year;
+  const labels = new Set(win.map((m) => (m.year === mainYear ? `${m.month}월` : `${m.year}년 ${m.month}월`)));
+  for (const b of kvs) {
+    for (const label of b.v[0][1].split(', ')) ok(labels.has(label), `창 밖 달 ${label}`);
   }
-  ok(!kv.v.some(([, value]) => value.includes('결제')), '기준일 칸 없음');
+  ok(!kvs.some((b) => b.v[0][1].includes('결제')), '기준일 칸 없음');
 
   // 2027년 하드코딩이 남아 있지 않다
   const text = openSec.blocks.concat(monthSec.blocks).map((b) => (typeof b.v === 'string' ? b.v : '')).join(' ');
@@ -152,13 +158,15 @@ test('신년 리포트 — 월별 흐름 12개가 결제일 기준 창을 쓴다
 });
 
 test('신년 리포트 — 2027년 5월에 열람하면 27.05 ~ 28.04가 나온다', () => {
-  const { report, bar, boxes } = sectionsOf('newyear', MAY);
-  ok(report.subtitle.includes('2027년 5월 – 2028년 4월'), `부제 ${report.subtitle}`);
-  eq(bar.v[0].label, '27.05');
-  eq(bar.v[11].label, '28.04');
-  eq(boxes.length, 12);
-  eq(boxes[0].title.split(' — ')[0], '2027년 5월');
-  eq(boxes[11].title.split(' — ')[0], '2028년 4월');
+  const { report, bars, monthSubs } = sectionsOf('newyear', MAY);
+  // 부제·달 이름은 앱 정본 표기 — 기준 해(2027년)의 달은 "N월"만 적는다
+  ok(report.subtitle.includes('5월 – 2028년 4월'), `부제 ${report.subtitle}`);
+  eq(bars.length, 12);
+  eq(bars[0].v[0].label, '5월');
+  eq(bars[11].v[0].label, '2028년 4월');
+  eq(monthSubs.length, 12);
+  eq(monthSubs[0].v.split(' — ')[0], '5월');
+  eq(monthSubs[11].v.split(' — ')[0], '2028년 4월');
 });
 
 test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 담는다', () => {
@@ -211,7 +219,7 @@ test('평생 종합 리포트 — 같은 월별 흐름 12개를 한 권 안에 �
 test('다섯 가지 올해 운세 — 5분야 × 6줄, 달 이름이 모두 창 안에 있다', () => {
   const { report } = sectionsOf('newyear', NOW);
   const five = report.sections.find((s) => s.id === 'ny-five');
-  eq(five.heading, '다섯 가지 올해 운세');
+  eq(five.heading, '다섯 가지 올해 운세 — 애정·재물·직장·학업·건강');
   const subs = five.blocks.filter((b) => b.t === 'sub').map((b) => b.v);
   assert.deepEqual(subs, ['애정·대인운', '재물운', '직장·일운', '학업·시험운', '건강·컨디션운']);
   eq(five.blocks.filter((b) => b.t === 'p').length, 30);
