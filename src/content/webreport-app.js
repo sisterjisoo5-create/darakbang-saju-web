@@ -2,7 +2,7 @@
 // server/src/products.ts의 신년운세(buildNewYearDetail) 부분을 esbuild로 타입만
 // 벗겨 옮긴 것이다. 문구는 여기서 직접 고치지 말 것.
 // 앱에서 webreport.ts·products.ts가 바뀌면 이 파일을 다시 생성한다.
-// 기준: choeaetalk main aa243f3 (2026-12-13 교체)
+// 기준: choeaetalk main d8f2c27 (2026-12-13 교체)
 // 생성: ./node_modules/.bin/esbuild port-webreport-src.ts --format=esm --outfile=src/content/webreport-app.js
 // (입력 파일은 앱 webreport.ts에서 import 경로만 ./webreport-shim.js로 바꾸고,
 //  products.ts 신년운세 부분을 WChart 입력으로 적응해 뒤에 붙인 것)
@@ -5214,7 +5214,7 @@ function secBias(me, bias, biasName, myJami = null) {
   const buPalace = myJami ? myJami.bucheoPalace : null;
   const D = {
     id: "bi-jami",
-    heading: "\uC790\uBBF8\uB450\uC218\uB85C \uBCF4\uB294 \uB0B4\uAC00 \uB04C\uB9AC\uB294 \uCD5C\uC560 \uC790\uB9AC",
+    heading: "\uC790\uBBF8\uB450\uC218\uB85C \uBCF4\uB294 \uB098\uC758 \uCD5C\uC560 \uC790\uB9AC",
     kicker: "\uB0B4\uAC00 \uB04C\uB9AC\uB294 \uCABD, \uB0B4\uAC00 \uC751\uC6D0\uD558\uB294 \uCABD",
     blocks: myJami && buPalace && gyoPalace ? [
       { type: "p", text: "\uD0DC\uC5B4\uB09C \uC2DC\uAC04\uC73C\uB85C \uC138\uC6B4 \uB0B4 \uC790\uB9AC\uC5D0\uC11C, \uB9C8\uC74C\uC774 \uBA3C\uC800 \uBC18\uC751\uD558\uB294 \uB450 \uACF3\uC744 \uC77D\uC5C8\uC2B5\uB2C8\uB2E4. \uD558\uB098\uB294 \uBCF8\uB2A5\uC801\uC73C\uB85C \uB04C\uB9AC\uB294 \uC790\uB9AC, \uB2E4\uB978 \uD558\uB098\uB294 \uC751\uC6D0\uD558\uAC8C \uB418\uB294 \uC790\uB9AC\uC8E0." },

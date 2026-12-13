@@ -97,7 +97,7 @@ test('두 사람의 케미 — 앱 ChemBars 세로 막대 그래프(네 축, 총
   assert.match(css, /\.chem-vbar__fill \{[^}]*background: var\(--gold\)/);
   const r = buildReport('bias', computeChart(ME), { bias: computeChart(BIAS), biasName: '차은우', now: new Date('2026-12-13T15:00:00+09:00') });
   assert.deepEqual(r.sections.map((s) => s.heading), [
-    '차은우 사용법, 마음과 취향', '두 사람의 케미', '첫 만남의 기록', '자미두수로 보는 내가 끌리는 최애 자리',
+    '차은우 사용법, 마음과 취향', '두 사람의 케미', '첫 만남의 기록', '자미두수로 보는 나의 최애 자리',
   ], '4카드 구성 유지');
   const sec = r.sections.find((x) => x.id === 'bi-us');
   const bars = sec.blocks.filter((b) => b.t === 'bar').map((b) => b.v[0]);

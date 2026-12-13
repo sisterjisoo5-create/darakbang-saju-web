@@ -103,7 +103,7 @@ test('최애궁합 리포트 — 4장이 사용법 → 케미 → 첫 만남의 
   ok(r && r.sections.length === 4, `섹션 ${r && r.sections.length}`);
   eq(r.sections.map((s) => s.id).join(','), 'bi-six,bi-us,bi-first,bi-jami');
   eq(r.sections.map((s) => s.heading).join(' | '),
-    '차은우 사용법, 마음과 취향 | 두 사람의 케미 | 첫 만남의 기록 | 자미두수로 보는 내가 끌리는 최애 자리');
+    '차은우 사용법, 마음과 취향 | 두 사람의 케미 | 첫 만남의 기록 | 자미두수로 보는 나의 최애 자리');
   eq(r.sections.map((s) => s.blocks.length).join(','), '10,12,7,2', '장별 블록 수');
   // 첫 카드만 맛보기 2블록, 두 번째 카드부터 0블록 (잠금 정책)
   eq(r.sections.map((s) => s.freeBlocks).join(','), '2,0,0,0', '미결제 공개 블록');
