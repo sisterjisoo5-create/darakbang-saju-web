@@ -170,7 +170,9 @@ test('운세 상품 12종 — 가격·구슬·후킹 문구·캐릭터가 규칙
   eq(productById('saju').beads, 1);
   eq(productById('lifetime').beads, 10);
   eq(productById('lifetime').price, 9900);
-  eq(productById('reunion').freeTag, '점수는 무료');
+  // 재회운은 상대 필수 게이트 뒤에서 열리고 점수 블록은 맛보기로 공개되지 않아 '일부는 무료'다 (2026-12-13 4단계)
+  eq(productById('reunion').freeTag, '일부는 무료');
+  eq(productById('reunion').requirePartner, true);
   eq(productById('compat').requirePartner, true);
   eq(productById('newyear').badge, 'NEW!');
 });
@@ -286,7 +288,7 @@ test('새 리포트 5종 — 사주·자미두수 결과로 섹션이 만들어�
   const j = jamiOf(c, 'female');
   const bias = chartOf(BIAS);
   for (const id of ['love', 'reunion', 'wealth', 'bias', 'jami']) {
-    const r = buildReport(id, c, { jami: j, bias, biasName: '차은우', now: new Date('2026-11-18T09:00:00+09:00') });
+    const r = buildReport(id, c, { jami: j, bias, biasName: '차은우', partner: chartOf(PARTNER), now: new Date('2026-11-18T09:00:00+09:00') });
     ok(r && r.sections && r.sections.length >= 4, `${id} 섹션 부족`);
     ok(r.title && r.subtitle, `${id} 제목`);
     for (const [i, sec] of r.sections.entries()) {
@@ -308,11 +310,19 @@ test('재회운 — 점수는 같은 입력에 항상 같고 0~100 안에 있다
   ok(a.score >= 30 && a.score <= 95, `재회 점수 ${a.score}`);
   ok(a.longing >= 20 && a.longing <= 97);
   ok(a.band.title.length > 0);
-  const r = buildReport('reunion', c, { jami: j });
+  // 상대 미입력 시 결과 리포트를 만들지 않는다 (앱 v241 게이트)
+  const gated = buildReport('reunion', c, { jami: j });
+  eq(gated.needPartner, true, '재회운 상대 필수 게이트');
+  eq(gated.sections.length, 0, '게이트에서는 결과 섹션 없음');
+  const r = buildReport('reunion', c, { jami: j, partner: chartOf(PARTNER) });
   eq(r.summary, null, '앱과 같이 요약 없음');
   const scoreBlock = r.sections.flatMap((s) => s.blocks).find((b) => b.t === 'score');
-  ok(scoreBlock && scoreBlock.value === a.score, '리포트 점수 블록에 점수 반영');
-  ok(scoreBlock.label.includes(a.band.title), '리포트 점수 블록에 판정 반영');
+  ok(scoreBlock && scoreBlock.value >= 30 && scoreBlock.value <= 95, '리포트 점수 블록에 재회 온도 반영');
+  ok(scoreBlock.label.includes(r.subtitle), '부제는 재회 온도 점수대 이름');
+  // 상대가 바뀌면 재회 온도가 달라진다 (두 사람 궁합 연동)
+  const other = buildReport('reunion', c, { jami: j, partner: chartOf({ calendar: 'solar', year: 1998, month: 11, day: 20, hour: 3, minute: 0, gender: 'male' }) });
+  const otherScore = other.sections.flatMap((s) => s.blocks).find((b) => b.t === 'score');
+  ok(otherScore && otherScore.value !== scoreBlock.value, `상대에 따라 재회 온도 변화 (${scoreBlock.value} vs ${otherScore && otherScore.value})`);
 });
 
 test('재물운 — 재물 그릇 점수 범위와 통로 판정', () => {

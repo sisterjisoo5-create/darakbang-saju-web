@@ -121,7 +121,7 @@ export const PRODUCTS = [
     freeTag: '일부는 무료',
     char: 'rooster',
     requirePartner: false,
-    features: ['내 연애 온도', '끌리는 사람과 오래 가는 사람', '인연이 오는 시기', '배우자 자리 읽기', '연애 처방 3가지'],
+    features: ['좋아하는 사람 앞에서의 머릿속', '데워지는 속도와 식는 속도', '끌리는 사람과 마음 가는 사람', '인연의 문이 열리는 달', '배우자 자리의 별'],
   },
   {
     id: 'reunion',
@@ -130,10 +130,10 @@ export const PRODUCTS = [
     price: 990,
     beads: 1,
     badge: null,
-    freeTag: '점수는 무료',
+    freeTag: '일부는 무료',
     char: 'snake',
-    requirePartner: false,
-    features: ['재회 온도 점수', '헤어진 이유의 구조', '그 사람의 속마음', '다시 이어지는 시기', '정리하는 법'],
+    requirePartner: true,
+    features: ['재회 온도', '우리가 어긋난 진짜 이유', '그 사람의 마음은 지금 어디쯤일까', '연락이 통하는 문이 열리는 달', '먼저 연락할까, 아직 기다릴까', '돌아갈지 접을지, 다음 선택'],
   },
   {
     id: 'jami',

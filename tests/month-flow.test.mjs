@@ -17,6 +17,7 @@ import { loveMonthTiming } from '../src/content/love-months.js';
 
 const ME = { calendar: 'solar', year: 1991, month: 5, day: 7, hour: 18, minute: 22, gender: 'female', leap: false };
 const chart = computeChart(ME);
+const partner = computeChart({ calendar: 'solar', year: 1990, month: 3, day: 12, hour: 9, minute: 0, gender: 'male', leap: false });
 const NOW = new Date('2026-11-22T12:00:00Z');
 
 /**
@@ -27,7 +28,7 @@ const NOW = new Date('2026-11-22T12:00:00Z');
  *   · wealth  — wt-tide 목록 7줄 "26년 11월 · …달이라 …"
  */
 function flowOf(productId, now = NOW) {
-  const report = buildReport(productId, chart, { now });
+  const report = buildReport(productId, chart, { now, partner });
   if (productId === 'love') {
     const when = report.sections.find((s) => s.id === 'lf-when');
     const meet = report.sections.find((s) => s.id === 'lf-meet');
@@ -99,11 +100,11 @@ test('네 리포트 — 월별 흐름이 모두 있고, 달마다 문장이 다�
     }
     if (d.pid === 'reunion') {
       // 재회운은 월별 목록 없이 세 문단으로 시기를 짚는다
-      assert.equal(f.paras.length, 3, 'reunion 시기 문단 3개');
+      assert.equal(f.paras.length, 4, 'reunion 시기 문단 4개(두 사람의 달 포함)');
       assert.equal(f.best, '2026년 11월', '다시 이어지기 쉬운 달');
       assert.equal(f.worst, '2027년 7월', '피할 달');
       assert.ok(f.paras[2].includes('이번 달이 바로 그 달입니다'), `이번 달 안내 — ${f.paras[2]}`);
-      assert.equal(new Set(f.paras).size, 3, 'reunion 문단이 서로 달라야 한다');
+      assert.equal(new Set(f.paras).size, 4, 'reunion 문단이 서로 달라야 한다');
       assert.ok(f.paras.some((x) => d.words.some((w) => x.includes(w))), 'reunion 리포트 언어');
       assert.ok(!f.paras.some((x) => /undefined|NaN|관계의 문이 움직임/.test(x)), 'reunion 빈 문구·옛 상수 없음');
       continue;
@@ -190,8 +191,8 @@ test('네 리포트 — 요약과 기준 안내가 화면 블록으로 들어간
   // 재회 — 시기 장의 두 달을 행동 장이 그대로 이어받는다
   const reunion = flowOf('reunion');
   const actionText = reunion.action.blocks.map((b) => b.v).join(' ');
-  assert.ok(actionText.includes(`${reunion.best}을 눈여겨보십시오`), 'reunion 행동 장 좋은 달 일치');
-  assert.ok(actionText.includes(`${reunion.worst}만은 피하십시오`), 'reunion 행동 장 피할 달 일치');
+  // 상대 반영 시 행동 장은 좋은 달을 '더 나은 때'로, 피할 달은 시기 장에서 짚는다
+  assert.ok(actionText.includes(reunion.best), 'reunion 행동 장 좋은 달 일치');
 
   // 직업 — 소제목 창 + 기준 안내 + 요약 3칸(좋은 달·미룰 달·속마음 자리)
   const career = flowOf('career');

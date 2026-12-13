@@ -447,9 +447,12 @@ function buildReportRaw(productId, chartInput, extras = {}) {
     return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 
-  // 재회운 — 앱 정본 빌더로 만든다
+  // 재회운 — 앱 정본 빌더로 만든다. 상대 생년월일이 필수라(앱 v241) 상대가 없으면
+  // 결과 리포트를 만들지 않고 게이트 신호만 돌려준다.
   if (productId === 'reunion') {
-    const paid = buildPaidReport('reunion', chart, { jami, now });
+    const partner = extras.partner;
+    if (!partner) return { product, needPartner: true, title: '재회운', subtitle: '재회운을 볼 상대의 생년월일을 넣어 주세요', sections: [] };
+    const paid = buildPaidReport('reunion', chart, { partner, partnerJami: extras.partnerJami, jami, now });
     return { product, title: paid.title, subtitle: paid.subtitle, summary: paid.summary, sections: paid.sections };
   }
 

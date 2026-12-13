@@ -13,6 +13,7 @@ import { buildReport } from '../src/content/report.js';
 
 const ME = { calendar: 'solar', year: 1991, month: 5, day: 7, hour: 18, minute: 22, gender: 'female', leap: false };
 const chart = computeChart(ME);
+const partner = computeChart({ calendar: 'solar', year: 1990, month: 3, day: 12, hour: 9, minute: 0, gender: 'male', leap: false });
 /** 서울 2026-11-22 21:00 */
 const NOW = new Date('2026-11-22T12:00:00Z');
 /** 서울 2027-05-15 09:00 */
@@ -245,11 +246,11 @@ test('신년 운세 — 본문·월별 풀이에 명리 용어 0건 (원국 블�
 test('재회운 — 시기 문단이 결제일부터 열두 달 창 안에서 짚는다', () => {
   // 앱 정본에는 월별 표·목록이 없다. 대신 이어지기 쉬운 달·피할 달·이번 달
   // 세 문단이 결제일이 속한 달부터 열두 달 창 안의 달을 짚는지 본다.
-  const report = buildReport('reunion', chart, { now: NOW });
+  const report = buildReport('reunion', chart, { now: NOW, partner });
   const sec = report.sections.find((s) => s.id === 'rj-when');
   assert.ok(sec, '연락이 통하는 문 섹션');
   const paras = sec.blocks.filter((b) => b.t === 'p').map((b) => b.v);
-  eq(paras.length, 3, '시기 문단 3개');
+  eq(paras.length, 4, '시기 문단 4개(두 사람의 달 포함)');
   ok(!sec.blocks.some((b) => b.t === 'li' || b.t === 'table'), '옛 월별 목록·표가 남아 있다');
   const sw = rollingMonths(chart.dayStem, { now: NOW });
   const labels = sw.list.map((m) => m.label);
@@ -260,7 +261,7 @@ test('재회운 — 시기 문단이 결제일부터 열두 달 창 안에서 �
   ok(labels.includes(worst), `피할 달 창 안 — ${worst}`);
   ok(paras[2].includes('이번 달이 바로 그 달입니다'), `이번 달 문단 — ${paras[2]}`);
   // 기준일이 바뀌면 짚는 달도 창을 따라 움직인다
-  const later = buildReport('reunion', chart, { now: MAY });
+  const later = buildReport('reunion', chart, { now: MAY, partner });
   const laterParas = later.sections.find((s) => s.id === 'rj-when').blocks.filter((b) => b.t === 'p').map((b) => b.v);
   const laterLabels = rollingMonths(chart.dayStem, { now: MAY }).list.map((m) => m.label);
   const laterBest = (laterParas[0].match(/(\d{4}년 \d{1,2}월)/) || [])[1];

@@ -2494,7 +2494,7 @@ const COMPAT_RELATIONS = [
   { id: 'work', label: '직장·동료' },
 ];
 
-function partnerFormHTML(partner, relation = 'none') {
+function partnerFormHTML(partner, relation = 'none', opts = {}) {
   const p = partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
   return `
     <form class="birth-card" data-form="partner" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}" data-relation="${relation}">
@@ -2508,12 +2508,12 @@ function partnerFormHTML(partner, relation = 'none') {
           <button type="button" data-action="seg" data-seg-value="male" class="${p.gender === 'male' ? 'is-on' : ''}">남성</button>
         </div>
       </div>
-      <div style="margin-bottom:10px">
+      ${opts.hideRelation ? '' : `<div style="margin-bottom:10px">
         <div class="field" style="margin-bottom:6px"><label>어떤 사이인가요?</label></div>
         <div class="seg" data-seg="relation" style="flex-wrap:wrap">
           ${COMPAT_RELATIONS.map((r) => `<button type="button" data-action="seg" data-seg-value="${r.id}" class="${relation === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
         </div>
-      </div>
+      </div>`}
       <div class="birth-card__row">
         <div class="field"><label>태어난 해</label><input type="number" name="year" min="1900" max="2049" value="${p.year}" inputmode="numeric" /></div>
         <div class="field"><label>월</label><input type="number" name="month" min="1" max="12" value="${p.month}" inputmode="numeric" /></div>
@@ -2524,7 +2524,7 @@ function partnerFormHTML(partner, relation = 'none') {
         <div class="field"><label>분</label><input type="number" name="minute" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" /></div>
         <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="timeUnknown" ${p.timeUnknown ? 'checked' : ''} /> 상대방 시간을 몰라요</label>
       </div>
-      <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">궁합 맛보기 보기 →</button>
+      <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">${esc(opts.submitLabel || '궁합 맛보기 보기 →')}</button>
     </form>`;
 }
 
@@ -2614,22 +2614,25 @@ function productView(id) {
     return `<section class="result-page"><div class="wrap-narrow"><div class="sheet" style="text-align:center"><h2 class="sheet__title">먼저 내 생년월일시가 필요해요</h2><p style="margin:12px 0 18px;color:var(--text-dim)">30초면 끝납니다. ${esc(withJosa(product.name, '은', '는'))} 내 원국 위에 올려 읽습니다.</p><a class="btn btn--primary" href="${preview.active ? previewInputHref(product.id) : '#/input'}">${preview.active ? `${esc(product.name)} 바로 열기 →` : '생년월일 넣기'}</a>${preview.active ? '<p style="margin-top:10px;font-size:12px;color:var(--text-mute)">검수용 미리보기 — 생년월일시만 넣으면 결제창 없이 바로 열려요.</p>' : ''}</div></div></section>`;
   }
   if (product.requirePartner && !state.partnerChart) {
+    /* 재회운도 상대 생년월일이 필수다(앱 v241) — 상대가 없으면 결과 화면을 보여 주지 않고
+       입력 폼만 연다. 상단 '상대 변경' 배너는 앱과 같이 두지 않는다. */
+    const reunion = product.id === 'reunion';
     return `
       <section class="result-page">
         <div class="wrap">
           <div class="result-head">
             <div>
-              <div class="result-head__meta"><span class="chip chip--accent">1:1 사주 궁합</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
-              <h1>상대방의 여덟 글자를 알려주세요</h1>
-              <p>궁합은 두 사람의 온도와 합·충을 겹쳐 읽습니다. 시간을 몰라도 괜찮아요.</p>
+              <div class="result-head__meta"><span class="chip chip--accent">${esc(product.name)}</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
+              <h1>${reunion ? '재회운을 볼 상대의 생년월일을 넣어 주세요' : '상대방의 여덟 글자를 알려주세요'}</h1>
+              <p>${reunion ? '재회 온도는 두 사람의 사주를 겹쳐 읽습니다. 상대 생년월일을 넣어야 결과가 열립니다. 시간을 몰라도 괜찮아요.' : '궁합은 두 사람의 온도와 합·충을 겹쳐 읽습니다. 시간을 몰라도 괜찮아요.'}</p>
             </div>
           </div>
           <div class="sheet">
             <div class="sheet__head">
               <div><div class="sheet__kicker">PARTNER</div><div class="sheet__title">상대방 생년월일시</div></div>
-              <div class="sheet__stamp">1:1<br />궁합</div>
+              <div class="sheet__stamp">${reunion ? '재회<br />온도' : '1:1<br />궁합'}</div>
             </div>
-            ${partnerFormHTML(state.data.partner, state.data.partnerRelation || 'none')}
+            ${partnerFormHTML(state.data.partner, state.data.partnerRelation || 'none', reunion ? { hideRelation: true, submitLabel: '재회운 보기 →' } : {})}
             <p style="margin-top:14px;font-size:12.5px;color:var(--text-mute)">상대방의 생년월일시도 이 브라우저에만 저장됩니다. 저장을 원치 않으면 결과를 본 뒤 “기록 지우기”를 눌러 주세요.</p>
           </div>
         </div>
@@ -3305,7 +3308,7 @@ function handlePartnerSubmit(form) {
   save();
   syncCharts();
   render();
-  toast('궁합 맛보기가 열렸어요.');
+  toast(location.hash.includes('/product/reunion') ? '재회운이 열렸어요.' : '궁합 맛보기가 열렸어요.');
 }
 
 function handleBiasSubmit(form) {

@@ -60,7 +60,7 @@ test('재회운 — 시기 문단이 기준 달마다 다른 결로 바뀐다', 
   // 이어지기 쉬운 달·피할 달·이번 달 결이 한 문구로 도배되지 않는지 본다.
   const { sec, paras, best, worst } = reunionWhen();
   assert.ok(sec, '연락이 통하는 문 섹션');
-  assert.equal(paras.length, 3, '시기 문단 3개');
+  assert.equal(paras.length, 4, '시기 문단 4개(두 사람의 달 포함)');
   assert.ok(paras.every((x) => x && x.length >= 20), `빈 문단 없음 ${paras}`);
   assert.ok(!paras.some((x) => x.includes('관계의 문이 움직임') || /undefined|NaN/.test(x)), '예전 기본값·빈칸 없음');
   assert.equal(best, '2026년 11월', '이어지기 쉬운 달');
@@ -72,7 +72,7 @@ test('재회운 — 시기 문단이 기준 달마다 다른 결로 바뀐다', 
   const worstMonths = new Set();
   for (let m = 1; m <= 12; m += 1) {
     const r = reunionWhen(new Date(Date.UTC(2027, m - 1, 15, 3, 0))); // 서울 2027년 m월 15일 정오
-    assert.equal(r.paras.length, 3, `2027년 ${m}월 시기 문단`);
+    assert.equal(r.paras.length, 4, `2027년 ${m}월 시기 문단`);
     assert.ok(r.best && r.worst && r.best !== r.worst, `2027년 ${m}월 좋은 달·피할 달`);
     assert.ok(!r.paras.some((x) => /undefined|NaN|관계의 문이 움직임/.test(x)), `2027년 ${m}월 빈 문구`);
     // 이번 달 결의 종류만 뽑는다 (조용한 때·말이 세지는 때·연락이 닿는 때·바로 그 달·피하라고 한 달)
@@ -90,8 +90,7 @@ test('재회운 — 이어지기 쉬운 달·피할 달 문단과 행동 장이 
   const { paras, best, worst, action } = reunionWhen();
   assert.ok(action, '먼저 연락할까 섹션');
   const actionText = action.blocks.filter((b) => b.t === 'p').map((b) => b.v).join(' ');
-  assert.ok(actionText.includes(`${best}을 눈여겨보십시오`), `행동 장 좋은 달 — ${actionText}`);
-  assert.ok(actionText.includes(`${worst}만은 피하십시오`), `행동 장 피할 달 — ${actionText}`);
+  assert.ok(actionText.includes(best), `행동 장 좋은 달 — ${actionText}`);
   // 기준 달(2026년 11월)이 곧 이어지기 쉬운 달이라 이번 달 문단이 그렇게 말한다
   assert.ok(paras[2].includes('이번 달이 바로 그 달입니다'), `이번 달 문단 — ${paras[2]}`);
   // 기준 달이 피할 달이면 이번 달 문단도 피하라고 말한다
