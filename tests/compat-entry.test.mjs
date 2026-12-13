@@ -104,7 +104,7 @@ test('기준 쌍 총점 74점 유지 — 나 2001.05.18 여 시간모름 / 상�
 
 test('궁합 헤더 상대 변경 버튼 — 모바일에서도 같은 행 오른쪽 끝(줄바꿈 없음)', () => {
   const head = mainJs.slice(mainJs.indexOf('function reportHeaderHTML'), mainJs.indexOf('function sajupaljaCardHTML'));
-  assert.ok(head.includes("product.id === 'compat' ? ' rp-head--compat' : ''"), '궁합 헤더 전용 클래스');
+  assert.ok(head.includes("product.id === 'compat' || product.id === 'bias' ? ' rp-head--compat' : ''"), '궁합·최애궁합 헤더 전용 클래스');
   // 다른 리포트 헤더의 모바일 줄바꿈 규칙은 그대로 두고 궁합만 덮는다
   assert.match(css, /\.rp-head--compat \{ flex-wrap: nowrap; \}/);
   assert.match(css, /\.rp-head--compat \.rp-head__text \{ flex: 1 1 auto; \}/);

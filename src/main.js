@@ -89,7 +89,8 @@ const state = {
   partnerChart: null,
   partnerJami: null,
   biasChart: null,
-  biasEdit: false,
+  /* 최애궁합 — 진입할 때마다 나 + 최애 입력/확인 화면부터 연다(input), 최애궁합 보기를 눌러야 결과(result) */
+  biasStep: 'input',
   /* 1:1 사주 궁합 — 진입할 때마다 입력/확인 화면부터 연다(input), 궁합 보기를 눌러야 결과(result) */
   compatStep: 'input',
   lastRouteKey: null,
@@ -2082,7 +2083,7 @@ function monthVBarHTML(bars) {
 /* 궁합 점수 세로 막대 그래프 — 앱 ChemBars와 같은 구성:
    네 축 + 총점(궁합 점수) 5칸 균등 배치, 막대 위 XX점, 골드 세로 막대,
    막대 아래 항목명. 막대 높이는 최소 8%로 클램프한다. */
-function chemVBarHTML(scoreBlock, bars) {
+function chemVBarHTML(scoreBlock, bars, ariaLabel = '궁합 점수 그래프') {
   const items = bars
     .map((b) => (b.v && b.v[0]) || null)
     .filter(Boolean)
@@ -2091,7 +2092,7 @@ function chemVBarHTML(scoreBlock, bars) {
   const band = scoreBlock && scoreBlock.label && scoreBlock.label.includes(' · ')
     ? scoreBlock.label.split(' · ').slice(1).join(' · ')
     : '';
-  return `<div class="chem-vbar" role="img" aria-label="궁합 점수 그래프">
+  return `<div class="chem-vbar" role="img" aria-label="${esc(ariaLabel)}">
     ${band ? `<p class="chem-vbar__band">${esc(band)}</p>` : ''}
     <div class="chem-vbar__scores">${items.map((it) => `<span class="chem-vbar__score">${it.value}점</span>`).join('')}</div>
     <div class="chem-vbar__plot">${items.map((it) => `<span class="chem-vbar__col"><span class="chem-vbar__fill" style="height:${Math.min(Math.max(it.value, 8), 100)}%"></span></span>`).join('')}</div>
@@ -2100,7 +2101,8 @@ function chemVBarHTML(scoreBlock, bars) {
 }
 
 /* 블록 목록 렌더 — 신년 월별 흐름의 가로 막대 12개를 세로 막대 그래프 하나로 묶고,
-   궁합 점수 섹션의 원형 점수 + 가로 막대 4줄을 앱 ChemBars 세로 막대로 묶는다 */
+   궁합 점수 섹션의 원형 점수 + 가로 막대 4줄과 최애궁합 케미 막대 4줄을
+   앱 ChemBars 세로 막대로 묶는다(최애궁합은 총점 없이 네 축만, 다른 리포트 무영향) */
 function renderBlocks(sec, product, blocks) {
   if (sec && sec.id === 'cp-score' && product && product.id === 'compat') {
     const scoreBlock = blocks.find((b) => b.t === 'score') || null;
@@ -2112,6 +2114,20 @@ function renderBlocks(sec, product, blocks) {
         while (i < blocks.length && blocks[i].t === 'bar') { run.push(blocks[i]); i += 1; }
         i -= 1;
         html += chemVBarHTML(scoreBlock, run);
+      } else {
+        html += renderBlock(blocks[i]);
+      }
+    }
+    return html;
+  }
+  if (sec && sec.id === 'bi-us' && product && product.id === 'bias') {
+    let html = '';
+    for (let i = 0; i < blocks.length; i += 1) {
+      if (blocks[i].t === 'bar') {
+        const run = [];
+        while (i < blocks.length && blocks[i].t === 'bar') { run.push(blocks[i]); i += 1; }
+        i -= 1;
+        html += chemVBarHTML(null, run, '두 사람의 케미 그래프');
       } else {
         html += renderBlock(blocks[i]);
       }
@@ -2591,6 +2607,18 @@ function compatCompareHTML() {
         </div>`;
 }
 
+/* 최애궁합 결과 상단 나 × 최애 2칸 비교 카드 — 앱 CompatCompareBox와 같은 구성.
+   오른쪽 라벨은 최애 이름(없으면 '최애'). 앱의 최애 사주팔자 배너는 웹에서 생략한다. */
+function biasCompareHTML() {
+  if (!state.chart || !state.biasChart) return '';
+  const name = (state.data.bias && state.data.bias.name) || '최애';
+  return `
+        <div class="compat-compare" data-capture-skip>
+          ${compatCompareTileHTML('나', state.chart)}
+          ${compatCompareTileHTML(name, state.biasChart)}
+        </div>`;
+}
+
 /* 12띠 × 일주동물 리포트 상단 배너 카드 — 앱(choeaetalk) ZodiacSummaryBox와
    같은 구성: 가운데 정렬 겉·속 원형 캐릭터(× 사이) + 라벨(겉 · ○○띠 /
    속 · ○○ 일주) → 큰 제목 「조합 별명」 → 부제 겉은 ○○, 속은 ○○.
@@ -2635,70 +2663,56 @@ function biasBirthLabel(chart) {
   return `${isLunar ? '음력 ' : ''}${d.y}.${pad2(d.m)}.${pad2(d.d)}${isLunar && d.leap ? '(윤달)' : ''} ${t}`;
 }
 
-function biasFormHTML(saved) {
-  const p = (saved && saved.profile) || { calendar: 'solar', year: 1995, month: 1, day: 1, hour: 12, minute: 0, timeUnknown: true, gender: 'male', leap: false };
-  const name = saved ? saved.name : '';
-  return `
-    <form class="birth-card" data-form="bias" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}">
-      <div class="field" style="margin-bottom:10px">
-        <label>최애 이름 (아이돌·배우)</label>
-        <input type="text" name="biasName" maxlength="20" value="${esc(name)}" placeholder="예: 차은우, 장원영" autocomplete="off" />
-      </div>
-      <div class="birth-card__row" style="margin-bottom:10px">
-        <div class="seg" data-seg="calendar">
-          <button type="button" data-action="seg" data-seg-value="solar" class="${p.calendar === 'solar' ? 'is-on' : ''}">양력</button>
-          <button type="button" data-action="seg" data-seg-value="lunar" class="${p.calendar === 'lunar' ? 'is-on' : ''}">음력</button>
-        </div>
-        <label class="toggle-line" data-leap-wrap style="${p.calendar === 'lunar' ? '' : 'display:none'}">
-          <input type="checkbox" name="leap" ${p.leap ? 'checked' : ''} /> 윤달
-        </label>
-        <div class="seg" data-seg="gender" style="margin-left:auto">
-          <button type="button" data-action="seg" data-seg-value="female" class="${p.gender === 'female' ? 'is-on' : ''}">여성</button>
-          <button type="button" data-action="seg" data-seg-value="male" class="${p.gender === 'male' ? 'is-on' : ''}">남성</button>
-        </div>
-      </div>
-      <div class="birth-card__row">
-        <div class="field"><label>태어난 해</label><input type="number" name="year" min="1900" max="2049" value="${p.year}" placeholder="1997" inputmode="numeric" /></div>
-        <div class="field"><label>월</label><input type="number" name="month" min="1" max="12" value="${pad2(p.month)}" inputmode="numeric" /></div>
-        <div class="field"><label>일</label><input type="number" name="day" min="1" max="31" value="${pad2(p.day)}" inputmode="numeric" /></div>
-      </div>
-      <div class="birth-card__row row--time">
-        <div class="field"><label>시</label><input type="number" name="hour" min="0" max="23" value="${pad2(p.hour)}" inputmode="numeric" /></div>
-        <div class="field"><label>분</label><input type="number" name="minute" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" /></div>
-        <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="timeUnknown" ${p.timeUnknown ? 'checked' : ''} /> 태어난 시간을 몰라요 (생년월일 삼주 기준)</label>
-      </div>
-      <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">최애 궁합 보기 →</button>
-      <div class="birth-card__note">
-        <span>시간을 몰라도 연·월·일주 6글자로 계산</span>
-        <span>최애 정보도 이 브라우저에만 저장됩니다</span>
-      </div>
-    </form>`;
-}
-
-function biasFormView(product) {
+/* 최애궁합 입력/확인 화면 — 진입할 때마다 먼저 열린다(2026-12-13 시연 님 지시).
+   1:1 사주 궁합 입력 화면과 같은 구조로 내 생년월일시 + 최애 이름·생년월일시를
+   한 화면에서 받는다(관계 선택 없음). 저장된 내 생년월일·최애 정보가 있으면
+   불러와 표시하고 그 자리에서 고칠 수 있다. 최애 정보는 궁합 상대(partner)와
+   별도 저장칸(data.bias)에 있어 서로 덮어쓰지 않는다. */
+function biasInputView(product) {
+  const me = state.data.profile || defaultBirthInput();
   const saved = state.data.bias;
-  const editing = Boolean(saved && state.biasEdit);
+  const bias = (saved && saved.profile) || { calendar: 'solar', year: 1995, month: 1, day: 1, hour: 12, minute: 0, timeUnknown: true, gender: 'male', leap: false };
+  const name = saved ? saved.name : '';
+  const canCancel = Boolean(state.chart && state.biasChart);
   return `
-    <section class="result-page">
-      <div class="wrap">
-        <div class="result-head">
-          <div>
-            <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
-            <h1>${editing ? '최애 정보를 바꿀까요?' : '최애의 사주를 알려주세요'}</h1>
-            <p>최애의 여섯 글자로 최애 사용법부터 두 사람의 케미, 첫 만남의 기록까지 이어집니다. 태어난 시간을 몰라도 괜찮아요 — 연·월·일주 여섯 글자로 계산합니다.</p>
+      <section class="result-page">
+        <div class="wrap">
+          <div class="result-head">
+            <div>
+              <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span><span class="chip">${esc(product.freeTag || '일부는 무료')}</span></div>
+              <h1>나와 최애의 생년월일을 확인해 주세요</h1>
+              <p>최애의 여섯 글자로 최애 사용법부터 두 사람의 케미, 첫 만남의 기록까지 이어집니다. 저장된 생년월일이 있으면 그대로 불러왔으니, 다른 최애와 보려면 최애 이름과 생년월일만 바꿔 주세요. 태어난 시간을 몰라도 괜찮아요.</p>
+            </div>
+          </div>
+          <div class="sheet">
+            <div class="sheet__head">
+              <div><div class="sheet__kicker">BIAS</div><div class="sheet__title">나와 최애 생년월일시</div></div>
+              <div class="sheet__stamp">6글자<br />궁합</div>
+            </div>
+            <form class="birth-card" data-form="bias" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-bias-calendar="${bias.calendar}" data-bias-gender="${bias.gender}">
+              <div data-birth-block="me">
+                <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
+                ${birthRowsHTML(me, { prefix: 'me' })}
+              </div>
+              <div data-birth-block="bias" style="margin-top:18px">
+                <div class="field" style="margin-bottom:8px"><label>최애 이름 (호칭)</label></div>
+                <div class="field" style="margin-bottom:10px">
+                  <input type="text" name="biasName" maxlength="20" value="${esc(name)}" placeholder="예: 차은우, 장원영" autocomplete="off" aria-label="최애 이름" />
+                </div>
+                <div class="field" style="margin-bottom:8px"><label>최애 생년월일시</label></div>
+                ${birthRowsHTML(bias, { prefix: 'bias', timeLabel: '태어난 시간을 몰라요 (생년월일 삼주 기준)' })}
+              </div>
+              <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">최애궁합 보기 →</button>
+              <div class="birth-card__note">
+                <span>시간을 몰라도 연·월·일주 6글자로 계산</span>
+                <span>입력값은 이 브라우저에만 저장됩니다</span>
+              </div>
+            </form>
+            <p style="margin-top:14px;font-size:12.5px;color:var(--text-mute)">연예인은 생시가 공개되지 않은 경우가 대부분이라, ‘태어난 시간을 몰라요’가 기본 선택입니다. 알면 넣어 주세요 — 시주까지 반영해 조금 더 자세히 읽어 드립니다.</p>
+            ${canCancel ? '<div style="margin-top:10px"><button class="btn btn--quiet btn--sm" data-action="cancel-bias-edit">그대로 둘게요</button></div>' : ''}
           </div>
         </div>
-        <div class="sheet">
-          <div class="sheet__head">
-            <div><div class="sheet__kicker">BIAS</div><div class="sheet__title">최애 정보</div></div>
-            <div class="sheet__stamp">6글자<br />궁합</div>
-          </div>
-          ${biasFormHTML(saved)}
-          <p style="margin-top:14px;font-size:12.5px;color:var(--text-mute)">연예인은 생시가 공개되지 않은 경우가 대부분이라, ‘태어난 시간을 몰라요’가 기본 선택입니다. 알면 넣어 주세요 — 시주까지 반영해 조금 더 자세히 읽어 드립니다.</p>
-          ${editing ? '<div style="margin-top:10px"><button class="btn btn--quiet btn--sm" data-action="cancel-bias-edit">그대로 둘게요</button></div>' : ''}
-        </div>
-      </div>
-    </section>`;
+      </section>`;
 }
 
 /* ── 리포트 상세 상단 — 앱(choeaetalk) 정본 구조 (2026-12-13 시연 님 지시) ──
@@ -2735,7 +2749,7 @@ function reportHeaderHTML(product, report, unlocked) {
     product.id === 'compat' ? '<button class="btn btn--quiet btn--sm" data-action="compat-change-partner">상대 변경</button>' : '',
   ].filter(Boolean).join('');
   return `
-        <div class="rp-head${product.id === 'compat' ? ' rp-head--compat' : ''}" data-capture-skip>
+        <div class="rp-head${product.id === 'compat' || product.id === 'bias' ? ' rp-head--compat' : ''}${product.id === 'bias' ? ' rp-head--bias' : ''}" data-capture-skip>
           <span class="rp-head__badge"><img src="${zodiacImage(product.char)}" alt="" /></span>
           <div class="rp-head__text">
             <h1>${esc(title)}</h1>
@@ -2772,6 +2786,12 @@ function productView(id) {
   if (product.id === 'compat' && (state.compatStep !== 'result' || !state.chart || !state.partnerChart)) {
     return compatInputView(product);
   }
+  /* 최애궁합도 저장된 최애가 있어도 진입 시 나 + 최애 입력/확인 화면을 먼저 보여 주고,
+     최애궁합 보기를 눌렀을 때만 결과가 열린다. 내 생년월일이 없어도 같은 화면에서 함께 입력한다.
+     입력은 결제 전에 가능하고, 결제 게이트는 결과 본문 잠금 범위를 그대로 지킨다. */
+  if (product.id === 'bias' && (state.biasStep !== 'result' || !state.chart || !state.biasChart)) {
+    return biasInputView(product);
+  }
   if (!state.chart) {
     /* 미리보기에서는 결제창 대신 「생년월일 넣고 바로 열기」 — 입력을 마치면 이 상품 리포트가 바로 열린다.
        일반 방문자는 예전 그대로 #/input 으로 가고, 입력을 마치면 무료 결과가 열린다. */
@@ -2801,10 +2821,6 @@ function productView(id) {
           </div>
         </div>
       </section>`;
-  }
-
-  if (product.requireBias && (!state.biasChart || state.biasEdit)) {
-    return biasFormView(product);
   }
 
   const unlocked = isUnlocked(product.id);
@@ -2866,6 +2882,8 @@ function productView(id) {
         ${product.id === 'saju' && unlocked ? sajupaljaCardHTML(state.chart) : ''}
 
         ${product.id === 'compat' ? compatCompareHTML() : ''}
+
+        ${product.id === 'bias' ? biasCompareHTML() : ''}
 
         ${product.id === 'zodiac-ilju' ? zodiacBannerHTML(state.chart) : ''}
 
@@ -3470,17 +3488,27 @@ function handleBiasSubmit(form) {
     toast('최애 이름을 적어 주세요.');
     return;
   }
-  const profile = readBirthForm(form);
-  const test = computeChart(profile);
-  if (!test.ok) {
-    toast(test.errors[0] || '입력값을 확인해 주세요.');
+  const me = readPrefixedBirthForm(form, 'me');
+  const meTest = computeChart(me);
+  if (!meTest.ok) {
+    toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
     return;
   }
+  const profile = readPrefixedBirthForm(form, 'bias');
+  const test = computeChart(profile);
+  if (!test.ok) {
+    toast(test.errors[0] || '최애 생년월일을 다시 확인해 주세요. 없는 날짜예요.');
+    return;
+  }
+  state.data.profile = me;
+  state.data.createdAt = state.data.createdAt || new Date().toISOString();
+  /* 최애는 궁합 상대(data.partner)와 별도 저장칸이라 서로 덮어쓰지 않는다 */
   state.data.bias = { name, profile };
-  state.biasEdit = false;
   save();
   syncCharts();
+  state.biasStep = 'result';
   render();
+  scrollPageTop();
   toast(`${name}의 여섯 글자로 궁합을 계산했어요.`, 3200);
 }
 
@@ -3522,6 +3550,13 @@ document.addEventListener('change', (e) => {
   if (form && t.name === 'partnerTimeUnknown') {
     const on = t.checked;
     $$('input[name="partnerHour"], input[name="partnerMinute"]', form).forEach((i) => {
+      i.disabled = on;
+      i.style.opacity = on ? '0.45' : '1';
+    });
+  }
+  if (form && t.name === 'biasTimeUnknown') {
+    const on = t.checked;
+    $$('input[name="biasHour"], input[name="biasMinute"]', form).forEach((i) => {
       i.disabled = on;
       i.style.opacity = on ? '0.45' : '1';
     });
@@ -3604,9 +3639,9 @@ document.addEventListener('click', (e) => {
     const form = t.closest('form');
     if (!seg || !form) return;
     const key = seg.dataset.seg;
-    if (['calendar', 'gender', 'relation', 'meCalendar', 'meGender', 'partnerCalendar', 'partnerGender'].includes(key)) form.dataset[key] = t.dataset.segValue;
+    if (['calendar', 'gender', 'relation', 'meCalendar', 'meGender', 'partnerCalendar', 'partnerGender', 'biasCalendar', 'biasGender'].includes(key)) form.dataset[key] = t.dataset.segValue;
     $$('button', seg).forEach((b) => b.classList.toggle('is-on', b === t));
-    if (key === 'calendar' || key === 'meCalendar' || key === 'partnerCalendar') {
+    if (key === 'calendar' || key === 'meCalendar' || key === 'partnerCalendar' || key === 'biasCalendar') {
       const block = t.closest('[data-birth-block]') || form;
       const leapWrap = $('[data-leap-wrap]', block);
       if (leapWrap) leapWrap.style.display = t.dataset.segValue === 'lunar' ? '' : 'none';
@@ -3980,15 +4015,16 @@ document.addEventListener('click', (e) => {
   }
 
   if (a === 'edit-bias') {
-    state.biasEdit = true;
+    state.biasStep = 'input';
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageTop();
     return;
   }
 
   if (a === 'cancel-bias-edit') {
-    state.biasEdit = false;
+    state.biasStep = 'result';
     render();
+    scrollPageTop();
     return;
   }
 
@@ -4010,7 +4046,8 @@ document.addEventListener('click', (e) => {
     state.jami = null;
     state.partnerChart = null;
     state.biasChart = null;
-    state.biasEdit = false;
+    state.biasStep = 'input';
+    state.compatStep = 'input';
     closeModal();
     render();
     toast('기록을 모두 지웠어요.');
@@ -5323,6 +5360,7 @@ function render() {
   const routeKey = r.id ? `${r.name}/${r.id}` : r.name;
   if (routeKey !== state.lastRouteKey) {
     if (routeKey === 'product/compat') state.compatStep = 'input';
+    if (routeKey === 'product/bias') state.biasStep = 'input';
     state.lastRouteKey = routeKey;
   }
   $('#site-header').innerHTML = headerHTML();
@@ -5375,6 +5413,13 @@ function render() {
     const partnerCb = form.querySelector('input[name="partnerTimeUnknown"]');
     if (partnerCb && partnerCb.checked) {
       $$('input[name="partnerHour"], input[name="partnerMinute"]', form).forEach((i) => {
+        i.disabled = true;
+        i.style.opacity = '0.45';
+      });
+    }
+    const biasCb = form.querySelector('input[name="biasTimeUnknown"]');
+    if (biasCb && biasCb.checked) {
+      $$('input[name="biasHour"], input[name="biasMinute"]', form).forEach((i) => {
         i.disabled = true;
         i.style.opacity = '0.45';
       });
