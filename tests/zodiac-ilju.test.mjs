@@ -261,7 +261,7 @@ test('유료 리포트 — 연애·강점·일·궁합 장이 앱 5장 구성으
   }
 });
 
-test('리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성(겉·속 원형·라벨·별명·부제·오행 테두리)', async () => {
+test('리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성(겉·속 원형·라벨·별명·부제·일주 메달만 연한 오행색 2px)', async () => {
   const { readFileSync } = await import('node:fs');
   const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
@@ -271,9 +271,15 @@ test('리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성(겉·속 �
   assert.ok(banner.includes('속 · ${esc(dayAnimal)} 일주'), '속 라벨');
   assert.ok(banner.includes('「${esc(zi.ilju.nick)}」'), '큰 제목 조합 별명');
   assert.ok(banner.includes('겉은 ${esc(zi.year.face)}, 속은 ${esc(zi.day.name)}.'), '부제 겉은 ○○, 속은 ○○.');
-  assert.ok(banner.includes('COMPAT_ELEM_RING[zi.year.ohaeng]'), '띠 메달은 년지 오행 테두리');
-  assert.ok(banner.includes('COMPAT_ELEM_RING[chart.dayMaster && chart.dayMaster.ohaeng]'), '일주 메달은 일간 오행 테두리');
-  assert.ok(banner.includes('0 0 0 5px ${ring},0 0 30px 4px ${ring}59'), '오행 테두리 5px + 빛 번짐');
+  // 메달 테두리는 앱 ZodiacSummaryBox 정본 그대로 — 띠 메달 없음, 일주 메달만 연한 오행색(ELEM_COLORS) 2px, 글로우 없음
+  assert.ok(mainJs.includes("const ZODIAC_ELEM_SOFT = { 목: '#7BA88B', 화: '#D08063', 토: '#C2A05F', 금: '#AEB6C2', 수: '#6E8FC9' };"), '앱 연한 오행색 표 그대로');
+  assert.ok(banner.includes('ZODIAC_ELEM_SOFT[chart.dayMaster && chart.dayMaster.ohaeng]'), '일주 메달은 일간 오행 연한 색');
+  assert.ok(banner.includes("|| '#d9b96a'"), '앱과 같은 폴백 색');
+  assert.ok(banner.includes('style="border:none;box-shadow:none"'), '띠 메달 테두리·그림자 없음');
+  assert.ok(banner.includes('style="border:none;box-shadow:0 0 0 2px ${dayRing}"'), '일주 메달 2px 테두리만');
+  assert.ok(!banner.includes('COMPAT_ELEM_RING'), '배너에 진한 오행색(VIVID) 없음');
+  assert.ok(!banner.includes('0 0 30px'), '배너 메달 글로우 없음');
+  assert.ok(!banner.includes('처음 보이는 모습은'), 'headline 한 줄 부재 유지');
   assert.ok(!banner.includes('sheet__stamp') && !banner.includes('sheet__kicker'), '배너에 키커·스탬프 없음');
   // 리포트 화면에서 12띠 상품일 때만 섹션 카드 앞에 배너가 들어간다
   assert.ok(mainJs.includes("product.id === 'zodiac-ilju' ? zodiacBannerHTML(state.chart) : ''"), '배너 삽입 위치');

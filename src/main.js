@@ -2622,28 +2622,29 @@ function biasCompareHTML() {
 /* 12띠 × 일주동물 리포트 상단 배너 카드 — 앱(choeaetalk) ZodiacSummaryBox와
    같은 구성: 가운데 정렬 겉·속 원형 캐릭터(× 사이) + 라벨(겉 · ○○띠 /
    속 · ○○ 일주) → 큰 제목 「조합 별명」 → 부제 겉은 ○○, 속은 ○○.
-   오행 테두리는 앱 메달과 같은 진한 색(ELEM_COLORS_VIVID) 바깥 5px + 빛 번짐 —
-   띠 메달은 년지 오행, 일주 메달은 일간 오행으로 판정한다.
-   옛 키커(✦ ○○띠 × ○○ 일주)·3층 다락방 스탬프는 이 카드로 대체한다
-   (2026-12-13 시연 님 지시). 무료 사주팔자 화면의 12띠 카드(zodiacIljuHTML)는
-   그대로 둔다. */
+   메달 테두리도 앱 정본 그대로다(2026-12-13 시연 님 지시): 띠 메달은 테두리·
+   그림자 없음, 일주 메달만 연한 오행색(ELEM_COLORS) 바깥 2px 테두리
+   (box-shadow 0 0 0 2px, 빛 번짐 없음, 일간 오행 기준, 폴백 #d9b96a).
+   궁합·최애궁합 2칸 카드의 진한 색 5px + 글로우와는 다른 규칙이다.
+   옛 키커(✦ ○○띠 × ○○ 일주)·3층 다락방 스탬프는 이 카드로 대체한다.
+   무료 사주팔자 화면의 12띠 카드(zodiacIljuHTML)는 그대로 둔다. */
+const ZODIAC_ELEM_SOFT = { 목: '#7BA88B', 화: '#D08063', 토: '#C2A05F', 금: '#AEB6C2', 수: '#6E8FC9' };
+
 function zodiacBannerHTML(chart) {
   const zi = zodiacIljuReading(chart);
   if (!zi) return '';
   const dayAnimal = zi.day.animal;
-  const yearRing = COMPAT_ELEM_RING[zi.year.ohaeng] || '#E9CD8F';
-  const dayRing = COMPAT_ELEM_RING[chart.dayMaster && chart.dayMaster.ohaeng] || '#E9CD8F';
-  const ringStyle = (ring) => `border-color:${ring};box-shadow:0 0 0 5px ${ring},0 0 30px 4px ${ring}59,inset 0 0 14px rgba(120,88,30,0.16)`;
+  const dayRing = ZODIAC_ELEM_SOFT[chart.dayMaster && chart.dayMaster.ohaeng] || '#d9b96a';
   return `
         <div class="sheet rp zi-banner" id="sec-zi-banner">
           <div class="zi-teaser__pair">
             <span class="zi-teaser__face">
-              <span class="zi-teaser__badge" data-ohaeng="${esc(zi.year.ohaeng || '')}" style="${ringStyle(yearRing)}"><img src="${zodiacImage(zodiacByAnimal(zi.year.animal).key)}" alt="${esc(zi.year.animal)} 캐릭터" /></span>
+              <span class="zi-teaser__badge" style="border:none;box-shadow:none"><img src="${zodiacImage(zodiacByAnimal(zi.year.animal).key)}" alt="${esc(zi.year.animal)} 캐릭터" /></span>
               <i>겉 · ${esc(zi.year.animal)}띠</i>
             </span>
             <span class="zi-teaser__x">×</span>
             <span class="zi-teaser__face zi-teaser__face--day">
-              <span class="zi-teaser__badge" data-ohaeng="${esc((chart.dayMaster && chart.dayMaster.ohaeng) || '')}" style="${ringStyle(dayRing)}"><img src="${zodiacImage(zodiacByAnimal(dayAnimal).key)}" alt="${esc(dayAnimal)} 캐릭터" /></span>
+              <span class="zi-teaser__badge" data-ohaeng="${esc((chart.dayMaster && chart.dayMaster.ohaeng) || '')}" style="border:none;box-shadow:0 0 0 2px ${dayRing}"><img src="${zodiacImage(zodiacByAnimal(dayAnimal).key)}" alt="${esc(dayAnimal)} 캐릭터" /></span>
               <i>속 · ${esc(dayAnimal)} 일주</i>
             </span>
           </div>

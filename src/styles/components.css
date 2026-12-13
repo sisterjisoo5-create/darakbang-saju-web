@@ -269,7 +269,7 @@
 
 /* 12띠 × 일주동물 리포트 상단 배너 카드 — 앱 ZodiacSummaryBox 구성.
    무료 카드(.zi-teaser)보다 메달을 조금 줄이고 라벨을 앱처럼 굵은 회색으로 둔다.
-   오행 테두리 색·빛 번짐은 인라인 style(년지/일간 오행)이 정한다. */
+   메달 테두리는 인라인 style이 정한다 — 띠 메달 없음, 일주 메달만 연한 오행색 2px(앱 정본). */
 .zi-banner { text-align: center; }
 .zi-banner .zi-teaser__pair { gap: 12px; }
 .zi-banner .zi-teaser__face { width: 96px; gap: 6px; }
