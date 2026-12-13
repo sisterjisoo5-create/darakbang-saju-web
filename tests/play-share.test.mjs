@@ -6,17 +6,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { renderPlayCard, PLAY_KIND_META, PLAY_IMAGE } from '../src/lib/play-card-image.js';
-import { secretNote } from '../src/engine/playground.js';
 
 const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const cardJs = readFileSync(new URL('../src/lib/play-card-image.js', import.meta.url), 'utf8');
 const contentJs = readFileSync(new URL('../src/content/playground.js', import.meta.url), 'utf8');
 const engineJs = readFileSync(new URL('../src/engine/playground.js', import.meta.url), 'utf8');
 
-test('놀이터 결과 — 이미지로 저장 · 카카오톡으로 공유 버튼 (매력살은 앱 정본 동기화로 제외)', () => {
-  assert.equal(mainJs.split('playShareHTML(').length - 1, 5, '공유 버튼 묶음은 4종 + 함수 정의 1곳');
+test('놀이터 결과 — 이미지로 저장 · 카카오톡으로 공유 버튼 (매력살·진단서는 제외)', () => {
+  assert.equal(mainJs.split('playShareHTML(').length - 1, 3, '공유 버튼 묶음은 2종 + 함수 정의 1곳');
   assert.ok(!mainJs.includes("playShareHTML('charm')"), '매력살 결과에 공유 버튼 없음');
-  for (const kind of ['sipsung', 'note', 'signal', 'scenery']) {
+  assert.ok(!mainJs.includes("playShareHTML('love')"), '연애 흑역사 진단서는 앱처럼 저장·공유 없음');
+  for (const kind of ['signal', 'scenery']) {
     assert.ok(mainJs.includes(`playShareHTML('${kind}')`), `${kind} 결과에 공유 버튼`);
   }
   assert.ok(mainJs.includes("data-action=\"play-save-image\""));
@@ -33,16 +33,16 @@ test('이미지 카드 — 캔버스로 1080×1350 다락방 카드를 그리고
   assert.ok(cardJs.includes('@3f.zanie · 사주보는 3층 다락방'), '이미지 하단 워터마크');
   assert.ok(cardJs.includes('#0a1020') || cardJs.includes('NAVY_DEEP'), '다크 네이비 바탕');
   assert.ok(cardJs.includes("'#fdf7ea'") || cardJs.includes('CREAM'), '크림 카드');
-  for (const kind of ['charm', 'sipsung', 'note', 'signal', 'scenery', 'receipt']) {
+  for (const kind of ['charm', 'signal', 'scenery', 'receipt']) {
     assert.ok(PLAY_KIND_META[kind], `${kind} 카드 메타`);
   }
   assert.ok(cardJs.includes("'@3F_Zanie'"), '영수증 카드에 @3F_Zanie 표기');
   assert.ok(cardJs.includes('사주보는 3층 다락방'), '영수증 카드에 브랜드 표기');
 });
 
-test("05 돈 새는 구멍 영수증 — 허브 카드·라우트·이미지·X 공유·990원 CTA", () => {
-  /* 허브 05 카드와 전용 라우트 */
-  assert.ok(mainJs.includes("no: '05', href: '#/play/receipt'"));
+test("04 돈 새는 구멍 영수증 — 허브 카드·라우트·이미지·X 공유·990원 CTA", () => {
+  /* 허브 04 카드와 전용 라우트 */
+  assert.ok(mainJs.includes("no: '04', href: '#/play/receipt'"));
   assert.ok(mainJs.includes("path === '/play/receipt'") && mainJs.includes("name: 'play-receipt'"));
   assert.ok(mainJs.includes("r.name === 'play-receipt'") && mainJs.includes('receiptView()'));
   assert.ok(mainJs.includes("form: 'play-receipt'") && mainJs.includes("form.dataset.form === 'play-receipt'"));
@@ -54,14 +54,14 @@ test("05 돈 새는 구멍 영수증 — 허브 카드·라우트·이미지·X 
   /* 990원 전환 — 재물운·대운 */
   assert.ok(mainJs.includes("productHref('wealth')"), '재물운 990원 CTA');
   assert.ok(mainJs.includes("productHref('daewoon')"), '대운 990원 CTA');
-  /* 공유 버튼 묶음은 기존 5종과 분리된 함수 — 5종 화면이 변하지 않는다 */
+  /* 공유 버튼 묶음은 기존 놀이와 분리된 함수 */
   assert.ok(!mainJs.includes("playShareHTML('receipt')"));
   /* 영수증 블록은 결제 영수증(.receipt)과 겹치지 않는 이름을 쓴다 */
   assert.ok(!/<div class="receipt"/.test(mainJs), '결제 영수증 클래스와 분리');
   assert.ok(/class="money-receipt"/.test(mainJs));
 });
 
-test('05 돈 새는 구멍 영수증 — 문구·모바일 줄바꿈 (시발비용 삭제·자니 한마디)', () => {
+test('04 돈 새는 구멍 영수증 — 문구·모바일 줄바꿈 (시발비용 삭제·자니 한마디)', () => {
   const css = readFileSync(new URL('../src/styles/playground.css', import.meta.url), 'utf8');
   /* 문구 — 시발비용 삭제, 태그 끝맺음, 자니 한마디 */
   assert.ok(!contentJs.includes('시발비용'), '시발비용이 남지 않는다');
@@ -92,13 +92,40 @@ test('이미지 저장 — iOS 공유 시트(파일) → 다운로드/미리보�
   assert.ok(mainJs.includes('downloadPlayCard(card)'), '데스크톱은 다운로드');
 });
 
-test('비밀 쪽지 — 띠 이름 중복 접두사를 지우고 인용 박스는 주석으로 감춘다', () => {
-  const n = secretNote({ now: new Date('2026-11-24T10:00:00+09:00') });
-  assert.ok(!/^[가-힣]+띠\s*—/.test(n.animalLine), `앞머리 중복 없음: ${n.animalLine}`);
-  assert.ok(n.animalLine.includes('띠'), '행운의 띠 문장은 남는다');
-  assert.match(engineJs, /replace\(\/\^\[가-힣\]\+띠\\s\*—\\s\*\/, ''\)/);
-  assert.match(mainJs, /<!--\s*\n\s*<p class="note-paper__line">/);
-  assert.match(mainJs, /<span class="note-paper__seal">/);
+test('놀이터 허브 — 네 가지(01~04) 구성, 삭제 2종은 메뉴·라우트·화면이 없다', () => {
+  assert.ok(mainJs.includes('네 가지예요'), '상단 안내 네 가지');
+  assert.ok(!mainJs.includes('다섯 가지예요'), '다섯 가지 문구 삭제');
+  for (const card of ["no: '01', href: '#/play/signal'", "no: '02', href: '#/play/love'", "no: '03', href: '#/play/scenery'", "no: '04', href: '#/play/receipt'"]) {
+    assert.ok(mainJs.includes(card), card);
+  }
+  /* 타고난 십성 성향 · 비밀 쪽지 — 놀이터 카드·라우트·화면 삭제 */
+  for (const gone of ["#/play/sipsung", "#/play/note", "name: 'play-sipsung'", "name: 'play-note'",
+    'sipsungView()', 'noteView()', 'secretNote', '자니의 다락방 비밀 쪽지']) {
+    assert.ok(!mainJs.includes(gone), `삭제: ${gone}`);
+  }
+  assert.ok(!PLAY_KIND_META.sipsung && !PLAY_KIND_META.note, '공유 카드 메타에서도 삭제');
+  /* 삭제된 주소로 직접 들어오면 놀이터 목록으로 돌린다 */
+  assert.ok(mainJs.includes("if (path.startsWith('/play/')) return { name: 'play' };"), '삭제 라우트 폴백');
+  /* 매력살 라우트는 목록 밖이지만 유지 */
+  assert.ok(mainJs.includes("path === '/play/charm'"), '매력살 라우트 유지');
+});
+
+test('02 연애 흑역사 진단서 — 앱 정본 구성(상황 칩·상대 선택 입력·팩폭 도장·치트키)', () => {
+  assert.ok(mainJs.includes("path === '/play/love'") && mainJs.includes("name: 'play-love'"));
+  assert.ok(mainJs.includes("r.name === 'play-love'") && mainJs.includes('loveView()'));
+  assert.ok(mainJs.includes('data-form="play-love"') && mainJs.includes("form.dataset.form === 'play-love'"));
+  for (const copy of ['지금 내 상황', '썸·밀당 중', '연애 중·싸웠을 때', '상대 생년월일도 넣기 (선택)',
+    '넣으면 상대 맞춤 화해·공략 치트키가 한 줄 더 붙어요. 안 넣으면 진단서만 나와요.',
+    '진단서 뽑기', '차트 No.', '팩폭', '절대 금지', '오늘의 처방', '상대 맞춤 치트키',
+    '상대 생년월일을 다시 확인해 주세요. 없는 날짜예요.']) {
+    assert.ok(mainJs.includes(copy), copy);
+  }
+  /* 저장·공유 버튼 없음 (앱 그대로) */
+  const loveBlock = mainJs.slice(mainJs.indexOf('function loveResultHTML'), mainJs.indexOf('/* ── 01. 일주 기반'));
+  assert.ok(!loveBlock.includes('playShareHTML') && !loveBlock.includes('이미지로 저장'), '진단서 저장·공유 없음');
+  /* 진단 로직·문구 풀은 앱 정본 이식 출처를 남긴다 */
+  assert.ok(engineJs.includes('choeaetalk') && engineJs.includes('computeLoveChart'), '엔진 출처 주석');
+  assert.ok(contentJs.includes('LOVE_CHART_VARIANTS') && contentJs.includes('choeaetalk'), '문구 풀 출처 주석');
 });
 
 test('매력살 — 화면에는 6종 전부, 나머지는 990원으로 넘긴다', () => {
@@ -112,26 +139,19 @@ test('매력살 — 화면에는 6종 전부, 나머지는 990원으로 넘긴�
   assert.ok(mainJs.includes('언제 연애·재물로 터지는지'), '990원 잠금 안내');
 });
 
-test('01 타고난 십성 성향 — 힘이 센 자리 최대 3개, 중복 없이 · 무료 맛보기 원국 아래 매력살 6종', () => {
-  /* 허브 01 카드와 전용 라우트 */
-  assert.ok(mainJs.includes("no: '01', href: '#/play/sipsung'"));
-  assert.ok(mainJs.includes("path === '/play/sipsung'") && mainJs.includes("name: 'play-sipsung'"));
-  assert.ok(mainJs.includes("r.name === 'play-sipsung'") && mainJs.includes('sipsungView()'));
-  assert.ok(mainJs.includes("form: 'play-sipsung'") && mainJs.includes("form.dataset.form === 'play-sipsung'"));
+test('타고난 십성 성향 — 놀이터에서는 삭제, #/free 배너(힘이 센 자리 최대 3개)는 유지', () => {
+  /* 놀이터 카드·라우트·폼은 없다 */
+  assert.ok(!mainJs.includes("href: '#/play/sipsung'"), '허브 카드 삭제');
+  assert.ok(!mainJs.includes("form: 'play-sipsung'"), '놀이터 입력 폼 삭제');
   /* 선택 기준: 월지 → 월간 → 일지 → 시간 → 시지 → 년간 → 연지, 최대 3개 */
   assert.ok(mainJs.includes("['monthBranch', '월지'], ['month', '월간'], ['dayBranch', '일지']"));
   assert.ok(mainJs.includes("['hour', '시간'], ['hourBranch', '시지'], ['year', '년간'], ['yearBranch', '연지']"));
   assert.ok(mainJs.includes('if (items.length >= 3) break'));
-  /* 문구표 10종 + 공유 */
+  /* 문구표 10종 유지 (배너가 쓴다) */
   for (const name of ['비견', '겁재', '식신', '상관', '편재', '정재', '편관', '정관', '편인', '정인']) {
     assert.ok(contentJs.includes(`${name}: {`), `${name} 성향 문구`);
   }
-  assert.ok(PLAY_KIND_META.sipsung, '십성 카드 메타');
-  assert.ok(mainJs.includes("playShareHTML('sipsung')"), '십성 결과에 공유 버튼');
-  assert.ok(mainJs.includes("if (kind === 'sipsung')"), '복사·카드 데이터 분기');
-  /* 매력살은 허브에서 빠졌지만 화면·라우트는 유지 */
-  assert.ok(!mainJs.includes("no: '01', href: '#/play/charm'"), '허브 01은 더 이상 매력살이 아니다');
-  assert.ok(mainJs.includes("path === '/play/charm'") && mainJs.includes("name: 'play-charm'"), '매력살 라우트 유지');
+  assert.ok(!PLAY_KIND_META.sipsung, '십성 공유 카드 메타 삭제');
   /* 무료 맛보기 — 원국 아래 매력살 */
   const free = mainJs.slice(mainJs.indexOf('function resultView'));
   assert.ok(free.includes('charmResultHTML(charm)'), '무료 맛보기에 매력살 시트');

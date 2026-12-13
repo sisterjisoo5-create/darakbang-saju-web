@@ -1,25 +1,24 @@
 // 다락방 무료 놀이터 — 계산 엔진 (결제·서버 없음 · 순수 프론트엔드)
 //
 //   charmReading(chart)  내 사주 매력살(도화·홍염·천을귀인·문창·화개·역마) 판독
-//   secretNote({...})    오늘의 일진 + 내 일간으로 만드는 비밀 쪽지
+//   loveChart({...})     연애 흑역사 진단서 — 앱(choeaetalk) 정본 computeLoveChart 이식
 //   readSignal({...})    상대 일주(일간·일지·띠) × 카톡 스타일 찐심·밀당 판독
 //
 // 원칙
 //  · 모든 결과는 이미 계산된 명식(computeChart)의 여덟 글자에서만 나온다 — 추측으로 살을 붙이지 않는다.
-//  · 같은 입력이면 언제나 같은 결과(결정론적). 날짜가 바뀌면 쪽지도 바뀐다.
+//  · 같은 입력이면 언제나 같은 결과(결정론적). 날짜가 바뀌면 진단서도 바뀐다.
 //  · 사람을 단정하지 않는다 — '원래 이런 식으로 표현하는 편'까지만 말한다.
 
-import { STEMS, BRANCHES, OHAENG_META, SANGSAENG, SANGGEUK, GENERATED_BY } from './constants.js';
-import { dayIndexFromDate, formatBirthLabel } from './saju.js';
+import { formatBirthLabel } from './saju.js';
 import { seoulNow } from './clock.js';
-import { stemRelation, branchRelation, withJosa } from './compat.js';
+import { stemRelation, branchRelation } from './compat.js';
 import { iljuEntry } from '../content/ilju-60.js';
 import {
   MONEY_HOLES, MONEY_HOLE_ORDER, MONEY_GRADES, MONEY_BASE_AMOUNT,
 } from '../content/playground.js';
 import {
   SAL, SAL_ORDER, POSITION_LABEL, POSITION_ROLE,
-  NOTE_LINES, AVOID, ANIMAL_LINE,
+  LOVE_CHART_VARIANTS, LOVE_ANIMAL_TRAIT, LOVE_CHEAT_TIP,
   STYLE_EVIDENCE, ILGAN_TALK, BRANCH_TALK, SIGNAL_VERDICT,
   HTP_BY_KEY, HTP_ITEMS, HTP_WEIGHT, HTP_READING, HTP_LARGEST, HTP_POSITION,
   HTP_DISTANCE, HTP_MISSING, HTP_PRESENCE, HTP_SCORE_LABEL,
@@ -49,12 +48,6 @@ const SAMHAP_GROUPS = [
 const GROUP_OF = {};
 for (const g of SAMHAP_GROUPS) for (const b of g.members) GROUP_OF[b] = g;
 
-/** 육합 — 쪽지의 '행운의 띠'와 판독기의 일지 관계에 쓴다 */
-const YUKHAP = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘',
-  진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
-
 /** 일간 → 홍염살 · 천을귀인 · 문창성의 지지 */
 const HONGYEOM = { 갑: '오', 을: '오', 병: '인', 정: '미', 무: '진', 기: '진', 경: '술', 신: '유', 임: '자', 계: '신' };
 const CHEONEUL = {
@@ -69,7 +62,6 @@ const MUNCHANG = { 갑: '사', 을: '오', 병: '신', 정: '유', 무: '신', �
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 const pad2 = (n) => String(n).padStart(2, '0');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
-const branchMeta = (ko) => BRANCHES.find((b) => b.ko === ko) || BRANCHES[0];
 
 /** 명식의 네 기둥(시주가 없으면 세 기둥) */
 function pillarList(chart) {
@@ -224,119 +216,57 @@ export function charmReading(chart) {
 }
 
 /* ────────────────────────────────────────────
-   2) 자니의 다락방 비밀 쪽지
+   2) 연애 흑역사 진단서 — 앱(choeaetalk) 정본 이식
+   출처: choeaetalk server/src/play.ts computeLoveChart · server/src/engine.ts chartUserKey
+   시드: 내 사주(네 기둥 전체) + 상대 생년월일(있을 때) + 날짜(KST) + 상황.
+   같은 사용자·같은 날짜·같은 상황이면 같은 진단명, 사용자가 바뀌면 다른 진단명이 나온다.
+   상대 생년월일이 있으면 상대 띠(태어난 해 지지 기준) 맞춤 치트키 1줄을 붙인다.
    ──────────────────────────────────────────── */
 
-/** 오늘 일진 천간과 내 일간의 관계 */
-function relationOf(todayStem, myStem) {
-  if (myStem == null) return 'none';
-  const a = STEMS[todayStem];
-  const b = STEMS[myStem];
-  if (a.ohaeng === b.ohaeng) return 'same';
-  if (SANGSAENG[a.ohaeng] === b.ohaeng) return 'support';
-  if (SANGSAENG[b.ohaeng] === a.ohaeng) return 'drain';
-  if (SANGGEUK[a.ohaeng] === b.ohaeng) return 'press';
-  if (SANGGEUK[b.ohaeng] === a.ohaeng) return 'control';
-  return 'none';
+/** 앱 chartUserKey와 같은 키 — 네 기둥 간지(ko)를 '|'로 잇고 시주가 없으면 'x' */
+function chartUserKey(chart) {
+  if (!chart || !chart.ok || !chart.pillars) return null;
+  return [
+    chart.pillars.year.ko,
+    chart.pillars.month.ko,
+    chart.pillars.day.ko,
+    chart.pillars.hour ? chart.pillars.hour.ko : 'x',
+  ].join('|');
 }
 
-const RELATION_TEXT = {
-  support: '오늘 일진이 내 일간을 도와주는 날',
-  same: '오늘 일진이 내 일간과 같은 결인 날',
-  drain: '오늘 내 기운이 밖으로 나가는 날',
-  press: '오늘 일진이 내 일간을 누르는 날',
-  control: '오늘 내가 일진을 다루는 날',
-  none: '오늘 일진과 내 일간이 비켜 있는 날',
-};
-
 /**
- * 오늘의 비밀 쪽지 — 날짜 + (선택) 이름 + (선택) 내 명식
- * @param {{now?: Date, name?: string, chart?: object}} [opts]
+ * 연애 흑역사 진단서 — 앱 computeLoveChart와 같은 입력·같은 출력
+ * @param {object} opts
+ *   situation: 'flirting'(썸·밀당 중) | 'fight'(연애 중·싸웠을 때)
+ *   myChart: 내 명식(computeChart) 또는 null — 없으면 guest 시드
+ *   partnerChart: 상대 명식(computeChart) 또는 null — 있을 때만 치트키
+ *   now: 기준 시각 (차트 No.는 한국 시간 날짜)
+ * @returns {{chartNo:string, diagnosis:string, symptoms:string[], forbidden:string, prescription:string, cheatKey:string|null}}
  */
-export function secretNote({ now = new Date(), name = '', chart = null } = {}) {
+export function loveChart({ situation = 'flirting', myChart = null, partnerChart = null, now = new Date() } = {}) {
+  const sit = LOVE_CHART_VARIANTS[situation] ? situation : 'flirting';
+  const variants = LOVE_CHART_VARIANTS[sit];
   const t = seoulNow(now);
-  const idx = dayIndexFromDate(t.year, t.month, t.day);
-  const todayStem = STEMS[idx % 10];
-  const todayBranch = BRANCHES[idx % 12];
-  const nick = String(name || '').trim().slice(0, 16);
-  const seed = seedOf(`${t.year}-${pad2(t.month)}-${pad2(t.day)}|${nick}`);
-
-  /* 행운의 색 — 내 일간을 도와주는 오행 (없으면 오늘 일진의 오행) */
-  const myOhaeng = chart && chart.ok ? chart.dayMaster.ohaeng : null;
-  const luckyEl = myOhaeng ? GENERATED_BY[myOhaeng] : todayStem.ohaeng;
-  const colorMeta = OHAENG_META[luckyEl];
-  const colorReason = myOhaeng
-    ? `내 일간 ${chart.dayMaster.ko}(${myOhaeng})${withJosa(myOhaeng, '을', '를')} 도와주는 ${luckyEl} 기운`
-    : `오늘 일진 ${todayStem.ko}${todayBranch.ko}의 ${todayStem.ohaeng} 기운`;
-
-  /* 행운의 띠 — 오늘 일진과 같은 삼합국에서 하루마다 바뀐다.
-     내 일지와 육합인 띠가 후보에 있으면 그 띠를 먼저 고른다. */
-  const group = GROUP_OF[todayBranch.ko] || SAMHAP_GROUPS[0];
-  const candidates = group.members.filter((b) => b !== todayBranch.ko);
-  let luckyBranch = candidates[seed % candidates.length] || candidates[0];
-  if (chart && chart.ok) {
-    const partner = YUKHAP[chart.pillars.day.branchKo];
-    if (candidates.includes(partner)) luckyBranch = partner;
+  const dateKey = `${t.year}-${pad2(t.month)}-${pad2(t.day)}`;
+  const myKey = chartUserKey(myChart) || 'guest';
+  const partnerKey = chartUserKey(partnerChart) || 'solo';
+  const pick = variants[seedOf(`${dateKey}:${sit}:${myKey}:${partnerKey}`) % variants.length];
+  let cheatKey = null;
+  if (partnerChart && partnerChart.ok && partnerChart.pillars) {
+    /* 띠는 태어난 해의 지지(년지)로 정한다. 일주(일지) 기준이 아님 — 앱 정본과 동일 */
+    const animal = partnerChart.pillars.year.animal || '';
+    const trait = LOVE_ANIMAL_TRAIT[animal];
+    if (animal && trait) {
+      cheatKey = `${animal}띠 맞춤 치트키 — ${animal}띠는 ${trait} ${LOVE_CHEAT_TIP[sit]}`;
+    }
   }
-  const luckyMeta = branchMeta(luckyBranch);
-
-  /* 피해야 할 한 마디 — 오늘 일진과 내 일간의 관계로 고른다 */
-  const rel = relationOf(idx % 10, chart && chart.ok ? chart.dayStem : null);
-  const avoidList = AVOID[rel] || AVOID.none;
-  const avoid = avoidList[seed % avoidList.length];
-
-  const line = NOTE_LINES[seed % NOTE_LINES.length];
-  const dateLabel = `${t.year}년 ${t.month}월 ${t.day}일 ${WEEKDAY[new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay()]}요일`;
-  const shortDate = `${t.year}.${pad2(t.month)}.${pad2(t.day)} (${WEEKDAY[new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay()]})`;
-  const ganji = `${todayStem.ko}${todayBranch.ko}`;
-  const ganjiHan = `${todayStem.han}${todayBranch.han}`;
-
-  const tail = '@3f.zanie · 사주보는 3층 다락방';
-  const shareText = [
-    `🍀 자니의 다락방 비밀 쪽지 · ${shortDate}`,
-    `오늘의 일진 ${ganji}(${ganjiHan})`,
-    '',
-    `행운의 색 — ${colorMeta.color}`,
-    `행운의 띠 — ${luckyMeta.animal}띠`,
-    `피할 한 마디 — ${avoid.phrase}`,
-    '',
-    `“${line}”`,
-    '',
-    tail,
-  ].join('\n');
-
-  const instaText = [
-    `🍀 오늘의 다락방 비밀 쪽지 ${shortDate}`,
-    `행운 색 · ${colorMeta.color}`,
-    `행운 띠 · ${luckyMeta.animal}띠`,
-    `피할 말 · ${avoid.phrase}`,
-    `자니 왈: “${line}”`,
-    '',
-    '@3f.zanie #사주보는3층다락방 #자니쪽지 #오늘의운세',
-  ].join('\n');
-
   return {
-    dateLabel,
-    shortDate,
-    ganji,
-    ganjiHan,
-    nick,
-    color: colorMeta.color,
-    colorHex: colorMeta.hex,
-    colorEl: luckyEl,
-    colorReason,
-    animal: luckyMeta.animal,
-    animalBranch: luckyBranch,
-    /* 띠 이름은 위 줄에 이미 크게 보이니, 문장 앞머리의 '개띠 — ' 중복은 덜어낸다 (2026-11-24) */
-    animalLine: String(ANIMAL_LINE[luckyBranch] || '').replace(/^[가-힣]+띠\s*—\s*/, ''),
-    avoidPhrase: avoid.phrase,
-    avoidWhy: avoid.why,
-    relation: rel,
-    relationText: RELATION_TEXT[rel],
-    line,
-    shareText,
-    instaText,
-    hasChart: Boolean(chart && chart.ok),
+    chartNo: dateKey,
+    diagnosis: pick.diagnosis,
+    symptoms: [...pick.symptoms],
+    forbidden: pick.forbidden,
+    prescription: pick.prescription,
+    cheatKey,
   };
 }
 

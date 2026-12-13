@@ -1,10 +1,10 @@
-// 다락방 무료 놀이터 — 매력살 · 비밀 쪽지 · 찐심·밀당 판독기
+// 다락방 무료 놀이터 — 매력살 · 연애 흑역사 진단서 · 찐심·밀당 판독기
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { computeChart } from '../src/engine/saju.js';
-import { charmReading, secretNote, readSignal } from '../src/engine/playground.js';
-import { GENERATED_BY, OHAENG_META, BRANCHES } from '../src/engine/constants.js';
+import { charmReading, loveChart, readSignal } from '../src/engine/playground.js';
+import { LOVE_CHART_VARIANTS } from '../src/content/playground.js';
 
 /* 검증 케이스 (tests/engine.test.mjs 와 같은 명식)
    1992-10-15 07:33 여 → 임신 · 경술 · 갑자 · 무진
@@ -54,42 +54,53 @@ test('매력살 — 명식이 없으면 null', () => {
   assert.equal(charmReading({ ok: false }), null);
 });
 
-test('비밀 쪽지 — 같은 날·같은 이름이면 언제나 같은 쪽지', () => {
-  const now = new Date('2026-11-24T10:00:00+09:00');
-  const a = secretNote({ now, name: '자니', chart: me });
-  const b = secretNote({ now, name: '자니', chart: me });
-  assert.equal(a.shareText, b.shareText);
-  assert.equal(a.color, b.color);
-  assert.equal(a.ganji, b.ganji);
-  assert.equal(a.shortDate, '2026.11.24 (화)');
-  assert.ok(a.shareText.includes('@3f.zanie'));
-  assert.ok(a.instaText.includes('@3f.zanie'));
+test('연애 흑역사 진단서 — 상황별 진단명 풀 8종, 증상 3줄·절대 금지·처방이 모두 있다', () => {
+  for (const sit of ['flirting', 'fight']) {
+    assert.equal(LOVE_CHART_VARIANTS[sit].length, 8, sit);
+    for (const v of LOVE_CHART_VARIANTS[sit]) {
+      assert.ok(v.diagnosis.length > 2, v.diagnosis);
+      assert.equal(v.symptoms.length, 3, v.diagnosis);
+      assert.ok(v.forbidden.length > 10 && v.prescription.length > 10, v.diagnosis);
+    }
+  }
 });
 
-test('비밀 쪽지 — 행운의 색은 내 일간을 도와주는 오행, 띠는 오늘 삼합국 안에서 나온다', () => {
-  const now = new Date('2026-11-24T10:00:00+09:00');
-  const n = secretNote({ now, name: '', chart: me });
-  const el = GENERATED_BY[me.dayMaster.ohaeng];
-  assert.equal(n.colorEl, el);
-  assert.equal(n.color, OHAENG_META[el].color);
-  /* 2026-11-24 일진 == 임인(壬寅) — 인(寅)의 삼합국은 인오술 */
-  assert.equal(n.ganji, '임인');
-  assert.ok(['오', '술'].includes(n.animalBranch));
-  assert.equal(n.animal, BRANCHES.find((b) => b.ko === n.animalBranch).animal);
+test('연애 흑역사 진단서 — 같은 날·같은 상황·같은 사주면 같은 진단서, 차트 No.는 한국 날짜', () => {
+  const now = new Date('2026-12-13T10:00:00+09:00');
+  const a = loveChart({ situation: 'flirting', myChart: me, now });
+  const b = loveChart({ situation: 'flirting', myChart: me, now });
+  assert.deepEqual(a, b);
+  assert.equal(a.chartNo, '2026-12-13');
+  assert.equal(a.symptoms.length, 3);
+  assert.equal(a.cheatKey, null, '상대 생년월일이 없으면 치트키 없음');
+  /* UTC로는 전날이어도 한국 날짜로 찍힌다 */
+  const kst = loveChart({ situation: 'flirting', myChart: me, now: new Date('2026-12-12T16:30:00Z') });
+  assert.equal(kst.chartNo, '2026-12-13');
 });
 
-test('비밀 쪽지 — 날짜가 바뀌면 쪽지도 바뀐다', () => {
-  const a = secretNote({ now: new Date('2026-11-24T10:00:00+09:00'), chart: me });
-  const b = secretNote({ now: new Date('2026-11-25T10:00:00+09:00'), chart: me });
-  assert.notEqual(a.ganji, b.ganji);
+test('연애 흑역사 진단서 — 상대 생년월일이 있으면 년지 띠 맞춤 치트키가 붙는다', () => {
+  const now = new Date('2026-12-13T10:00:00+09:00');
+  /* other = 1997 정축년 → 소띠 (일지는 인=호랑이라 일지 기준이면 호랑이띠가 된다) */
+  assert.equal(other.pillars.year.animal, '소');
+  const r = loveChart({ situation: 'fight', myChart: me, partnerChart: other, now });
+  assert.ok(r.cheatKey.startsWith('소띠 맞춤 치트키 — 소띠는 '), r.cheatKey);
+  const flirt = loveChart({ situation: 'flirting', myChart: me, partnerChart: other, now });
+  assert.ok(flirt.cheatKey.includes('가벼운 농담'), flirt.cheatKey);
 });
 
-test('비밀 쪽지 — 생년월일이 없어도 오늘 일진만으로 만들어진다', () => {
-  const n = secretNote({ now: new Date('2026-11-24T10:00:00+09:00') });
-  assert.equal(n.hasChart, false);
-  assert.ok(n.color);
-  assert.ok(n.animalLine.includes('띠'));
-  assert.ok(n.avoidPhrase);
+test('연애 흑역사 진단서 — 생년월일이 없어도(guest) 뽑히고, 상황·날짜가 바뀌면 시드가 바뀐다', () => {
+  const now = new Date('2026-12-13T10:00:00+09:00');
+  const guest = loveChart({ situation: 'flirting', now });
+  assert.ok(guest.diagnosis && guest.symptoms.length === 3);
+  assert.equal(guest.cheatKey, null);
+  /* 진단명은 언제나 해당 상황 풀 안에서만 나온다 */
+  for (const sit of ['flirting', 'fight']) {
+    const pool = LOVE_CHART_VARIANTS[sit].map((v) => v.diagnosis);
+    for (let d = 1; d <= 28; d += 1) {
+      const r = loveChart({ situation: sit, myChart: me, now: new Date(`2026-12-${String(d).padStart(2, '0')}T10:00:00+09:00`) });
+      assert.ok(pool.includes(r.diagnosis), `${sit} ${d}일 ${r.diagnosis}`);
+    }
+  }
 });
 
 test('찐심 판독 — 카톡 스타일이 전부 뜨거우면 찐 호감 쪽, 전부 차가우면 맘 뜬 거 쪽', () => {
@@ -132,7 +143,7 @@ test('찐심 판독 — 단답·미루는 말은 온도를 낮춘다', () => {
   assert.ok(busy.score < base.score);
 });
 
-/* ── 4) 풍경 심리테스트 (HTP 배치) ───────────────────────── */
+/* ── 3) 풍경 심리테스트 (HTP 배치) ───────────────────────── */
 
 import { readScenery } from '../src/engine/playground.js';
 
@@ -197,7 +208,7 @@ test('풍경 — 같은 배치면 언제나 같은 판독', () => {
   assert.equal(readScenery(placed).social.value, readScenery(placed).social.value);
 });
 
-/* ── 5) 사주 '돈 새는 구멍' 영수증 ───────────────────────── */
+/* ── 4) 사주 '돈 새는 구멍' 영수증 ───────────────────────── */
 
 import { moneyLeak } from '../src/engine/playground.js';
 import { MONEY_HOLES, MONEY_GRADES, MONEY_BASE_AMOUNT } from '../src/content/playground.js';

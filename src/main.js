@@ -45,7 +45,7 @@ import { PREVIEW_BADGE, PREVIEW_BADGE_NOTE, resolvePreview, resolveUnlocked, wri
 import { saveReportImages, shareFiles, downloadImages, imagesToFiles, SAVING_LABEL, SAVE_LABEL, SAVE_HINT } from './lib/report-image.js';
 import { REPLAY_LABEL, replayProductId } from './lib/order-replay.js';
 import { renderPlayCard, playCardFile, downloadPlayCard, PLAY_KIND_META } from './lib/play-card-image.js';
-import { charmReading, secretNote, readSignal, readScenery, moneyLeak } from './engine/playground.js';
+import { charmReading, loveChart, readSignal, readScenery, moneyLeak } from './engine/playground.js';
 import {
   SIGNAL_STYLE, HTP_ITEMS, HTP_BY_KEY, HTP_SIZE_LABEL,
   MONEY_RECEIPT_NOTE, MONEY_RECEIPT_KICKER, SIPSUNG_NATURE,
@@ -100,7 +100,7 @@ const state = {
   faqOpen: 0,
   /* 무료 놀이터 — 저장하지 않는 화면 상태 (새로고침하면 처음으로 돌아간다) */
   play: {
-    note: { done: false, name: '' },
+    love: { situation: 'flirting', withPartner: false, birth: { year: '', month: '', day: '' }, result: null },
     signal: { done: false, input: null },
     htp: { items: {}, selected: null, done: false, result: null },
   },
@@ -781,8 +781,9 @@ function faqHTML() {
 
 /* ────────────────────────────────────────────
    다락방 무료 놀이터
-   01 타고난 십성 성향 · 02 비밀 쪽지 · 03 찐심·밀당 판독기 · 04 풍경 심리테스트
+   01 찐심·밀당 판독기 · 02 연애 흑역사 진단서 · 03 풍경 심리테스트 · 04 돈 새는 구멍 영수증
    매력살(6종)은 놀이터 목록에서 빠졌지만 #/play/charm 화면과 #/free 원국 아래에 그대로 있다
+   타고난 십성 성향은 놀이터에서 빠졌지만 #/free 원국 아래 배너로 그대로 있다 (2026-12-13 시연 님 지시)
    결제·서버 없음 — 계산은 engine/playground.js, 문장은 content/playground.js
    ──────────────────────────────────────────── */
 
@@ -798,31 +799,25 @@ function salOneLine(it) {
 
 const PLAY_CARDS = [
   {
-    no: '01', href: '#/play/sipsung', char: 'tiger', tag: '힘이 센 자리 3가지',
-    title: '타고난 십성 성향',
-    desc: '내 원국에서 힘이 센 자리 셋만 골라 타고난 성향을 카드로 보여줘요. 월지부터 연지까지, 중복 없이 최대 3개.',
-    more: '성향 보기',
-  },
-  {
-    no: '02', href: '#/play/note', char: 'jani', tag: '오늘 하루 · 행운 색',
-    title: '자니의 다락방 비밀 쪽지',
-    desc: '자니가 몰래 건네는 오늘의 행운 색·행운 띠·피해야 할 한 마디. 같은 날에는 같은 쪽지가 나와요.',
-    more: '쪽지 받기',
-  },
-  {
-    no: '03', href: '#/play/signal', char: 'monkey', tag: '사주 × 카톡',
+    no: '01', href: '#/play/signal', char: 'monkey', tag: '사주 × 카톡',
     title: '일주 기반 찐심·밀당 판독기',
     desc: '카톡 스타일만 보는 판독은 남들도 해요. 그 사람 일주(일간·일지)까지 겹쳐 ‘원래 맘을 어떻게 표현하는지’로 읽어요.',
     more: '판독 시작',
   },
   {
-    no: '04', href: '#/play/scenery', char: 'rabbit', tag: '집 · 나무 · 사람',
+    no: '02', href: '#/play/love', char: 'jani', tag: '썸·연애 팩폭 차트',
+    title: '연애 흑역사 진단서',
+    desc: '썸이든 연애든, 지금 내 연애 상태를 차트 한 장으로 정리해 봅니다. 아픈 데는 콕 짚고, 처방은 딱 하나만 드립니다.',
+    more: '진단서 뽑기',
+  },
+  {
+    no: '03', href: '#/play/scenery', char: 'rabbit', tag: '집 · 나무 · 사람',
     title: '자니의 다락방 풍경 심리테스트',
     desc: '밤하늘 다락방에 집·나무·사람 스티커를 놓아 나만의 풍경을 완성하면, 자니가 배치로 지금 마음을 읽어줘요.',
     more: '풍경 그리기',
   },
   {
-    no: '05', href: '#/play/receipt', char: 'pig', tag: '돈 · 새는 구멍',
+    no: '04', href: '#/play/receipt', char: 'pig', tag: '돈 · 새는 구멍',
     title: "사주 '돈 새는 구멍' 영수증",
     desc: '내 팔자에서 돈이 어디로 제일 많이 새는지 영수증으로 뽑아 줘요. 호구비·충동비용·야식비 중 1등은 누구인지.',
     more: '영수증 뽑기',
@@ -849,7 +844,7 @@ function playHubView() {
           <div>
             <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터</span><span class="chip">결제 없음 · 가입 없음</span></div>
             <h1>자니의 다락방 놀이터</h1>
-            <p>다락방 문턱에서 3분. 만세력과 배치로만 가지고 노는 다섯 가지예요. 결과는 재미로 봐 주세요 — 사주는 정해진 답이 아니라 나를 이해하는 지도니까.</p>
+            <p>다락방 문턱에서 3분. 만세력과 배치로만 가지고 노는 네 가지예요. 결과는 재미로 봐 주세요 — 사주는 정해진 답이 아니라 나를 이해하는 지도니까.</p>
           </div>
         </div>
         <div class="play-grid play-grid--hub">${PLAY_CARDS.map(playCardHTML).join('')}</div>
@@ -943,7 +938,7 @@ function charmView() {
     </section>`;
 }
 
-/* ── 01. 타고난 십성 성향 (다락방 앱 원국 보기와 같은 기준) ───────────── */
+/* ── 타고난 십성 성향 — #/free 사주팔자 배너 전용 (놀이터 메뉴·화면은 2026-12-13 삭제) ───────────── */
 
 /* 힘이 센 자리 순서: 월지 → 월간 → 일지 → 시간 → 시지 → 년간 → 연지.
    중복 없이 최대 3개. 태어난 시간을 모르면 시주(시간·시지)는 null이라 자연히 빠진다. */
@@ -994,172 +989,91 @@ function sipsungNatureBannerHTML(chart) {
         </div>`;
 }
 
-function sipsungFormView() {
+/* ── 02. 연애 흑역사 진단서 — 앱(choeaetalk) LoveChartView 그대로 ─────────────
+   상황 칩 · 상대 생년월일 선택 입력 · 진단서 뽑기 · 다크 네이비/골드 결과 카드.
+   저장·공유 버튼은 앱처럼 넣지 않는다. 계산은 engine/playground.js loveChart(앱 정본 이식). */
+
+function loveResultHTML(r) {
+  return `
+    <div class="love-chart" id="love-result">
+      <span class="love-chart__stamp" aria-hidden="true">팩폭<br />완료</span>
+      <p class="love-chart__no">차트 No. ${esc(r.chartNo)}</p>
+      <p class="love-chart__sub">연애 흑역사 진단서</p>
+      <p class="love-chart__diagnosis">${esc(r.diagnosis)}</p>
+      <ul class="love-chart__symptoms">
+        ${r.symptoms.map((x) => `<li>· ${esc(x)}</li>`).join('')}
+      </ul>
+      <div class="love-chart__forbidden">
+        <p class="love-chart__box-k love-chart__box-k--red">절대 금지</p>
+        <p class="love-chart__forbidden-text">${esc(r.forbidden)}</p>
+      </div>
+      <div class="love-chart__prescription">
+        <p class="love-chart__box-k">오늘의 처방</p>
+        <p>${esc(r.prescription)}</p>
+      </div>
+      ${r.cheatKey ? `
+      <div class="love-chart__cheat">
+        <p class="love-chart__box-k">상대 맞춤 치트키</p>
+        <p>${esc(r.cheatKey)}</p>
+      </div>` : ''}
+    </div>`;
+}
+
+function loveView() {
+  const s = state.play.love;
+  const chip = (value, label) => `<button type="button" data-action="play-seg" data-value="${value}" aria-pressed="${s.situation === value}" class="${s.situation === value ? 'is-on' : ''}">${label}</button>`;
   return `
     <section class="result-page play-page">
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">만세력 계산 · 결제 없음</span></div>
-            <h1>타고난 십성 성향</h1>
-            <p>내 원국에서 힘이 센 자리 셋만 골라 타고난 성향을 보여줘요. 월지부터 연지까지, 중복 없이 최대 3개.</p>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 02</span><span class="chip">썸·연애 팩폭 차트 · 결제 없음</span></div>
+            <h1>연애 흑역사 진단서</h1>
+            <p>썸이든 연애든, 지금 내 연애 상태를 차트 한 장으로 정리해 봅니다. 아픈 데는 콕 짚고, 처방은 딱 하나만 드립니다.</p>
           </div>
         </div>
         <div class="sheet">
-          <div class="sheet__head">
-            <div><div class="sheet__kicker">MYEONG · 내 원국</div><div class="sheet__title">생년월일시를 알려줘</div></div>
-            <div class="sheet__stamp">십성<br />성향</div>
-          </div>
-          ${birthFormHTML(null, {
-            form: 'play-sipsung',
-            submitLabel: '내 타고난 십성 보기 <span style="opacity:.6">→</span>',
-            note: '이 생년월일은 내 원국으로 저장돼요 · 시간을 몰라도 계산됩니다',
-          })}
-        </div>
-        <p class="play-hint">이미 내 사주를 넣어 두었다면 곧바로 결과가 열려요. 다른 사람 생년월일을 넣으면 내 원국이 바뀌니, 내 것만 넣어 주세요.</p>
-        <div class="play-back"><a href="#/play">← 놀이터로</a><span>힘이 센 자리부터 최대 세 가지</span></div>
-      </div>
-    </section>`;
-}
-
-function sipsungResultHTML(r) {
-  const cards = r.items.map((it) => `
-      <div class="sip-card">
-        <div class="sip-card__top">
-          <span class="sip-card__name">${esc(it.name)} <em class="sip-card__hanja">${esc(it.hanja || '')}</em></span>
-          <span class="sip-card__seat">${esc(it.seat)}</span>
-        </div>
-        <b class="sip-card__title">${esc(it.title)}</b>
-        <p class="sip-card__first">“${esc(it.first)}”</p>
-        <ul class="play-points sip-card__points">${it.points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>
-      </div>`).join('');
-
-  return `
-    <div class="sheet">
-      <div class="sheet__head">
-        <div>
-          <div class="sheet__kicker">SIPSUNG · 타고난 십성 성향</div>
-          <div class="sheet__title">${esc(r.dayStem)}일간의 원국<small>힘이 센 자리부터 최대 세 가지 · ${esc(r.dayOhaeng)} 일간</small></div>
-        </div>
-        <div class="sheet__stamp">${r.items.length}가지<br />성향</div>
-      </div>
-      <div class="sip-grid">${cards}</div>
-      <div class="play-lock">
-        <span class="play-lock__k">여기서부터는 990원</span>
-        <p>이 십성이 <b>언제 연애·재물로 터지는지</b>, 내 사주의 흐름은 어떤지는 리포트에서 이어 읽어요.</p>
-      </div>
-      <div class="play-cta">
-        <a class="btn btn--primary btn--sm" href="${productHref('love')}">연애운 990원</a>
-        <a class="btn btn--ghost btn--sm" href="${productHref('saju')}">정통 사주 990원</a>
-        <a class="btn btn--quiet btn--sm" href="${productHref('compat')}">1:1 궁합 무료</a>
-      </div>
-      ${playShareHTML('sipsung')}
-      <p class="play-hint">놀이터 결과는 재미로 봐 주세요. 사주는 정해진 답이 아니라 나를 이해하는 지도예요.</p>
-    </div>`;
-}
-
-function sipsungView() {
-  if (!state.chart) return sipsungFormView();
-  const r = sipsungNature(state.chart);
-  if (!r) return sipsungFormView();
-  return `
-    <section class="result-page play-page">
-      <div class="wrap-narrow">
-        <div class="result-head">
-          <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 01</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
-            <h1>타고난 십성 성향</h1>
-            <p>원국에서 힘이 센 자리 셋만 골랐어요. 타고난 성향, 카드로 확인해요.</p>
-          </div>
-        </div>
-        ${sipsungResultHTML(r)}
-        <div class="play-back">
-          <a href="#/play">← 놀이터로</a>
-          <a href="#/input">생년월일 바꾸기</a>
-        </div>
-      </div>
-    </section>`;
-}
-
-/* ── 02. 자니의 다락방 비밀 쪽지 ───────────── */
-
-function notePaperHTML(n) {
-  const zodiacUrl = zodiacImage(zodiacByBranch(n.animalBranch).key);
-  return `
-    <div class="note-paper">
-      <div class="note-paper__head"><b>다락방 비밀 쪽지</b><span>${esc(n.shortDate)}</span></div>
-      <div class="note-paper__from">${n.nick ? `${esc(n.nick)}에게` : '오늘의 너에게'}</div>
-      <div class="note-paper__ganji">다락방의 자니가 · 오늘의 일진 ${esc(n.ganji)}(${esc(n.ganjiHan)}) · ${esc(n.relationText)}</div>
-      <div class="note-items">
-        <div class="note-item">
-          <div class="note-item__k">행운의 색</div>
-          <div class="note-item__v"><span class="note-swatch" style="background:${n.colorHex}"></span>${esc(n.color)}</div>
-          <p>${esc(n.colorReason)} — 오늘 이 색을 한 군데만 얹어 봐.</p>
-        </div>
-        <div class="note-item">
-          <div class="note-item__k">행운의 띠</div>
-          <div class="note-item__v"><span class="note-zodiac"><img src="${zodiacUrl}" alt="" /></span>${esc(n.animal)}띠</div>
-          <p>${esc(n.animalLine)}</p>
-        </div>
-        <div class="note-item">
-          <div class="note-item__k">피해야 할 한 마디</div>
-          <div class="note-item__quote">${esc(n.avoidPhrase)}</div>
-          <p>${esc(n.avoidWhy)}</p>
-        </div>
-      </div>
-      ${/* 2026-11-24 시연 님 지시 — 이 노란 인용 박스와 ‘자니 드림’ 도장은 화면에서 숨긴다.
-            데이터(n.line)와 마크업은 그대로 두고 HTML 주석으로만 감춘다 — 나중에 ‘최애 선톡 위젯’ 앱에서 그대로 쓸 예정. */ ''}
-      <!--
-      <p class="note-paper__line">“${esc(n.line)}”</p>
-      <span class="note-paper__seal">자니<br />드림</span>
-      -->
-    </div>`;
-}
-
-function noteView() {
-  const s = state.play.note;
-  const n = s.done ? secretNote({ name: s.name, chart: state.chart }) : null;
-  return `
-    <section class="result-page play-page">
-      <div class="wrap-narrow">
-        <div class="result-head">
-          <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 02</span><span class="chip">오늘 하루 · 결제 없음</span></div>
-            <h1>자니의 다락방 비밀 쪽지</h1>
-            <p>자니가 오늘 하루 몰래 건네는 쪽지예요. 이름을 넣으면 쪽지가 조금 달라지고, 같은 날에는 같은 쪽지가 나와요.</p>
-          </div>
-        </div>
-        <div class="sheet note-form">
-          <div class="sheet__head">
-            <div><div class="sheet__kicker">LETTER · 비밀 쪽지</div><div class="sheet__title">${n ? '오늘의 쪽지가 도착했어요' : '오늘의 쪽지를 받아 볼까요?'}</div></div>
-            <div class="sheet__stamp">자니<br />쪽지</div>
-          </div>
-          <form data-form="play-note" class="note-form">
-            <div class="note-form__row">
-              <div class="field">
-                <label>이름 (선택)</label>
-                <input type="text" name="noteName" maxlength="16" value="${esc(s.name)}" placeholder="자니가 불러 줄 이름" autocomplete="off" />
+          <form data-form="play-love">
+            <div class="play-q">
+              <span class="play-q__label">지금 내 상황</span>
+              <div class="seg love-seg" data-playseg="situation" role="group" aria-label="지금 내 상황">
+                ${chip('flirting', '썸·밀당 중')}
+                ${chip('fight', '연애 중·싸웠을 때')}
+                <input type="hidden" name="situation" value="${esc(s.situation)}" />
               </div>
-              <button class="btn btn--primary" type="submit">${n ? '쪽지 다시 받기' : '자니에게 쪽지 받기'} <span style="opacity:.6">→</span></button>
             </div>
+            <label class="toggle-line love-partner-toggle">
+              <input type="checkbox" name="useBirth" data-play-toggle="birth" ${s.withPartner ? 'checked' : ''} />
+              <span>상대 생년월일도 넣기 (선택)</span>
+            </label>
+            <div class="play-birth" data-play-birth ${s.withPartner ? '' : 'hidden'}>
+              <div class="birth-card__row">
+                <div class="field">
+                  <label>태어난 해</label>
+                  <input type="number" name="partnerYear" min="1900" max="2049" value="${esc(s.birth.year)}" placeholder="2000" inputmode="numeric" aria-label="상대 태어난 해" />
+                </div>
+                <div class="field">
+                  <label>월</label>
+                  <input type="number" name="partnerMonth" min="1" max="12" value="${esc(s.birth.month)}" placeholder="1" inputmode="numeric" aria-label="상대 태어난 월" />
+                </div>
+                <div class="field">
+                  <label>일</label>
+                  <input type="number" name="partnerDay" min="1" max="31" value="${esc(s.birth.day)}" placeholder="1" inputmode="numeric" aria-label="상대 태어난 일" />
+                </div>
+              </div>
+              <p class="play-hint">넣으면 상대 맞춤 화해·공략 치트키가 한 줄 더 붙어요. 안 넣으면 진단서만 나와요.</p>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">진단서 뽑기</button>
           </form>
-          ${n ? `
-          <div style="margin-top:14px">
-            ${notePaperHTML(n)}
-            ${playShareHTML('note')}
-          </div>` : ''}
-          <div class="play-cta">
-            <a class="btn btn--primary btn--sm" href="#/free">내 무료 원국 보기</a>
-            <a class="btn btn--ghost btn--sm" href="${productHref('love')}">연애운 990원</a>
-          </div>
-          <p class="play-hint">${state.chart ? '내 일간과 오늘 일진을 겹쳐서 골랐어요.' : '생년월일을 넣으면 내 일간까지 겹쳐서 쪽지를 골라 드려요.'}</p>
+          ${s.result ? loveResultHTML(s.result) : ''}
+          <p class="play-hint">${state.chart ? '내 사주(네 기둥 전체)와 오늘 날짜·상황으로 뽑아요. 같은 날 같은 상황이면 같은 진단서가 나와요.' : '지금은 생년월일 없이 뽑아요. <a href="#/input">내 생년월일</a>을 넣어 두면 내 사주 기준으로 진단명이 달라져요.'}</p>
         </div>
-        <div class="play-back"><a href="#/play">← 놀이터로</a><span>오늘의 일진은 만세력으로 계산해요</span></div>
+        <div class="play-back"><a href="#/play">← 놀이터로</a><span>상대 정보는 저장하지 않고 이 화면에서만 써요</span></div>
       </div>
     </section>`;
 }
 
-/* ── 03. 일주 기반 찐심·밀당 판독기 ───────────── */
+/* ── 01. 일주 기반 찐심·밀당 판독기 ───────────── */
 
 function signalFormHTML(input) {
   const p = (input && input.partnerProfile) || {
@@ -1246,7 +1160,7 @@ function signalView() {
         <div class="result-head">
           <div>
             <div class="result-head__meta">
-              <span class="chip chip--accent">무료 놀이터 03</span>
+              <span class="chip chip--accent">무료 놀이터 01</span>
               <span class="chip">사주 × 카톡 · 결제 없음</span>
               ${s.done && s.input && s.input.partnerProfile ? `<span class="chip">상대 ${esc(s.input.partnerLabel || '')}</span>` : ''}
             </div>
@@ -1266,7 +1180,7 @@ function signalView() {
     </section>`;
 }
 
-/* ── 04. 자니의 다락방 풍경 심리테스트 ───────────── */
+/* ── 03. 자니의 다락방 풍경 심리테스트 ───────────── */
 
 const HTP_WIDTH = { big: 30, mid: 21, small: 13 };
 const HTP_SPOT = {
@@ -1401,7 +1315,7 @@ function sceneryView() {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 04</span><span class="chip">HTP 배치 · 결제 없음</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 03</span><span class="chip">HTP 배치 · 결제 없음</span></div>
             <h1>자니의 다락방 풍경 심리테스트</h1>
             <p>밤하늘 다락방에 집·나무·사람·자니를 놓아 나만의 풍경을 만들어 보세요. 무엇을 어디에, 얼마나 크게 놓았는지로 자니가 지금 마음의 결을 읽어요.</p>
           </div>
@@ -1433,7 +1347,7 @@ function sceneryResultHTML(res) {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 04</span><span class="chip">자니의 풍경 판독</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 03</span><span class="chip">자니의 풍경 판독</span></div>
             <h1>네 다락방 풍경을 읽었어</h1>
           </div>
           <button class="btn btn--quiet btn--sm" data-action="htp-back">다시 그리기</button>
@@ -1469,7 +1383,7 @@ function sceneryResultHTML(res) {
     </section>`;
 }
 
-/* ── 05. 사주 '돈 새는 구멍' 영수증 ───────────── */
+/* ── 04. 사주 '돈 새는 구멍' 영수증 ───────────── */
 
 /* 영수증 금액 표기 — 상품 가격의 won() 과 달리 ₩ 를 앞에 붙인다 */
 const wonsign = (n) => `₩${Number(n).toLocaleString('ko-KR')}`;
@@ -1480,7 +1394,7 @@ function receiptFormView() {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 05</span><span class="chip">만세력 계산 · 결제 없음</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 04</span><span class="chip">만세력 계산 · 결제 없음</span></div>
             <h1>사주 '돈 새는 구멍' 영수증</h1>
             <p>내 팔자에 새겨진 ‘돈 나가는 길’을 영수증으로 뽑아 줘요. 어디서 제일 많이 새는지, 자니가 뼈 때리는 한 줄까지.</p>
           </div>
@@ -1567,7 +1481,7 @@ function receiptView() {
       <div class="wrap-narrow">
         <div class="result-head">
           <div>
-            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 05</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
+            <div class="result-head__meta"><span class="chip chip--accent">무료 놀이터 04</span><span class="chip">${esc(formatBirthLabel(state.chart))}</span></div>
             <h1>내 돈은 어디로 새고 있나</h1>
           </div>
         </div>
@@ -1606,22 +1520,6 @@ function handlePlayCharmSubmit(form) {
   setTimeout(() => toast(`${test.dayMaster.ko}일간 · 매력살 ${r ? r.count : 0}개를 찾았어요.`, 3200), 160);
 }
 
-function handlePlaySipsungSubmit(form) {
-  const profile = readBirthForm(form);
-  const test = computeChart(profile);
-  if (!test.ok) {
-    toast(test.errors[0] || '입력값을 확인해 주세요.');
-    return;
-  }
-  state.data.profile = profile;
-  state.data.createdAt = state.data.createdAt || new Date().toISOString();
-  save();
-  syncCharts();
-  render();
-  const r = sipsungNature(state.chart);
-  setTimeout(() => toast(`${test.dayMaster.ko}일간 · 타고난 십성 ${r ? r.items.length : 0}가지를 골랐어요.`, 3200), 160);
-}
-
 function handlePlayReceiptSubmit(form) {
   const profile = readBirthForm(form);
   const test = computeChart(profile);
@@ -1638,17 +1536,45 @@ function handlePlayReceiptSubmit(form) {
   setTimeout(() => toast(r ? `1위는 ${r.top.short} ${r.top.percent}% · 탕진 경보 ${r.leak.step}단계` : '영수증을 뽑지 못했어요.', 3400), 160);
 }
 
-function handlePlayNoteSubmit(form) {
+function handlePlayLoveSubmit(form) {
   const fd = new FormData(form);
-  state.play.note.name = String(fd.get('noteName') || '').trim().slice(0, 16);
-  state.play.note.done = true;
+  const situation = String(fd.get('situation') || 'flirting') === 'fight' ? 'fight' : 'flirting';
+  const withPartner = !!fd.get('useBirth');
+  const birth = {
+    year: String(fd.get('partnerYear') || '').trim(),
+    month: String(fd.get('partnerMonth') || '').trim(),
+    day: String(fd.get('partnerDay') || '').trim(),
+  };
+  let partnerChart = null;
+  if (withPartner) {
+    const y = Number(birth.year);
+    const m = Number(birth.month);
+    const d = Number(birth.day);
+    const dt = new Date(y, m - 1, d);
+    if (!birth.year || !birth.month || !birth.day || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+      toast('상대 생년월일을 다시 확인해 주세요. 없는 날짜예요.');
+      return;
+    }
+    /* 앱 정본과 같은 상대 명식 — 양력 · 시간 모름 · 여성 기준 (server/src/actions.ts playLoveChart) */
+    partnerChart = computeChart({
+      calendar: 'solar', year: y, month: m, day: d,
+      hour: 12, minute: 0, timeUnknown: true, gender: 'female', leap: false,
+    });
+    if (!partnerChart.ok) {
+      toast(partnerChart.errors[0] || '상대 생년월일을 다시 확인해 주세요. 없는 날짜예요.');
+      return;
+    }
+  }
+  state.play.love = {
+    situation,
+    withPartner,
+    birth,
+    result: loveChart({ situation, myChart: state.chart, partnerChart }),
+  };
   render();
   setTimeout(() => {
-    const el = document.querySelector('.note-paper');
-    if (!el) return;
-    /* 쪽지 카드가 머리말(고정 헤더) 바로 아래에서 시작하게 — 제목이 헤더에 가리지 않게 */
-    const top = el.getBoundingClientRect().top + window.scrollY - 76;
-    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    const el = document.getElementById('love-result');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 120);
 }
 
@@ -1728,10 +1654,6 @@ function openXShare(text, link = '') {
 }
 
 function playCopyText(kind) {
-  if (kind === 'note' || kind === 'insta') {
-    const n = secretNote({ name: state.play.note.name, chart: state.chart });
-    return kind === 'insta' ? n.instaText : n.shareText;
-  }
   if (kind === 'signal') {
     const r = currentSignal();
     return r ? r.shareText : '';
@@ -1751,16 +1673,6 @@ function playCopyText(kind) {
       found.length ? `매력살 — ${found.join(' · ')}` : '매력살 0개 — 대신 오래 봐야 아는 매력',
       '',
       '@3f.zanie #사주보는3층다락방 #매력살',
-    ].join('\n');
-  }
-  if (kind === 'sipsung') {
-    const r = sipsungNature(state.chart);
-    if (!r) return '';
-    return [
-      '✨ 타고난 십성 성향',
-      ...r.items.map((it) => `${it.name}(${it.seat}) — ${it.title}`),
-      '',
-      '@3f.zanie #사주보는3층다락방 #십성',
     ].join('\n');
   }
   return '';
@@ -1808,30 +1720,6 @@ function playCardData(kind) {
       sals: r.items
         .filter((i) => SAL_CORE.includes(i.key))
         .map((i) => ({ name: i.name, found: i.found, line: salOneLine(i) })),
-    };
-  }
-  if (kind === 'sipsung') {
-    const r = sipsungNature(state.chart);
-    if (!r) return null;
-    return {
-      dayStem: r.dayStem,
-      items: r.items.map((it) => ({ name: it.name, seat: it.seat, title: it.title, first: it.first })),
-    };
-  }
-  if (kind === 'note') {
-    const n = secretNote({ name: state.play.note.name, chart: state.chart });
-    return {
-      shortDate: n.shortDate,
-      nick: n.nick,
-      ganji: n.ganji,
-      color: n.color,
-      colorHex: n.colorHex,
-      colorReason: n.colorReason,
-      animal: n.animal,
-      animalLine: n.animalLine,
-      avoidPhrase: n.avoidPhrase,
-      avoidWhy: n.avoidWhy,
-      relationText: n.relationText,
     };
   }
   if (kind === 'signal') {
@@ -3360,9 +3248,8 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'partner') handlePartnerSubmit(form);
   if (form.dataset.form === 'bias') handleBiasSubmit(form);
   if (form.dataset.form === 'play-charm') handlePlayCharmSubmit(form);
-  if (form.dataset.form === 'play-sipsung') handlePlaySipsungSubmit(form);
   if (form.dataset.form === 'play-receipt') handlePlayReceiptSubmit(form);
-  if (form.dataset.form === 'play-note') handlePlayNoteSubmit(form);
+  if (form.dataset.form === 'play-love') handlePlayLoveSubmit(form);
   if (form.dataset.form === 'play-signal') handlePlaySignalSubmit(form);
   if (form.dataset.form === 'jp-charm') handleJpCharmSubmit(form);
   if (form.dataset.form === 'jp-chemistry') handleJpChemistrySubmit(form);
@@ -3552,9 +3439,7 @@ document.addEventListener('click', (e) => {
 
   if (a === 'play-copy') {
     const kind = t.dataset.kind;
-    const msg = kind === 'insta'
-      ? '인스타용 문구를 복사했어요. 스토리나 피드에 붙여 넣어요.'
-      : kind === 'scenery'
+    const msg = kind === 'scenery'
         ? '풍경 공유 문구를 복사했어요.'
         : '결과를 복사했어요. 붙여넣기만 하면 돼요.';
     copyText(playCopyText(kind), msg);
@@ -5132,11 +5017,12 @@ function route() {
   if (path.startsWith('/product/')) return { name: 'product', id: path.split('/')[2] };
   if (path === '/play') return { name: 'play' };
   if (path === '/play/charm') return { name: 'play-charm' };
-  if (path === '/play/sipsung') return { name: 'play-sipsung' };
-  if (path === '/play/note') return { name: 'play-note' };
   if (path === '/play/signal') return { name: 'play-signal' };
+  if (path === '/play/love') return { name: 'play-love' };
   if (path === '/play/scenery') return { name: 'play-scenery' };
   if (path === '/play/receipt') return { name: 'play-receipt' };
+  /* 삭제된 놀이터 주소로 직접 들어오면 놀이터 목록으로 돌린다 */
+  if (path.startsWith('/play/')) return { name: 'play' };
   if (path === '/jp') return { name: 'jp' };
   if (path === '/jp/charm') return { name: 'jp-charm' };
   if (path === '/jp/play') return { name: 'jp-play' };
@@ -5186,9 +5072,8 @@ function render() {
   if (r.name === 'product') view.innerHTML = productView(r.id);
   else if (r.name === 'play') view.innerHTML = playHubView();
   else if (r.name === 'play-charm') view.innerHTML = charmView();
-  else if (r.name === 'play-sipsung') view.innerHTML = sipsungView();
-  else if (r.name === 'play-note') view.innerHTML = noteView();
   else if (r.name === 'play-signal') view.innerHTML = signalView();
+  else if (r.name === 'play-love') view.innerHTML = loveView();
   else if (r.name === 'play-scenery') view.innerHTML = sceneryView();
   else if (r.name === 'play-receipt') view.innerHTML = receiptView();
   else if (r.name === 'jp') view.innerHTML = jpHubView();

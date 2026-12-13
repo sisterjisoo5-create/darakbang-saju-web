@@ -31,11 +31,9 @@ const SANS = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFo
 
 const KIND_META = {
   charm: { no: '—', label: 'CHARM · 매력살', title: '내 사주 매력살 뜯어보기', name: '매력살' },
-  sipsung: { no: '01', label: 'SIPSUNG · 타고난 십성', title: '타고난 십성 성향', name: '타고난 십성' },
-  note: { no: '02', label: 'LETTER · 비밀 쪽지', title: '자니의 다락방 비밀 쪽지', name: '비밀 쪽지' },
-  signal: { no: '03', label: 'SIGNAL · 찐심 판독', title: '일주 기반 찐심·밀당 판독기', name: '찐심 판독' },
-  scenery: { no: '04', label: 'SCENERY · 풍경', title: '자니의 다락방 풍경 심리테스트', name: '풍경' },
-  receipt: { no: '05', label: 'RECEIPT · 돈 새는 구멍', title: "사주 '돈 새는 구멍' 영수증", name: '돈 영수증' },
+  signal: { no: '01', label: 'SIGNAL · 찐심 판독', title: '일주 기반 찐심·밀당 판독기', name: '찐심 판독' },
+  scenery: { no: '03', label: 'SCENERY · 풍경', title: '자니의 다락방 풍경 심리테스트', name: '풍경' },
+  receipt: { no: '04', label: 'RECEIPT · 돈 새는 구멍', title: "사주 '돈 새는 구멍' 영수증", name: '돈 영수증' },
 };
 
 /* ────────────────────────────────────────────
@@ -301,116 +299,7 @@ function drawCharm(ctx, data) {
 }
 
 /* ────────────────────────────────────────────
-   01 타고난 십성 성향
-   ──────────────────────────────────────────── */
-
-function drawSipsung(ctx, data) {
-  drawCreamPanel(ctx);
-  const x = PANEL.x + 56;
-  const inner = PANEL.w - 112;
-
-  text(ctx, 'SIPSUNG · 타고난 십성 성향', x, PANEL.y + 52, {
-    size: 21, color: MUTED, maxWidth: inner,
-  });
-  text(ctx, `${data.dayStem || ''}일간의 원국 — 힘이 센 자리부터 최대 세 가지`, x, PANEL.y + 92, {
-    size: 30, serif: true, color: INK, maxWidth: inner, maxLines: 1,
-  });
-
-  hairline(ctx, x, PANEL.y + 152, inner);
-
-  const items = data.items || [];
-  let y = PANEL.y + 190;
-  items.slice(0, 3).forEach((it, idx) => {
-    text(ctx, it.name, x, y, { size: 40, serif: true, color: INK, maxWidth: inner - 150, maxLines: 1 });
-    pill(ctx, it.seat || '', x + inner - 108, y + 8, { bg: GOLD, fg: '#20180a', size: 19 });
-    text(ctx, it.title || '', x, y + 54, { size: 30, serif: true, color: INK, maxWidth: inner, maxLines: 1 });
-    text(ctx, it.first || '', x, y + 104, { size: 24, color: INK_SOFT, maxWidth: inner, lineHeight: 1.5, maxLines: 2 });
-    if (idx < items.length - 1) hairline(ctx, x, y + 196, inner);
-    y += 220;
-  });
-
-  ctx.fillStyle = 'rgba(230, 195, 120, 0.18)';
-  roundRect(ctx, x - 8, PANEL.y + 858, inner + 16, 108, 18);
-  ctx.fill();
-  text(ctx, '타고난 성향 3가지 — 이 십성이 언제 연애·재물로 터지는지는 990원 리포트에서 이어 읽어요.', x + 20, PANEL.y + 882, {
-    size: 25, serif: true, color: INK, maxWidth: inner - 40, lineHeight: 1.55, maxLines: 2,
-  });
-}
-
-/* ────────────────────────────────────────────
-   02 비밀 쪽지
-   ──────────────────────────────────────────── */
-
-function drawNote(ctx, data) {
-  drawCreamPanel(ctx);
-  const x = PANEL.x + 58;
-  const inner = PANEL.w - 116;
-
-  text(ctx, '다락방 비밀 쪽지', x, PANEL.y + 54, { size: 24, serif: true, color: '#6f5a2c', maxWidth: inner - 220, maxLines: 1 });
-  ctx.textAlign = 'right';
-  text(ctx, data.shortDate || '', x + inner, PANEL.y + 60, { size: 21, color: MUTED, maxWidth: 220, align: 'right' });
-  ctx.textAlign = 'left';
-
-  text(ctx, data.nick ? `${data.nick}에게` : '오늘의 너에게', x, PANEL.y + 108, { size: 44, serif: true, color: INK, maxWidth: inner, maxLines: 1 });
-  text(ctx, `다락방의 자니가 · 오늘의 일진 ${data.ganji || ''} · ${data.relationText || ''}`, x, PANEL.y + 168, {
-    size: 22, color: MUTED, maxWidth: inner, lineHeight: 1.5, maxLines: 2,
-  });
-
-  hairline(ctx, x, PANEL.y + 232, inner);
-
-  /* 행운의 색 */
-  let y = PANEL.y + 264;
-  text(ctx, '행운의 색', x, y, { size: 20, color: '#8a7440', maxWidth: inner });
-  ctx.save();
-  ctx.fillStyle = data.colorHex || GOLD;
-  ctx.beginPath();
-  ctx.arc(x + 18, y + 66, 17, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(27, 36, 64, 0.16)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.restore();
-  text(ctx, data.color || '', x + 48, y + 40, { size: 40, serif: true, color: INK, maxWidth: inner - 48, maxLines: 1 });
-  text(ctx, data.colorReason || '', x, y + 100, { size: 23, color: INK_SOFT, maxWidth: inner, lineHeight: 1.5, maxLines: 2 });
-
-  hairline(ctx, x, PANEL.y + 424, inner);
-
-  /* 행운의 띠 */
-  y = PANEL.y + 452;
-  text(ctx, '행운의 띠', x, y, { size: 20, color: '#8a7440', maxWidth: inner });
-  text(ctx, `${data.animal || ''}띠`, x, y + 36, { size: 40, serif: true, color: INK, maxWidth: inner, maxLines: 1 });
-  text(ctx, data.animalLine || '', x, y + 98, { size: 23, color: INK_SOFT, maxWidth: inner, lineHeight: 1.5, maxLines: 2 });
-
-  hairline(ctx, x, PANEL.y + 588, inner);
-
-  /* 피해야 할 한 마디 */
-  y = PANEL.y + 616;
-  text(ctx, '피해야 할 한 마디', x, y, { size: 20, color: '#8a7440', maxWidth: inner });
-  text(ctx, data.avoidPhrase || '', x, y + 38, { size: 38, serif: true, color: ROSE, maxWidth: inner, lineHeight: 1.45, maxLines: 2 });
-  text(ctx, data.avoidWhy || '', x, y + 134, { size: 23, color: INK_SOFT, maxWidth: inner, lineHeight: 1.5, maxLines: 3 });
-
-  /* 도장 — 화면과 같은 '자니 드림' */
-  const sx = x + inner - 74;
-  const sy = PANEL.y + PANEL.h - 150;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(150, 60, 40, 0.45)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(sx, sy, 50, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(150, 60, 40, 0.72)';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  setFont(ctx, 22, { serif: true });
-  ctx.fillText('자니', sx, sy - 13);
-  ctx.fillText('드림', sx, sy + 14);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.restore();
-}
-
-/* ────────────────────────────────────────────
-   03 찐심 판독
+   01 찐심 판독
    ──────────────────────────────────────────── */
 
 function drawSignal(ctx, data) {
@@ -451,7 +340,7 @@ function drawSignal(ctx, data) {
 }
 
 /* ────────────────────────────────────────────
-   04 풍경 — 스티커 선화
+   03 풍경 — 스티커 선화
    ──────────────────────────────────────────── */
 
 const STAGE = { x: PANEL.x + 52, y: PANEL.y + 46, w: PANEL.w - 104, h: 480 };
@@ -680,7 +569,7 @@ function drawScenery(ctx, data) {
 }
 
 /* ────────────────────────────────────────────
-   05 돈 새는 구멍 영수증 — 톱니 종이 + 항목별 % 바
+   04 돈 새는 구멍 영수증 — 톱니 종이 + 항목별 % 바
    ──────────────────────────────────────────── */
 
 const RC = { x: 96, y: 250, w: 888, h: 965 };
@@ -835,7 +724,7 @@ export const PLAY_IMAGE = { width: W, height: H };
 
 /**
  * 결과 카드 한 장을 PNG dataURL 로 그린다 (동기).
- * @param {'charm'|'sipsung'|'note'|'signal'|'scenery'} kind
+ * @param {'charm'|'signal'|'scenery'|'receipt'} kind
  * @param {object} data 화면과 같은 계산 결과 값
  * @returns {{url:string,name:string,title:string,width:number,height:number}}
  */
@@ -850,8 +739,6 @@ export function renderPlayCard(kind, data = {}) {
   drawNight(ctx, `${kind}${data.score || ''}${data.shortDate || ''}`);
   drawHeader(ctx, kind);
   if (kind === 'charm') drawCharm(ctx, data);
-  else if (kind === 'sipsung') drawSipsung(ctx, data);
-  else if (kind === 'note') drawNote(ctx, data);
   else if (kind === 'signal') drawSignal(ctx, data);
   else if (kind === 'receipt') drawReceipt(ctx, data);
   else drawScenery(ctx, data);
