@@ -51,14 +51,17 @@ test('오행 온도 — 긴 설명 박스와 부족한/강한 기운 안내 박�
   assert.ok(mainJs.includes('${ohaengBarsHTML(chart)}'));
 });
 
-test('12띠 × 일주 동물 — 앱 정본 긴 풀이 + 하단 멘트·버튼 정리 (2026-12-13 시연 님 지시)', () => {
+test('12띠 × 일주 동물 — 앱 WonyoukCard 구조 복구 + 하단 멘트·버튼 정리 (2026-12-13 시연 님 긴급 수정)', () => {
   const zi = ziBlock();
-  // 짧은 요약(찔리는 내 특징 셋) 대신 앱 첫 배너 긴 합쇼체 풀이를 연결한다
+  // 앱 WonyoukCard 구조: call 아래 poke 4개 불릿 + 남이 보는 나/진짜 나 2칸 박스
   assert.ok(!zi.includes('찔리는 내 특징 셋'), '짧은 요약 라벨이 남지 않는다');
-  assert.ok(!zi.includes('zi-ilju__poke'), '짧은 요약 목록이 남지 않는다');
-  assert.ok(zi.includes("buildPaidReport('zodiac-ilju'"), '앱 정본 빌더(webreport-app.js secZodiac)를 재활용한다');
-  assert.ok(zi.includes('banner.blocks.slice(1).map(renderBlock)'), '첫 배너 2~4번째 블록(4번째 항목 포함)을 그대로 렌더링한다');
-  assert.ok(zi.includes('class="zi-long"'), '긴 풀이 영역이 있다');
+  assert.ok(zi.includes('class="zi-ilju__poke"'), 'poke 불릿 목록이 있다');
+  assert.ok(zi.includes('ij.poke.map'), 'poke 4줄(4번째 항목 포함)을 그대로 출력한다');
+  assert.ok(zi.includes('class="zi-ilju__pair"'), 'seen/real 2칸 박스가 있다');
+  assert.ok(zi.includes('${esc(ij.seen)}') && zi.includes('${esc(ij.real)}'), 'seen·real을 그대로 보여 준다');
+  // 유료 리포트 첫 배너 문단은 무료 카드에 넣지 않는다
+  assert.ok(!zi.includes("buildPaidReport('zodiac-ilju'"), '유료 빌더 longHTML이 남지 않는다');
+  assert.ok(!zi.includes('zi-long'), '긴 풀이 영역이 남지 않는다');
   // 삭제 3종: 공유용 이미지 저장 버튼·카톡 안내·반전 모습 멘트
   assert.ok(!zi.includes('공유용 이미지 저장'), '공유용 이미지 저장 버튼 삭제');
   assert.ok(!zi.includes('카톡·인스타에 올릴 한 장'), '카톡 안내 문구 삭제');

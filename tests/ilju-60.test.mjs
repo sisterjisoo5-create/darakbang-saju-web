@@ -22,13 +22,13 @@ test('60일주 — 60갑자 순서 그대로 60개가 모두 있다', () => {
   assert.equal(new Set(ILJU_KEYS).size, 60, '중복 키 없음');
 });
 
-test('60일주 — 별명·캐치프레이즈·찔리는 특징 3가지·겉과 속이 빈칸 없이 들어 있다', () => {
+test('60일주 — 별명·캐치프레이즈·찔리는 특징 4가지·겉과 속이 빈칸 없이 들어 있다', () => {
   for (const key of GANJI_60) {
     const e = ILJU_60[key];
     assert.ok(e, `${key} 일주가 없다`);
     assert.ok(e.nick.length >= 3 && e.nick.length <= 16, `${key} 별명 길이 ${e.nick}`);
     assert.ok(e.call.length >= 10, `${key} 캐치프레이즈 ${e.call}`);
-    assert.equal(e.poke.length, 3, `${key} 특징 ${e.poke.length}가지`);
+    assert.equal(e.poke.length, 4, `${key} 특징 ${e.poke.length}가지`);
     for (const line of e.poke) {
       assert.ok(line.length >= 18, `${key} 특징이 너무 짧다: ${line}`);
       assert.ok(!/[<>]/.test(line), `${key} 태그 문자 금지: ${line}`);
@@ -62,10 +62,10 @@ test('60일주 — 문장이 서로 겹치지 않는다 (같은 말 복붙 금�
   }
 });
 
-test('60일주 — 점잖은 설명이 아니라 팩폭·공감 톤이다', () => {
+test('60일주 — 앱 정본 합쇼체 긴 풀이 톤이다 (2026-12-13 동기화)', () => {
   const text = GANJI_60.map((k) => [ILJU_60[k].call, ...ILJU_60[k].poke, ILJU_60[k].seen, ILJU_60[k].real].join(' ')).join(' ');
-  // 일상어·구어 결 (존댓말 + 생활 장면)
-  for (const word of ['해요', '거예요', '있어요', '는데', '카톡', '약속', '사람']) {
+  // 합쇼체 어미 변주 + 생활 장면 일상어
+  for (const word of ['입니다', '셈이죠', '니까요', '거든요', '카톡', '약속', '사람']) {
     assert.ok(text.includes(word), `구어 표현이 없다: ${word}`);
   }
   // 옛 카드의 점잖은 소개 문구가 그대로 남아 있지 않다
@@ -80,7 +80,7 @@ test('60일주 — 실제 명식의 일주가 그 사람의 소개글로 연결�
   assert.equal(r.ilju.ko, '정축');
   assert.equal(r.ilju.han, '丁丑');
   assert.equal(r.ilju.nick, '외양간의 촛불');
-  assert.equal(r.ilju.poke.length, 3);
+  assert.equal(r.ilju.poke.length, 4);
   assert.equal(ILJU_60['정축'].seen, r.ilju.seen);
 });
 
@@ -104,7 +104,7 @@ test('60일주 — 60일을 돌면 60개 일주가 하나씩 다 나온다', () 
   assert.equal(seen.size, 60, `60일 동안 나온 일주 ${seen.size}종`);
 });
 
-test('무료 카드 — 별명·캐치프레이즈 + 앱 정본 긴 풀이, 공유 저장 버튼은 삭제 (2026-12-13 시연 님 지시)', () => {
+test('무료 카드 — 별명·캐치프레이즈 + poke 4불릿 + seen/real 2칸 박스, 공유 저장 버튼은 삭제 (2026-12-13 시연 님 긴급 수정)', () => {
   const start = mainJs.indexOf('function zodiacIljuHTML');
   const end = mainJs.indexOf('/** 자미두수 슬림 카드');
   assert.ok(start > 0 && end > start, 'zodiacIljuHTML 블록을 찾을 수 있다');
@@ -113,10 +113,15 @@ test('무료 카드 — 별명·캐치프레이즈 + 앱 정본 긴 풀이, 공�
   assert.ok(block.includes('id="zodiac-share"'), '공유 캡처 대상 카드');
   assert.ok(block.includes('zi-teaser__nick'), '별명 자리');
   assert.ok(block.includes('zi-ilju__call'), '캐치프레이즈 자리');
-  // 짧은 요약 대신 앱 정본 첫 배너 긴 풀이(남이 보는 나·진짜 나 포함)를 연결한다
-  assert.ok(!block.includes('zi-ilju__poke'), '찔리는 특징 짧은 목록 삭제');
-  assert.ok(block.includes("buildPaidReport('zodiac-ilju'"), '앱 정본 빌더 연결');
-  assert.ok(block.includes('class="zi-long"'), '긴 풀이 영역');
+  // 앱 WonyoukCard 구조: call 아래 poke 4개 불릿 + 남이 보는 나/진짜 나 2칸 박스
+  assert.ok(block.includes('class="zi-ilju__poke"'), 'poke 불릿 목록');
+  assert.ok(block.includes('ij.poke.map'), 'poke 4줄을 그대로 출력');
+  assert.ok(block.includes('class="zi-ilju__pair"'), 'seen/real 2칸 박스');
+  assert.ok(block.includes('남이 보는 나') && block.includes('${esc(ij.seen)}'), '왼쪽 남이 보는 나 = seen');
+  assert.ok(block.includes('진짜 나') && block.includes('${esc(ij.real)}'), '오른쪽 진짜 나 = real');
+  // 유료 리포트 첫 배너 문단은 무료 카드에 넣지 않는다
+  assert.ok(!block.includes("buildPaidReport('zodiac-ilju'"), '유료 빌더 longHTML 삭제');
+  assert.ok(!block.includes('zi-long'), '긴 풀이 영역 삭제');
   // 공유용 이미지 저장 버튼·안내·반전 멘트 삭제, 전체 명판 보기
   assert.ok(!block.includes('data-action="save-zodiac"'), '공유용 이미지 저장 버튼 삭제');
   assert.ok(!block.includes('공유용 이미지 저장'), '버튼 문구 삭제');
@@ -128,8 +133,9 @@ test('무료 카드 — 별명·캐치프레이즈 + 앱 정본 긴 풀이, 공�
 
   // 화면 스타일
   assert.match(css, /\.zi-teaser__nick\s*\{[^}]*font-family:\s*var\(--serif\)/);
-  assert.match(css, /\.zi-long > p\s*\{[^}]*line-height:/);
-  assert.ok(!css.includes('.zi-ilju__poke'), '삭제된 목록 CSS도 남지 않는다');
+  assert.match(css, /\.zi-ilju__poke li\s*\{[^}]*line-height:/);
+  assert.match(css, /\.zi-ilju__pair\s*\{[^}]*grid-template-columns:\s*repeat\(2, 1fr\)/);
+  assert.ok(!css.includes('.zi-long'), '삭제된 긴 풀이 CSS도 남지 않는다');
   assert.ok(!css.includes('.zi-card__actions'), '삭제된 버튼 줄 CSS도 남지 않는다');
 });
 

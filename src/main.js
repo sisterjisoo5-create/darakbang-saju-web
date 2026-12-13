@@ -2229,8 +2229,10 @@ function tempScaleHTML(chart) {
   <div class="temp-legend"><span>6°C · 차분하고 서늘</span><span>25°C · 온화</span><span>38°C · 뜨겁고 직진</span></div>`;
 }
 
-/** 12띠 × 일주 동물 — 무료 카드. 앱 정본(webreport-app.js secZodiac) 첫 배너의
-    긴 합쇼체 풀이를 그대로 보여 준다 (남이 보는 나·진짜 나 + 관계·오행 문단까지).
+/** 12띠 × 일주 동물 — 무료 카드. 앱 WonyoukCard와 같은 구조:
+    겉·속 원형 캐릭터 + 별칭 + 겉/속 한 줄 → 일주 call 아래 poke 4개 불릿
+    → 남이 보는 나(seen) / 진짜 나(real) 2칸 박스 → 전체 명판 보기.
+    유료 리포트 첫 배너 문단은 이 카드에 넣지 않는다 (2026-12-13 시연 님 긴급 수정).
     나머지 배너(연애·강점·일과 돈·시너지)는 990원 상품에서 열린다 — 게이트 유지. */
 function zodiacIljuHTML(chart) {
   const zi = zodiacIljuReading(chart);
@@ -2238,10 +2240,6 @@ function zodiacIljuHTML(chart) {
   const product = productById('zodiac-ilju');
   const dayAnimal = zi.day.animal;
   const ij = zi.ilju;
-  /* 앱 첫 배너 블록: [oneline(겉은 …, 속은 …), jami(남이 보는 나·진짜 나), p(관계), p(오행)]
-     oneline은 카드의 zi-teaser__line과 같은 문장이라 빼고 나머지 3블록(4번째 항목 포함)을 렌더링한다. */
-  const banner = buildPaidReport('zodiac-ilju', chart, { jami: state.jami }).sections[0];
-  const longHTML = banner ? banner.blocks.slice(1).map(renderBlock).join('') : '';
   return `
           <h3>12띠 × 일주 동물</h3>
           <div class="zi-teaser zi-card" id="zodiac-share" data-capture-card>
@@ -2263,10 +2261,22 @@ function zodiacIljuHTML(chart) {
                 ? `<div class="zi-ilju">
               <p class="zi-ilju__ganji">${esc(ij.ko)}(${esc(ij.han)}) 일주 · ${esc(zi.title)}</p>
               <p class="zi-ilju__call">${esc(ij.call)}</p>
+              <ul class="zi-ilju__poke">
+                ${ij.poke.map((p) => `<li><span aria-hidden="true">•</span><span>${esc(p)}</span></li>`).join('')}
+              </ul>
+              <div class="zi-ilju__pair">
+                <div class="zi-ilju__box">
+                  <p class="zi-ilju__box-label">남이 보는 나</p>
+                  <p class="zi-ilju__box-text">${esc(ij.seen)}</p>
+                </div>
+                <div class="zi-ilju__box">
+                  <p class="zi-ilju__box-label">진짜 나</p>
+                  <p class="zi-ilju__box-text">${esc(ij.real)}</p>
+                </div>
+              </div>
             </div>`
                 : ''
             }
-            <div class="zi-long">${longHTML}</div>
             <div class="zi-teaser__cta" data-capture-skip>
               ${
                 preview.active

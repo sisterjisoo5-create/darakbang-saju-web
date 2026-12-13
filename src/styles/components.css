@@ -180,9 +180,6 @@
 .zi-teaser__q { font-size: 21px; color: var(--gold); opacity: 0.9; }
 .zi-teaser__nick { text-align: center; font-family: var(--serif); font-size: 22px; line-height: 1.35; color: var(--gold); margin: 14px 0 0; }
 .zi-teaser__line { text-align: center; font-family: var(--serif); font-size: 18px; font-weight: 700; line-height: 1.5; color: var(--ink); margin: 12px 0 7px; }
-.zi-long { margin-top: 14px; text-align: left; }
-.zi-long > p { font-size: 13.5px; line-height: 1.85; color: var(--text-dim); margin: 12px 0 0; }
-.zi-long .rp-box { margin-top: 0; }
 .zi-teaser__cta { display: flex; justify-content: center; margin-top: 14px; }
 .zi-teaser__note { text-align: center; font-size: 11px; color: var(--text-mute); margin-top: 9px; }
 
@@ -191,7 +188,15 @@
 .zi-ilju { margin: 15px 0 2px; padding-top: 15px; border-top: 1px dashed rgba(230, 195, 120, 0.22); }
 .zi-ilju__ganji { text-align: center; font-size: 10.5px; letter-spacing: 0.08em; color: var(--text-mute); }
 .zi-ilju__nick { text-align: center; font-family: var(--serif); font-size: 21px; line-height: 1.35; color: var(--gold); margin: 7px 0 3px; }
-.zi-ilju__call { text-align: center; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.zi-ilju__call { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--ink); }
+.zi-ilju__poke { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; }
+.zi-ilju__poke li { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.75; color: var(--text-dim); margin-top: 6px; }
+.zi-ilju__poke li:first-child { margin-top: 0; }
+.zi-ilju__poke li > span:first-child { flex: none; font-weight: 700; color: var(--gold); }
+.zi-ilju__pair { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; text-align: left; }
+.zi-ilju__box { border-radius: 14px; border: 1px solid rgba(230, 195, 120, 0.18); background: rgba(245, 239, 226, 0.03); padding: 10px 12px; }
+.zi-ilju__box-label { font-size: 11px; font-weight: 700; color: var(--text-mute); }
+.zi-ilju__box-text { margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--ink); }
 
 /* 자미두수 슬림 — 명궁·복덕궁·부처궁 */
 .jami3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 4px 0 12px; }
