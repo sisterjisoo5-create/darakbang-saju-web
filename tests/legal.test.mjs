@@ -149,7 +149,7 @@ test('② 구슬로 결제 가능한 상품 12종 — 직업 · 이직운 포함
   assert.match(BEAD_USABLE, /12종/);
 });
 
-test('이용약관 제4조·제7조 — 현행 12종과 무료 놀이터, 중복 괄호 없음 (2026-12-13)', () => {
+test('이용약관 제4조·제7조·구슬 충전 모달 — 현행 12종과 무료 놀이터, 중복 괄호 없음 (2026-12-13·14)', () => {
   assert.equal(
     section(TERMS, '제4조').body[0],
     '1. 회사는 다음의 서비스를 제공합니다. ① 무료 사주 맛보기(원국·오행·12띠·자미두수 명궁 요약, 오늘의 운세, 무료 놀이터) ② 정통 사주 해설 ③ 1:1 사주 궁합 ④ 최애궁합 ⑤ 12띠 × 일주동물 ⑥ 신년 운세 ⑦ 10년 대운 풀이 ⑧ 연애운·사랑운 ⑨ 재회운 ⑩ 재물운 ⑪ 직업·이직운 ⑫ 자미두수 심층 ⑬ 평생 종합 리포트.',
@@ -157,6 +157,10 @@ test('이용약관 제4조·제7조 — 현행 12종과 무료 놀이터, 중복
   const payment = section(TERMS, '결제').body.join('\n');
   assert.ok(payment.includes(`${BEAD_USABLE_LIST} 등 사이트 내 모든 유료 사주 리포트에 사용할 수 있습니다.`));
   assert.equal(payment.includes('(연애운·재회운·재물운·자미두수 심층 포함)'), false);
+  // 구슬 충전 모달(main.js)도 같은 중복 괄호 없이 목록만 보여 준다 (2026-12-14)
+  const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.equal(mainJs.includes('(연애운·재회운·재물운·자미두수 심층 포함)'), false, '구슬 충전 모달 중복 괄호');
+  assert.ok(mainJs.includes('등 사이트 내 모든 유료 사주 리포트.</p>'), '구슬 충전 모달 상품 안내 문장');
 });
 
 test('④ 개인정보 처리의 위탁 — 결제 수탁자 주식회사 포트원(PortOne) 명시 (2026-11-30)', () => {

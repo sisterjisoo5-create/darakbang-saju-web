@@ -3158,7 +3158,7 @@ function renderModal() {
       body: `
         <div class="bead-info">
           <p><b>구슬이란?</b> ${esc(BEAD_PURPOSE)}</p>
-          <p><b>구슬로 결제 가능한 상품</b><br />${esc(BEAD_USABLE_LIST)} 등 사이트 내 모든 유료 사주 리포트(연애운·재회운·재물운·자미두수 심층 포함).</p>
+          <p><b>구슬로 결제 가능한 상품</b><br />${esc(BEAD_USABLE_LIST)} 등 사이트 내 모든 유료 사주 리포트.</p>
           <p><b>지금 무료인 상품</b><br />${esc(freeOpenNote())}</p>
           <p class="bead-info__valid">${esc(BEAD_VALIDITY)} 사용하지 않은 구슬도 단순 변심으로는 환불되지 않으며, 중복 결제·구슬 오충전 같은 결제 오류에 한해서만 환불됩니다.</p>
         </div>

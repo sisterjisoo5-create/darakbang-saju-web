@@ -1,7 +1,7 @@
-// 연애운 · 사랑운 — 결제일 기준 앞뒤 월별 인연 타이밍 (2026-11-22 시연 님 요청)
+// 연애운 · 사랑운 — 오늘 기준 앞뒤 월별 인연 타이밍 (2026-11-22 시연 님 요청)
 //
 //   · 월건(月建)은 절기 기준이다 — 1월은 전년도 술년의 축월, 2월이 인월.
-//   · 창은 결제일(오늘, 서울) 기준 지난 3개월 + 이번 달 + 앞으로 6개월 = 열 달.
+//   · 창은 오늘(서울) 기준 지난 3개월 + 이번 달 + 앞으로 6개월 = 열 달.
 //   · 달마다 배우자성(여자 관성 · 남자 재성)과 일지 합·충·형·파·원진으로 결을 정한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ test('월건 창 — 연도를 넘어가도 이어서 세운다', () => {
   assert.deepEqual(win.map((m) => m.ko), ['기해', '경자', '신축', '임인']);
 });
 
-test('연애 월별 인연 — 결제일 기준 지난 3개월 + 이번 달 + 앞으로 6개월', () => {
+test('연애 월별 인연 — 오늘 기준 지난 3개월 + 이번 달 + 앞으로 6개월', () => {
   const chart = computeChart(ME);
   const t = loveMonthTiming(chart, { now: NOW });
   assert.equal(LOVE_WINDOW.past, 3);
@@ -149,10 +149,10 @@ test('연애운 섹션 — 10년 대운 표는 그대로 두고 그 아래에 �
   assert.ok(texts.some((v) => v.includes('대운')), '대운 문단 유지');
   assert.ok(when.blocks.some((b) => b.t === 'table' && b.head[0] === '대운'), '대운 표 유지');
 
-  // ② 결제일 기준 앞뒤 월별 인연 — 그래프 + 짧은 목록 (어려운 말 없이)
+  // ② 오늘 기준 앞뒤 월별 인연 — 그래프 + 짧은 목록 (어려운 말 없이)
   const sub = when.blocks.find((b) => b.t === 'sub' && b.v.includes('2026년 8월 ~ 2027년 5월'));
   assert.ok(sub, '월별 인연 소제목');
-  const intro = when.blocks.find((b) => b.t === 'p' && b.v.includes('결제일(2026년 11월)'));
+  const intro = when.blocks.find((b) => b.t === 'p' && b.v.includes('오늘(2026년 11월)을 기준으로'));
   assert.ok(intro, '기준일 안내 문단');
   assert.ok(!intro.v.includes('월건'), '월건(月建) 같은 어려운 말은 빼기');
   const bar = when.blocks.find((b) => b.t === 'bar');
@@ -180,7 +180,7 @@ test('연애운 섹션 — 10년 대운 표는 그대로 두고 그 아래에 �
   assert.ok(iSub < iBar && iBar < when.blocks.findIndex((b) => b === list), '소제목 → 그래프 → 목록 순서');
 });
 
-test('연애운 전면 개편 — 생각·행동·끌림·식는 순간, 배우자궁 자미두수 명시, 처방 삭제', () => {
+test('연애운 전면 개편 — 생각·행동·끌림·식는 순간, 배우자 자리 자미두수 명시, 처방 삭제', () => {
   const chart = computeChart(ME);
   const sections = loveSections(chart, null, { now: NOW });
   const ids = sections.map((s) => s.id);
@@ -200,11 +200,11 @@ test('연애운 전면 개편 — 생각·행동·끌림·식는 순간, 배우�
   assert.ok(drawnText.includes('끌리는 사람'), '끌리는 사람 없음');
   assert.ok(drawnText.includes('마음이 식는 순간'), '식는 순간 없음');
 
-  // 배우자 자리 — 자미두수 출처 명시 + 배우자궁 설명, 말미 한 문장으로 마무리
+  // 배우자 자리 — 자미두수 출처 명시 + 배우자 자리 설명, 말미 한 문장으로 마무리
   const bu = sections.find((s) => s.id === 'lf-bu');
   const buText = bu.blocks.map((b) => (typeof b.v === 'string' ? b.v : '')).join(' ');
-  assert.ok(buText.includes('자미두수에서 가져왔어요'), '자미두수 출처 명시 없음');
-  assert.ok(buText.includes('배우자궁(부처궁)이란?') && buText.includes('12궁 중 세 번째 자리'), '배우자궁 설명 없음');
+  assert.ok(buText.includes('이 배우자 자리는 사주가 아니라 자미두수에서 읽는 내용입니다'), '자미두수 출처 명시 없음');
+  assert.ok(buText.includes('배우자 자리란?') && buText.includes('열두 자리 중') && buText.includes('평생 함께할 사람의 성격'), '배우자 자리 설명 없음');
   const last = sections[sections.length - 1];
   assert.equal(last.blocks[last.blocks.length - 1].t, 'q', '말미 한 문장 마무리 없음');
   assert.ok(last.blocks[last.blocks.length - 1].v.includes('사랑은 온도가 아니라 방향이에요'), '마무리 문장');
