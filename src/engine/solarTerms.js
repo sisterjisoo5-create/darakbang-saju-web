@@ -1,5 +1,9 @@
 // 24절기 (한국 만세력의 월 경계) — 검증된 라이브러리(lunar-javascript)의 절기 시각을 사용한다.
-// 절기 시각은 '한국 표준시 벽시계' 값으로 다루고, 비교는 Date.UTC 로 만든 동일 기준 ms 로 한다.
+// 라이브러리 절기 시각은 베이징 시간(UTC+8) 벽시계라, 한국 표준시 벽시계로 바꿔 쓴다.
+//   · 한국 표준시 오프셋은 시대별로 다르다 — 1912년 이전·1954~1961년 UTC+8:30,
+//     1987·1988년 서머타임 UTC+10, 그 외 UTC+9 (다락방 앱과 같은 기준).
+//   · 변환한 값도 '한국 표준시 벽시계'이므로 비교는 Date.UTC 로 만든 동일 기준 ms 로 한다.
+//     절기 경계 비교에는 출생 벽시계(표준시)를 그대로 쓰고, 진태양시 보정은 일주·시주에만 쓴다.
 
 import LunarJs from 'lunar-javascript';
 
@@ -44,6 +48,18 @@ function wallMs(y, m, d, h, mi, s) {
   return Date.UTC(y, m - 1, d, h, mi, s || 0);
 }
 
+/**
+ * 그 날짜의 한국 표준시 오프셋(분) — 베이징 시간과의 차이를 구할 때 쓴다.
+ * 1987·1988 서머타임(UTC+10), 1912년 이전·1954.3.21~1961.8.9 UTC+8:30, 그 외 UTC+9.
+ */
+export function koreaOffsetMinutes(y, m, d) {
+  const a = y * 10000 + m * 100 + d;
+  if ((a >= 19870510 && a <= 19871011) || (a >= 19880508 && a <= 19881009)) return 600; // 서머타임 UTC+10
+  if (a < 19120101) return 510; // UTC+8:30
+  if (a >= 19540321 && a < 19610810) return 510; // UTC+8:30
+  return 540; // UTC+9
+}
+
 /** 해당 연도 전후 3년치 절기를 합쳐 정렬해 돌려준다. */
 export function termsForYear(year) {
   if (cache.has(year)) return cache.get(year);
@@ -54,7 +70,10 @@ export function termsForYear(year) {
     for (const zh of ZH_NAMES) {
       const solar = table[zh];
       if (!solar || typeof solar.getYear !== 'function') continue;
-      const ms = wallMs(solar.getYear(), solar.getMonth(), solar.getDay(), solar.getHour(), solar.getMinute(), solar.getSecond());
+      // 베이징 벽시계 → 한국 벽시계. 예: 2026 입춘 베이징 04:02 → 한국 05:02.
+      const beijingMs = wallMs(solar.getYear(), solar.getMonth(), solar.getDay(), solar.getHour(), solar.getMinute(), solar.getSecond());
+      const ms = beijingMs + (koreaOffsetMinutes(solar.getYear(), solar.getMonth(), solar.getDay()) - 480) * 60000;
+      const kst = new Date(ms);
       const meta = TERM_META[zh];
       const key = `${meta.ko}-${ms}`;
       if (!map.has(key)) {
@@ -64,11 +83,11 @@ export function termsForYear(year) {
           type: meta.type,
           branch: meta.branch,
           ms,
-          y: solar.getYear(),
-          m: solar.getMonth(),
-          d: solar.getDay(),
-          h: solar.getHour(),
-          mi: solar.getMinute(),
+          y: kst.getUTCFullYear(),
+          m: kst.getUTCMonth() + 1,
+          d: kst.getUTCDate(),
+          h: kst.getUTCHours(),
+          mi: kst.getUTCMinutes(),
         });
       }
     }

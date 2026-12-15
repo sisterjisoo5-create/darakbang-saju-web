@@ -111,16 +111,19 @@ export function ohaengProfile(chars) {
 
 /** 대운 */
 export function computeDaewoon(chart) {
-  const { yearStem, yearBranch, monthStem, monthBranch, gender, birthMs } = chart;
+  const { yearStem, monthStem, monthBranch, gender, birthMs, birthWallMs, solarYear } = chart;
   const yang = STEMS[yearStem].yang;
   const forward = (yang && gender === 'male') || (!yang && gender === 'female');
+  // 절기까지의 거리는 출생 벽시계(표준시)와 절기 한국 벽시계로 잰다 — 진태양시 보정은 대운 계산에 쓰지 않는다.
+  const wall = birthWallMs ?? birthMs;
+  const termYear = solarYear ?? new Date(wall).getUTCFullYear();
   let diffMs;
   if (forward) {
-    const next = nextJieAfter(birthMs, new Date(birthMs).getUTCFullYear());
-    diffMs = next ? next.ms - birthMs : 30 * DAY_MS;
+    const next = nextJieAfter(wall, termYear);
+    diffMs = next ? next.ms - wall : 30 * DAY_MS;
   } else {
-    const prev = lastJieBefore(birthMs, new Date(birthMs).getUTCFullYear());
-    diffMs = prev ? birthMs - prev.ms : 30 * DAY_MS;
+    const prev = lastJieBefore(wall, termYear);
+    diffMs = prev ? wall - prev.ms : 30 * DAY_MS;
   }
   const days = diffMs / DAY_MS;
   const totalMonths = Math.max(1, Math.round(days * 4)); // 3일 = 1년 = 12개월 → 1일 = 4개월
@@ -304,16 +307,17 @@ export function computeChart(input, { now = new Date() } = {}) {
     h: cd.getUTCHours(), mi: cd.getUTCMinutes(),
   };
 
-  // 1) 년주 — 입춘 기준
-  let sajuYear = corrected.y;
-  const lichun = termByName('입춘', corrected.y);
-  if (lichun && birthMs < lichun.ms) sajuYear = corrected.y - 1;
+  // 1) 년주 — 입춘 시각 기준. 절기 경계는 출생 벽시계(표준시)와 절기 한국 벽시계를
+  // 그대로 비교한다 — 진태양시 보정은 일주·시주 전용 (다락방 앱과 같은 기준).
+  let sajuYear = solarDate.y;
+  const lichun = termByName('입춘', solarDate.y);
+  if (lichun && rawMs < lichun.ms) sajuYear = solarDate.y - 1;
   const yearStem = ((sajuYear - 4) % 10 + 10) % 10;
   const yearBranch = ((sajuYear - 4) % 12 + 12) % 12;
 
   // 2) 월주 — 절(節) 기준
-  let jie = lastJieBefore(birthMs, corrected.y);
-  if (!jie) jie = termByName('소한', corrected.y);
+  let jie = lastJieBefore(rawMs, solarDate.y);
+  if (!jie) jie = termByName('소한', solarDate.y);
   const monthBranch = jie.branch;
   const monthOrder = ((monthBranch - 2) % 12 + 12) % 12;
   const monthStem = (MONTH_STEM_BASE[yearStem % 5] + monthOrder) % 10;
@@ -367,12 +371,14 @@ export function computeChart(input, { now = new Date() } = {}) {
     ok: true,
     errors: [],
     input: { calendar, year, month, day, hour, minute, timeUnknown, gender, leap, trueSolar, yajasi },
+    gender, // 대운 방향(순행·역행)은 성별과 년간 음양으로 정해진다 — computeDaewoon 이 읽는다.
     solar: { ...solarDate },
     lunar: lunarDate,
     corrected,
     correctionMinutes: offset,
     yajasiApplied,
     birthMs,
+    birthWallMs: rawMs,
     solarYear: solarDate.y,
     yearStem, yearBranch, monthStem, monthBranch, dayStem, dayBranch,
     pillars,
