@@ -595,11 +595,7 @@ function productCardHTML(p, seasonal = false) {
         <div class="pcard__name">${esc(p.name)}</div>
         <div class="pcard__hook">${p.hook.map((l) => esc(l)).join('<br />')}</div>
         <div class="pcard__foot">
-          ${free
-            ? '<span class="pcard__free">전체 열람</span>'
-            : p.freeTag
-              ? `<span class="pcard__free">${esc(p.freeTag)}</span>`
-              : '<span class="pcard__free pcard__free--quiet">맛보기 무료</span>'}
+          ${free ? '<span class="pcard__free">전체 열람</span>' : '<span></span>'}
           ${free
             ? `<span class="pcard__price pcard__price--free"><s>${won(p.price)}</s>무료</span>`
             : `<span class="pcard__price">${won(p.price)}</span>`}
