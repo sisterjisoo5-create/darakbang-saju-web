@@ -2673,7 +2673,7 @@ function reunionInputView(product) {
         <div class="wrap">
           <div class="result-head">
             <div>
-              <div class="result-head__meta"><span class="chip chip--accent">재회운</span><span class="chip">${esc(product.freeTag || '일부는 무료')}</span></div>
+              <div class="result-head__meta"><span class="chip chip--accent">재회운</span></div>
               <h1>재회운을 볼 상대의 생년월일을 넣어 주세요</h1>
               <p>재회 온도는 두 사람의 사주를 겹쳐 읽습니다. 저장된 생년월일이 있으면 그대로 불러왔으니, 다른 사람과 보려면 상대 생년월일만 바꿔 주세요. 시간을 몰라도 괜찮아요.</p>
             </div>
@@ -2776,7 +2776,7 @@ function biasInputView(product) {
         <div class="wrap">
           <div class="result-head">
             <div>
-              <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span><span class="chip">${esc(product.freeTag || '일부는 무료')}</span></div>
+              <div class="result-head__meta"><span class="chip chip--accent">최애궁합</span></div>
               <h1>나와 최애의 생년월일을 확인해 주세요</h1>
               <p>최애의 여섯 글자로 최애 사용법부터 두 사람의 케미, 첫 만남의 기록까지 이어집니다. 저장된 생년월일이 있으면 그대로 불러왔으니, 다른 최애와 보려면 최애 이름과 생년월일만 바꿔 주세요. 태어난 시간을 몰라도 괜찮아요.</p>
             </div>

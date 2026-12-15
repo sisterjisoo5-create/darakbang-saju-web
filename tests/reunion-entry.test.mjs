@@ -37,8 +37,10 @@ test('재회운 입력 화면 — 내 생년월일 불러오기 + 상대 생년�
   assert.ok(input.includes('data-form="reunion"'), '재회운 전용 폼');
   assert.ok(input.includes('재회운 보기 →'), '재회운 보기 버튼');
   assert.ok(!input.includes('어떤 사이인가요?'), '관계 선택 제외');
+  // 입력 화면 머리말의 '일부는 무료' 칩은 2026-12-15 시연 님 지시로 삭제
   assert.equal(productById('reunion').freeTag, '일부는 무료');
-  assert.ok(input.includes("product.freeTag || '일부는 무료'"), '일부는 무료 배지');
+  assert.ok(!input.includes('일부는 무료'), '일부는 무료 칩 없음');
+  assert.ok(input.includes('<span class="chip chip--accent">재회운</span></div>'), '머리말은 상품 이름 칩 하나');
   const submit = mainJs.slice(mainJs.indexOf('function handleReunionSubmit'), mainJs.indexOf("document.addEventListener('submit'"));
   assert.ok(submit.includes('state.data.profile = me;'), '내 생년월일 저장');
   assert.ok(submit.includes('state.data.partner = partner;'), '상대 저장(궁합 공유 유지)');

@@ -43,9 +43,10 @@ test('최애궁합 입력 화면 — 내 생년월일 불러오기 + 최애 이�
   assert.ok(input.includes('최애궁합 보기 →'), '최애궁합 보기 버튼');
   assert.ok(!input.includes('어떤 사이인가요?'), '관계 선택 제외');
   assert.ok(!input.includes('COMPAT_RELATIONS'), '관계 선택 제외');
-  // 배지 '일부는 무료' 유지
+  // 입력 화면 머리말의 '일부는 무료' 칩은 2026-12-15 시연 님 지시로 삭제
   assert.equal(productById('bias').freeTag, '일부는 무료');
-  assert.ok(input.includes("product.freeTag || '일부는 무료'"), '일부는 무료 배지');
+  assert.ok(!input.includes('일부는 무료'), '일부는 무료 칩 없음');
+  assert.ok(input.includes('<span class="chip chip--accent">최애궁합</span></div>'), '머리말은 상품 이름 칩 하나');
   // 제출하면 나와 최애를 저장하고 결과 단계로 넘어간다 — 최애는 궁합 상대와 별도 저장칸
   const submit = mainJs.slice(mainJs.indexOf('function handleBiasSubmit'), mainJs.indexOf('function handleReunionSubmit'));
   assert.ok(submit.includes('state.data.profile = me;'), '내 생년월일 저장');
