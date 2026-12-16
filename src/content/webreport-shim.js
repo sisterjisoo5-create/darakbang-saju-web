@@ -6,7 +6,8 @@
 // (웹은 이미 계산된 chart/jami를 어댑터로 넘긴다). 호출되면 바로 터뜨린다.
 
 import { STEMS as WEB_STEMS, BRANCHES as WEB_BRANCHES } from '../engine/constants.js';
-import { sipsungOf, dayIndexFromDate } from '../engine/saju.js';
+import { sipsungOf, dayIndexFromDate, computeChart } from '../engine/saju.js';
+import { lunarToSolar as lunarToSolarKo, solarToLunar as solarToLunarKo } from '../engine/lunarKo.js';
 import { seoulNow } from '../engine/clock.js';
 
 /** 천간 한 글자 배열 — 앱 STEMS[stem] === '갑' */
@@ -34,9 +35,31 @@ export function kstToday() {
 export function computeDaewoon() {
   throw new Error('webreport-shim: computeDaewoon은 웹 경로에서 쓰지 않습니다 (chart.daewoon을 그대로 씁니다).');
 }
-export function lunarToSolar() {
-  throw new Error('webreport-shim: lunarToSolar는 웹 경로에서 쓰지 않습니다 (computeJami 결과를 그대로 씁니다).');
+export function lunarToSolar(y, m, d, leap = false) {
+  return lunarToSolarKo(y, m, d, leap);
 }
-export function solarToLunar() {
-  throw new Error('webreport-shim: solarToLunar는 웹 경로에서 쓰지 않습니다 (computeJami 결과를 그대로 씁니다).');
+export function solarToLunar(y, m, d) {
+  return solarToLunarKo(y, m, d);
+}
+
+/** 자미두수 기준 — 앱 engine.ts jamiBirthBasis와 동일 (2026-12-16 통일).
+    진태양시 보정 시각 23시 이후는 다음 날 음력(야자시), 윤달은 다음 달로 센다. */
+export function jamiBirthBasis(input) {
+  const chart = computeChart({
+    calendar: input.calendar || 'solar',
+    year: input.year, month: input.month, day: input.day,
+    hour: input.hour ?? 12, minute: input.minute ?? 0,
+    timeUnknown: !!input.timeUnknown, gender: input.gender || 'female', leap: !!input.leap,
+  });
+  if (!chart.ok) return { lunar: null, monthStep: 0, lunarYear: input.year, hourBranch: 0 };
+  const c = chart.corrected;
+  const eff = new Date(Date.UTC(c.y, c.m - 1, c.d) + (c.h >= 23 ? 86400000 : 0));
+  const lunar = solarToLunarKo(eff.getUTCFullYear(), eff.getUTCMonth() + 1, eff.getUTCDate());
+  const rawStep = lunar ? lunar.m - 1 + (lunar.leap ? 1 : 0) : 0;
+  return {
+    lunar,
+    monthStep: ((rawStep % 12) + 12) % 12,
+    lunarYear: lunar ? lunar.y + (rawStep >= 12 ? 1 : 0) : input.year,
+    hourBranch: Math.floor(((c.h + 1) % 24) / 2),
+  };
 }

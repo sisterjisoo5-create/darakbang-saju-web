@@ -13,7 +13,7 @@ export const BEAD_PRICE = 990;
      11~12월이면 다음 해(2026-11 → 2027), 1~2월이면 그해(2027-02 → 2027).
      메달 캐릭터는 그 해의 12간지 동물(2027 정미년 → 양, 2028 무신년 → 원숭이).
    · 3~10월 — 이름 `일년 운세`(연도 없이), 1번 자리는 정통 사주 해설과 맞교환.
-   · 상품 내용(월별 열두 달)은 시즌과 무관하게 결제일 기준으로 움직인다. */
+   · 상품 내용: 시즌에는 열람한 달부터 제목 연도 12월까지(12월 열람 13개월), 비시즌에는 열람한 달부터 12개월. */
 export const NEW_YEAR_MONTHS = [11, 12, 1, 2];
 
 /** 그 달이 신년 시즌인가 (11·12·1·2월) */
@@ -37,10 +37,8 @@ export const BEAD_PURPOSE =
   '구슬은 사주보는 3층 다락방의 유료 사주 리포트를 열람하기 위한 전용 이용권(1구슬 = 990원)입니다.';
 export const BEAD_USABLE_ITEMS = [
   { name: '정통 사주 해설', beads: 1 },
-  { name: '1:1 사주 궁합', beads: 1 },
   { name: '최애궁합', beads: 1 },
   { name: '12띠 × 일주동물', beads: 1 },
-  { name: '신년 운세', beads: 1 },
   { name: '대운 풀이', beads: 1 },
   { name: '연애운·사랑운', beads: 1 },
   { name: '재회운', beads: 1 },
@@ -51,11 +49,11 @@ export const BEAD_USABLE_ITEMS = [
 ];
 export const BEAD_USABLE_LIST = BEAD_USABLE_ITEMS.map((i) => `${i.name}(${i.beads}구슬)`).join(' · ');
 export const BEAD_USABLE =
-  `구슬로 결제 가능한 상품: ${BEAD_USABLE_LIST} 등 사이트 내 모든 유료 사주 리포트 12종에 사용할 수 있습니다.`;
-export const BEAD_VALIDITY = '구슬의 유효기간은 결제일로부터 1년 이내입니다.';
+  `구슬로 결제 가능한 상품: ${BEAD_USABLE_LIST} 등 사이트 내 모든 유료 사주 리포트 10종에 사용할 수 있습니다. 신년 운세와 1:1 사주 궁합은 무료라 구슬이 차감되지 않습니다.`;
+export const BEAD_VALIDITY = '구슬은 소멸하지 않습니다. 환불은 결제일로부터 1년 이내에 사용하지 않은 구슬에 한해, 먼저 충전한 구슬부터 사용한 것으로 계산해 남은 만큼 환불합니다. 결제일로부터 1년이 지난 구슬은 환불되지 않지만 소멸하지 않고 계속 사용할 수 있습니다.';
 
 export const BEAD_PACKS = [
-  { id: 'bead-1', beads: 1, price: 990, label: '1구슬', note: '리포트 1건 — 사주·궁합·최애궁합·신년·대운·직업 중 1건' },
+  { id: 'bead-1', beads: 1, price: 990, label: '1구슬', note: '리포트 1건 — 정통 사주·최애궁합·대운·직업 중 1건' },
   { id: 'bead-5', beads: 5, price: 4900, label: '5구슬', note: '1구슬 리포트 5건 · 50원 할인' },
   { id: 'bead-10', beads: 10, price: 9900, label: '10구슬', note: '평생 종합 리포트 1건 또는 1구슬 리포트 10건' },
 ];
@@ -65,7 +63,7 @@ export const PRODUCTS = [
     id: 'newyear',
     /* 기본값은 비시즌 이름 — 화면에 올릴 때 newYearName()이 그 달의 시즌 이름을 입힌다 */
     name: '일년 운세',
-    hook: ['밀어붙일 달과 조심할 달,', '오늘부터 열두 달'],
+    hook: ['밀어붙일 달과 조심할 달,', '열람한 달부터 이어지는 흐름'],
     free: true, // 무료 오픈 (2026-12-03)
     price: 990,
     beads: 1,
@@ -73,7 +71,7 @@ export const PRODUCTS = [
     freeTag: null,
     char: 'sheep', // 표시할 때 그 해 띠로 바뀐다 (newYearChar)
     requirePartner: false,
-    features: ['세운 총평', '오늘부터 열두 달 흐름', '주의할 달 3곳', '재물·관계·일 포인트', '월별 실행 문장'],
+    features: ['세운 총평', '열람한 달부터 이어지는 월별 흐름', '주의할 달 3곳', '재물·관계·일 포인트', '월별 실행 문장'],
   },
   {
     id: 'compat',

@@ -29,7 +29,8 @@ function deep(actual, expected, msg = '') {
 }
 
 function chartOf(input) {
-  const c = computeChart(input);
+  // 엔진 표본은 2049년까지라, 미래 날짜 차단은 기준일을 표본 뒤로 두고 계산만 검증한다
+  const c = computeChart(input, { now: new Date('2050-01-01T00:00:00Z') });
   eq(c.ok, true, (c.errors || []).join(', '));
   return c;
 }

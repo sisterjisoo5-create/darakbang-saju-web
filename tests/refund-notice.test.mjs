@@ -1,11 +1,11 @@
-// "환불은 결제 오류만" 고지 회귀 테스트 — 2026-11-22 시연 님 지시
+// 환불 고지 회귀 테스트 — 리포트는 결제 오류만, 구슬은 소멸 없음·안 쓴 만큼 1년 이내 환불 (2026-12-16)
 // 실행: npm test
 //
 // 지키려는 것
 //  ① 원칙 문장은 config/refund.js 한 곳에서 나온다 (결제 모달 · 구슬 충전 모달 · 상품 · 푸터 · 내 다락방 · FAQ)
 //  ② 결제 모달 · 구슬 충전 모달은 결제 버튼 **바로 위**에 고지한다
-//  ③ 단순 변심·내용 불만족·입력 오류 환불, 미사용 구슬 잔액 환불 문구가 화면 어디에도 남지 않는다
-//  ④ 약관 제8조와 환불규정은 같은 기준(결제 오류 4종 · 불가 5종 · 법정 예외 2종)을 쓴다
+//  ③ 옛 구슬 소멸·미사용 환불 불가 문구가 화면 어디에도 남지 않는다
+//  ④ 약관 제8조와 환불규정은 같은 기준(결제 오류 4종 · 불가 6종 · 법정 예외 2종)을 쓴다
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,29 +30,32 @@ const cssSrc = readFileSync(new URL('../src/styles/base.css', import.meta.url), 
 const body = (doc) => doc.sections.map((s) => s.body.join('\n')).join('\n');
 const section = (doc, needle) => doc.sections.find((s) => s.heading.includes(needle));
 
-test('① 원칙 문장 — "환불은 결제 오류만"', () => {
-  assert.equal(REFUND_RULE, '환불은 결제 오류만 가능합니다.');
+test('① 원칙 문장 — 리포트는 결제 오류만, 구슬은 안 쓴 만큼 환불', () => {
+  assert.equal(REFUND_RULE, '리포트 환불은 결제 오류만 가능합니다. 구슬은 결제일로부터 1년 이내, 사용하지 않은 만큼만 환불됩니다.');
   for (const s of [REFUND_NOTICE_PAY, REFUND_NOTICE_BEADS, REFUND_NOTICE_SHORT]) {
     assert.ok(s.includes('결제 오류'), `고지문에 "결제 오류"가 없다: ${s}`);
-    assert.ok(s.includes('단순 변심'), `고지문에 "단순 변심" 불가가 없다: ${s}`);
     assert.ok(!s.includes('열람 전'), `열람 전 환불로 읽히는 문구가 있다: ${s}`);
   }
+  // 리포트 고지에는 단순 변심 불가, 구슬 고지에는 안 쓴 만큼 환불이 드러나야 한다
+  assert.ok(REFUND_NOTICE_PAY.includes('단순 변심'));
+  assert.ok(REFUND_NOTICE_SHORT.includes('단순 변심'));
   assert.match(REFUND_NOTICE_PAY, /입력 오류/);
   assert.match(REFUND_NOTICE_PAY, /내용 불만족/);
   assert.match(REFUND_NOTICE_PAY, /100% 환불/);
-  assert.match(REFUND_NOTICE_BEADS, /사용하지 않음/);
+  assert.match(REFUND_NOTICE_BEADS, /소멸하지 않습니다/);
+  assert.match(REFUND_NOTICE_BEADS, /먼저 충전한 구슬부터 사용한 것으로 계산해 남은 만큼 환불/);
   assert.ok(REFUND_CONSENT_LINE.includes('동의'));
 });
 
-test('① 결제 오류 4종 · 불가 5종 · 법정 예외 2종', () => {
+test('① 결제 오류 4종 · 불가 6종 · 법정 예외 2종', () => {
   assert.equal(REFUND_ERROR_GROUNDS.length, 4);
   assert.ok(REFUND_ERROR_GROUNDS.some((g) => g.startsWith('중복 결제')));
   assert.ok(REFUND_ERROR_GROUNDS.some((g) => g.startsWith('오결제')));
   assert.ok(REFUND_ERROR_GROUNDS.some((g) => g.includes('시스템 오류로 미제공')));
   assert.ok(REFUND_ERROR_GROUNDS.some((g) => g.startsWith('구슬 오충전')));
 
-  assert.equal(REFUND_NO_GROUNDS.length, 5);
-  for (const k of ['단순 변심', '내용 불만족', '입력 오류', '재열람', '미사용 구슬']) {
+  assert.equal(REFUND_NO_GROUNDS.length, 6);
+  for (const k of ['단순 변심', '내용 불만족', '입력 오류', '재열람', '결제일로부터 1년이 지난 구슬', '이미 사용한 구슬']) {
     assert.ok(REFUND_NO_GROUNDS.some((g) => g.startsWith(k)), `${k} 불가 사유가 없다`);
   }
 
@@ -68,7 +71,7 @@ test('② 결제 모달 — 고지가 결제 버튼 바로 위에 있다', () =>
   assert.ok(foot.indexOf('REFUND_NOTICE_PAY') < foot.indexOf('data-action="submit-pay"'), '고지는 결제 버튼보다 위에 있어야 한다');
   assert.ok(foot.includes('REFUND_RULE'), '원칙 문장이 없다');
   // 동의 체크 문구도 결제 오류 기준을 가리킨다
-  assert.match(src, /\[필수\] 결제 오류 외 환불 불가 — 디지털 콘텐츠 환불규정 확인/);
+  assert.match(src, /\[필수\] 리포트 환불은 결제 오류만 가능 — 디지털 콘텐츠 환불규정 확인/);
 });
 
 test('② 구슬 충전 모달 — 같은 고지 + 동의 문구', () => {
@@ -76,7 +79,8 @@ test('② 구슬 충전 모달 — 같은 고지 + 동의 문구', () => {
   assert.ok(beads.includes('class="refund-note"'), '구슬 충전 모달에 환불 고지 블록이 없다');
   assert.ok(beads.indexOf('REFUND_NOTICE_BEADS') < beads.indexOf('data-action="buy-beads"'), '고지는 충전 버튼보다 위에 있어야 한다');
   assert.ok(beads.includes('REFUND_CONSENT_LINE'));
-  assert.match(beads, /결제 오류에 한해서만 환불됩니다/);
+  assert.match(beads, /bead-agree/, '구슬 충전 동의 체크칸');
+  assert.match(beads, /REFUND_NOTICE_BEADS/);
 });
 
 test('② 화면 곳곳 — 푸터 · 상품 목록 · 내 다락방 · FAQ', () => {
@@ -87,12 +91,12 @@ test('② 화면 곳곳 — 푸터 · 상품 목록 · 내 다락방 · FAQ', ()
   // 내 다락방 환불 · 문의
   assert.ok(src.includes('<b>${esc(REFUND_RULE)}</b>'));
   assert.match(src, /결제 오류로 환불을 요청하실 때는 주문번호·승인번호와 함께/);
-  // FAQ — 결제 오류만, 미사용 구슬도 변심 환불 불가
+  // FAQ — 리포트는 결제 오류만, 구슬은 안 쓴 만큼 환불
   const faq = src.slice(src.indexOf('function faqHTML'), src.indexOf('function homeView'));
   assert.match(faq, /단순 변심이나 "사주가 안 맞는다"는 내용 불만족, 생년월일시 오기입은 환불 사유가 아니에요/);
-  assert.match(faq, /충전만 하고 쓰지 않은 구슬도 단순 변심으로는 환불되지 않습니다/);
+  assert.match(faq, /10구슬을 충전하고 2개만 썼다면 남은 8개가 환불 대상/);
   // 상품 잠금 CTA
-  assert.match(src, /1년 이내에 사용할 수 있습니다\. \$\{esc\(REFUND_RULE\)\}/);
+  assert.match(src, /소멸하지 않습니다\. \$\{esc\(REFUND_RULE\)\}/);
   // 결제 오류 화면 안내
   assert.match(src, /결제가 승인된 뒤 이 화면이 보인다면 중복 결제·오류 결제에 해당할 수 있어요/);
 });
@@ -108,8 +112,7 @@ test('③ 옛 환불 문구가 남아 있지 않다', () => {
     /리포트를 열기 전에는 100% 환불/,
   ];
   for (const r of banned) assert.doesNotMatch(all, r, `옛 문구가 남아 있다: ${r}`);
-  assert.doesNotMatch(body(REFUND), /부분 환불/);
-  assert.doesNotMatch(body(TERMS), /부분 환불/);
+  assert.doesNotMatch(all, /구슬 유효기간은 결제일로부터 1년|미사용 구슬은 소멸|충전만 하고 쓰지 않은 구슬도 단순 변심으로는 환불되지 않습니다/, '옛 구슬 문구');
 });
 
 test('④ 약관 제8조 — 결제 오류 기준으로 통일', () => {
@@ -117,7 +120,8 @@ test('④ 약관 제8조 — 결제 오류 기준으로 통일', () => {
   assert.match(t8, /결제 오류에 한한 환불/);
   assert.match(t8, /① 중복 결제/);
   assert.match(t8, /④ 승인 금액·수량과 실제 충전된 구슬 수량이 다른 경우/);
-  assert.match(t8, /⑤ 사용하지 않은 구슬의 잔액 환불/);
+  assert.match(t8, /⑤ 이미 사용한 구슬의 환불 ⑥ 결제일로부터 1년이 지난 구슬의 환불/);
+  assert.match(t8, /10구슬을 충전하고 2개를 사용한 경우 남은 8개가 환불 대상입니다/);
   assert.match(t8, /제17조 제3항/);
   assert.match(t8, /제17조 제2항 제5호/);
   assert.match(t8, /\{문의채널\}/);
@@ -125,8 +129,8 @@ test('④ 약관 제8조 — 결제 오류 기준으로 통일', () => {
 });
 
 test('④ 환불규정 — 원칙 · 환불되는 경우 · 불가 · 법정 예외 · 처리 · 구슬 · 문의', () => {
-  assert.equal(REFUND.updated, '2026년 11월 22일');
-  assert.match(REFUND.highlight, /환불은 결제 오류만 가능합니다/);
+  assert.equal(REFUND.updated, '2026년 12월 16일');
+  assert.match(REFUND.highlight, /리포트 환불은 결제 오류만 가능합니다\. 구슬은 소멸하지 않으며/);
   assert.ok(section(REFUND, '기본 원칙'), '기본 원칙 항목이 없다');
   assert.ok(section(REFUND, '환불되는 경우'), '환불되는 경우 항목이 없다');
   assert.ok(section(REFUND, '환불되지 않는 경우'), '환불되지 않는 경우 항목이 없다');
@@ -148,8 +152,8 @@ test('④ 환불규정 — 원칙 · 환불되는 경우 · 불가 · 법정 예
 });
 
 test('④ 이용약관 시행일 · 환불규정 시행일', () => {
-  assert.equal(TERMS.updated, '2026년 11월 22일');
-  assert.match(TERMS.sections[TERMS.sections.length - 1].body.join(' '), /2026년 11월 22일부터 시행/);
+  assert.equal(TERMS.updated, '2026년 12월 16일');
+  assert.match(TERMS.sections[TERMS.sections.length - 1].body.join(' '), /2026년 12월 16일부터 시행합니다\. 이전 약관은 2026년 11월 22일부터/);
 });
 
 test('④ 화면 스타일 — 고지 블록이 눈에 띄게 그려진다', () => {

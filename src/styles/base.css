@@ -225,10 +225,13 @@ p { margin: 0; }
 }
 
 @media (max-width: 900px) {
-  .nav { display: none; }
-  .site-header__inner { height: 64px; }
+  .site-header__inner { height: 64px; gap: 10px; }
   .brand__name { font-size: 15px; }
   .brand__mark { width: 36px; height: 36px; }
+  .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { padding: 8px 7px; font-size: 12.5px; white-space: nowrap; }
+  .field input, .field select, input[type="text"], input[type="number"], textarea { font-size: 16px; }
 }
 
 /* ── 버튼 ───────────────────────────── */

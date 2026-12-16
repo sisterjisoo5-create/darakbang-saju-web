@@ -6,7 +6,7 @@
 //   ③ 결제수단에서 네이버페이 제외 ④ 제10조 — 궁합·최애궁합과 충돌하지 않는 문구
 //
 // 2026-11-19 토스페이 가맹점 심사 반려 사유 3건도 같은 방식으로 고정한다.
-//   ⑤ 무형 상품 제공·유효기간은 결제일로부터 1년 이내 (5년 표기 금지)
+//   ⑤ (2026-12-16 개정) 구슬 소멸 없음·안 쓴 만큼 1년 이내 환불, 5년 표기 금지
 //   ⑥ 구슬의 목적·용도와 구슬로 결제 가능한 상품 명시
 //   ⑦ 청약철회 제한 고지 · 제공(배송) 방법·기간 · (2026-11-22) 환불은 결제 오류에 한함
 
@@ -88,16 +88,17 @@ test('이용약관 제10조 — 궁합·최애궁합 이용과 충돌하지 않�
 
 /* ── 토스페이 반려 사유 3건 (2026-11-19) ───────────────────────── */
 
-test('① 유효기간 — 5년 표기 없이 모두 결제일로부터 1년 이내', () => {
+test('① 구슬 — 소멸 없음, 환불은 결제일로부터 1년 이내 안 쓴 만큼만 (2026-12-16)', () => {
   assert.equal(allText.includes('5년간'), false, '법적 고지문에 5년간 표기가 남아 있으면 안 된다');
   // 상품 유효기간·열람기간에 5년 표기는 금지한다. (개인정보처리방침의 결제기록 5년 보관은 전자상거래법상 의무라 유지)
   assert.equal(body(TERMS).includes('5년'), false, '이용약관에 상품 유효기간 5년 표기가 남아 있으면 안 된다');
   assert.equal(body(REFUND).includes('5년'), false, '환불규정에 상품 유효기간 5년 표기가 남아 있으면 안 된다');
   assert.match(body(PRIVACY), /기록 5년/, '결제기록 5년 보관(전자상거래법)은 그대로 둔다');
-  assert.match(section(TERMS, '제5조').body.join('\n'), /결제 즉시 제공되며, 열람 가능 기간 및 구슬 유효기간은 결제일로부터 1년 이내입니다/);
-  assert.match(section(TERMS, '결제').body.join('\n'), /구슬의 유효기간은 결제일로부터 1년 이내/);
-  assert.match(section(REFUND, '기본 원칙').body.join('\n'), /리포트 열람 가능 기간과 구슬 유효기간은 모두 결제일로부터 1년 이내/);
-  assert.match(section(REFUND, '처리 기간').body.join('\n'), /반환된 구슬의 유효기간은 결제일로부터 1년 이내/);
+  assert.match(section(TERMS, '제5조').body.join('\n'), /구슬은 소멸하지 않습니다/);
+  assert.match(section(TERMS, '결제').body.join('\n'), /구슬은 소멸하지 않습니다\. 구슬 환불은 제8조에 따라 결제일로부터 1년 이내에 사용하지 않은 구슬에 한해, 먼저 충전한 구슬부터/);
+  assert.match(section(REFUND, '기본 원칙').body.join('\n'), /구슬은 소멸하지 않으며, 열람 기록과 구슬은 이 브라우저에만 저장되어 최애톡 앱 결제와 이어지지 않습니다/);
+  assert.match(section(REFUND, '처리 기간').body.join('\n'), /원래 충전분의 결제일을 기준으로 환불 기간을 계산합니다/);
+  assert.doesNotMatch(allText, /구슬 유효기간은 결제일로부터 1년|미사용 구슬은 소멸|사용하지 않은 구슬의 잔액 환불/, '옛 구슬 소멸·미사용 환불 불가 문구');
 });
 
 test('② 구슬의 목적·용도 — 약관 제2조·제7조와 환불규정에 명시', () => {
@@ -109,11 +110,14 @@ test('② 구슬의 목적·용도 — 약관 제2조·제7조와 환불규정�
 });
 
 test('② 구슬로 결제 가능한 상품 — 6종 리포트와 "모든 유료 리포트" 명시', () => {
-  for (const item of ['정통 사주 해설(1구슬)', '1:1 사주 궁합(1구슬)', '최애궁합(1구슬)', '신년 운세(1구슬)', '대운 풀이(1구슬)', '평생 종합 리포트(10구슬)']) {
+  for (const item of ['정통 사주 해설(1구슬)', '최애궁합(1구슬)', '대운 풀이(1구슬)', '평생 종합 리포트(10구슬)']) {
     assert.ok(BEAD_USABLE_LIST.includes(item), `사용 가능 상품 목록에 ${item} 이 있어야 한다`);
   }
   assert.match(BEAD_USABLE, /^구슬로 결제 가능한 상품: /);
-  assert.match(BEAD_USABLE, /등 사이트 내 모든 유료 사주 리포트/);
+  assert.match(BEAD_USABLE, /등 사이트 내 모든 유료 사주 리포트 10종/);
+  assert.match(BEAD_USABLE, /신년 운세와 1:1 사주 궁합은 무료라 구슬이 차감되지 않습니다/);
+  assert.equal(BEAD_USABLE_LIST.includes('신년 운세'), false, '무료 신년은 구슬 목록에서 제외');
+  assert.equal(BEAD_USABLE_LIST.includes('1:1 사주 궁합'), false, '무료 궁합은 구슬 목록에서 제외');
   assert.ok(section(TERMS, '결제').body.join('\n').includes(BEAD_USABLE_LIST));
   assert.ok(section(REFUND, '구슬의 목적').body.join('\n').includes(BEAD_USABLE_LIST));
 });
@@ -142,17 +146,17 @@ test('② 화면 — 구슬 충전 모달 · FAQ에 같은 안내가 들어간�
   assert.match(faq, /구슬 안내/, 'FAQ 항목 이름이 구슬 안내여야 한다');
 });
 
-test('② 구슬로 결제 가능한 상품 12종 — 직업 · 이직운 포함', () => {
-  assert.equal(BEAD_USABLE_ITEMS.length, 12);
+test('② 구슬로 결제 가능한 상품 10종 — 직업 · 이직운 포함, 무료 2종 제외', () => {
+  assert.equal(BEAD_USABLE_ITEMS.length, 10);
   assert.ok(BEAD_USABLE_ITEMS.some((i) => i.name === '직업 · 이직운' && i.beads === 1), '직업 · 이직운이 없다');
   assert.ok(BEAD_USABLE_LIST.includes('직업 · 이직운(1구슬)'));
-  assert.match(BEAD_USABLE, /12종/);
+  assert.match(BEAD_USABLE, /10종/);
 });
 
 test('이용약관 제4조·제7조·구슬 충전 모달 — 현행 12종과 무료 놀이터, 중복 괄호 없음 (2026-12-13·14)', () => {
   assert.equal(
     section(TERMS, '제4조').body[0],
-    '1. 회사는 다음의 서비스를 제공합니다. ① 무료 사주 맛보기(원국·오행·12띠·자미두수 명궁 요약, 오늘의 운세, 무료 놀이터) ② 정통 사주 해설 ③ 1:1 사주 궁합 ④ 최애궁합 ⑤ 12띠 × 일주동물 ⑥ 신년 운세 ⑦ 10년 대운 풀이 ⑧ 연애운·사랑운 ⑨ 재회운 ⑩ 재물운 ⑪ 직업·이직운 ⑫ 자미두수 심층 ⑬ 평생 종합 리포트.',
+    '1. 회사는 다음의 서비스를 제공합니다. ① 무료 사주 맛보기(원국·오행·12띠·태어난 시간을 입력한 경우의 자미두수 명궁 요약, 오늘의 운세, 무료 놀이터) ② 정통 사주 해설 ③ 1:1 사주 궁합 ④ 최애궁합 ⑤ 12띠 × 일주동물 ⑥ 신년 운세 ⑦ 10년 대운 풀이 ⑧ 연애운·사랑운 ⑨ 재회운 ⑩ 재물운 ⑪ 직업·이직운 ⑫ 자미두수 심층 ⑬ 평생 종합 리포트.',
   );
   const payment = section(TERMS, '결제').body.join('\n');
   assert.ok(payment.includes(`${BEAD_USABLE_LIST} 등 사이트 내 모든 유료 사주 리포트에 사용할 수 있습니다.`));
@@ -194,6 +198,6 @@ test('③ 청약철회 제한 · 결제 오류만 환불 · 제공(배송) 방�
   assert.match(r2, /중복 결제/);
   assert.match(r2, /시스템 오류로 미제공/);
   assert.match(r2, /100% 환불/);
-  assert.doesNotMatch(body(REFUND), /부분 환불/, '단순 변심·미사용 잔액의 부분 환불 문구는 없어야 한다');
-  assert.match(section(REFUND, '처리 기간').body.join('\n'), /반환된 구슬의 유효기간은 결제일로부터 1년 이내/);
+  assert.match(section(REFUND, '구슬의 목적').body.join('\n'), /10구슬을 충전하고 2개를 사용했다면 남은 8개가 환불 대상입니다/);
+  assert.match(section(REFUND, '처리 기간').body.join('\n'), /원래 충전분의 결제일을 기준으로 환불 기간을 계산합니다/);
 });

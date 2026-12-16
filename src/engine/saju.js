@@ -265,7 +265,28 @@ export function withRollingMonths(chart, now = new Date()) {
  *   trueSolar: 진태양시 보정 사용 (기본 true)
  *   yajasi: 23시 이후를 다음 날 일주로 (기본 true)
  */
-export function computeChart(input, { now = new Date() } = {}) {
+export const UNDER_14_MESSAGE = '만 14세 미만은 생년월일 등록과 결제를 이용하실 수 없습니다. 만 14세가 되신 뒤에 이용해 주시기 바랍니다.';
+
+/** 양력 생일 키(YYYYMMDD 숫자) — 음력은 변환해서 비교한다. 변환 불가면 null. */
+export function birthSolarKey(input) {
+  if (!input) return null;
+  if (input.calendar === 'lunar') {
+    const s = lunarToSolar(input.year, input.month, input.day, !!input.leap);
+    return s ? s.y * 10000 + s.m * 100 + s.d : null;
+  }
+  return input.year * 10000 + input.month * 100 + input.day;
+}
+
+/** 만 14세 미만인가 (서울 오늘 기준, 만 14세 생일 당일은 허용) — 앱 isUnder14BirthKey와 동일. */
+export function isUnder14(input, now = new Date()) {
+  const key = birthSolarKey(input);
+  if (key == null) return false;
+  const t = seoulNow(now);
+  const threshold = (t.year - 14) * 10000 + t.month * 100 + t.day;
+  return key > threshold;
+}
+
+export function computeChart(input, { now = new Date(), ageGate = false } = {}) {
   const {
     calendar = 'solar', year, month, day, hour = 12, minute = 0,
     timeUnknown = false, gender = 'female', leap = false,
@@ -281,6 +302,8 @@ export function computeChart(input, { now = new Date() } = {}) {
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     if (day > daysInMonth) errors.push('없는 날짜예요. 다시 확인해 주세요.');
   }
+  if (!timeUnknown && (!Number.isInteger(hour) || hour < 0 || hour > 23)) errors.push('태어난 시간을 다시 확인해 주세요.');
+  if (!timeUnknown && (!Number.isInteger(minute) || minute < 0 || minute > 59)) errors.push('태어난 분을 다시 확인해 주세요.');
   if (errors.length) return { ok: false, errors };
 
   let solarDate;
@@ -293,6 +316,15 @@ export function computeChart(input, { now = new Date() } = {}) {
     solarDate = { y: year, m: month, d: day };
     const conv = solarToLunar(year, month, day);
     if (conv) lunarDate = conv;
+  }
+
+  // 미래 날짜 차단 — 음력은 양력 변환 후 서울 오늘과 비교한다 (앱 assertValidBirthDate와 동일).
+  {
+    const t = seoulNow(now);
+    const todayKey = t.year * 10000 + t.month * 100 + t.day;
+    const birthKey = solarDate.y * 10000 + solarDate.m * 100 + solarDate.d;
+    if (birthKey > todayKey) return { ok: false, errors: ['아직 오지 않은 날짜예요. 생년월일을 다시 확인해 주세요.'] };
+    if (ageGate && isUnder14(input, now)) return { ok: false, errors: [UNDER_14_MESSAGE] };
   }
 
   const hh = timeUnknown ? 12 : hour;
@@ -399,6 +431,18 @@ export function computeChart(input, { now = new Date() } = {}) {
     charCount: chars.length,
   };
 
+  // 자미두수 기준 — 앱 jamiBirthBasis와 통일: 진태양시 보정 23시 이후 다음 날 음력, 윤달은 다음 달.
+  {
+    const eff = new Date(Date.UTC(corrected.y, corrected.m - 1, corrected.d) + (corrected.h >= 23 ? DAY_MS : 0));
+    const effLunar = solarToLunar(eff.getUTCFullYear(), eff.getUTCMonth() + 1, eff.getUTCDate());
+    const rawStep = effLunar ? effLunar.m - 1 + (effLunar.leap ? 1 : 0) : 0;
+    chart.jamiBasis = {
+      lunar: effLunar,
+      monthStep: ((rawStep % 12) + 12) % 12,
+      lunarYear: effLunar ? effLunar.y + (rawStep >= 12 ? 1 : 0) : solarDate.y,
+      hourIndex: hourBranch,
+    };
+  }
   chart.daewoon = computeDaewoon(chart);
   chart.sewoon = rollingMonths(dayStem, { now });
   chart.summary = `${pillars.year.ko} · ${pillars.month.ko} · ${pillars.day.ko}${pillars.hour ? ` · ${pillars.hour.ko}` : ''}`;

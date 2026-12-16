@@ -42,10 +42,11 @@ const LUCKY_YEAR_STEM = {
  * @param {object} p
  *  lunarYear, lunarMonth, lunarDay, hourIndex(0=자시, null=모름), gender, yearStem
  */
-export function computeJami({ lunarYear, lunarMonth, lunarDay, hourIndex, gender, yearStem, timeUnknown }) {
+export function computeJami({ lunarYear, lunarMonth, lunarDay, hourIndex, gender, yearStem, timeUnknown, monthStep, yearBranch: yearBranchIn }) {
   const hi = hourIndex == null ? 0 : hourIndex;
   const unknown = hourIndex == null;
-  const month = lunarMonth;
+  // monthStep: 앱 기준(윤달은 다음 달). 없으면 음력 월-1.
+  const month = (monthStep != null ? monthStep : lunarMonth - 1) + 1;
   const day = lunarDay;
 
   // 1) 명궁 · 신궁
@@ -127,7 +128,9 @@ export function computeJami({ lunarYear, lunarMonth, lunarDay, hourIndex, gender
 
   const byName = (n) => palaces.find((p) => p.name === n);
   // 신주는 태어난 해의 지지로 정해진다 (음력년 60갑자 · 1984년 = 甲子)
-  const yearBranch = (((lunarYear - 1984) % 12) + 12) % 12;
+  const sinjuYearBranch = (((lunarYear - 1984) % 12) + 12) % 12;
+  // 년간지 표기는 입춘 기준 년주와 맞춘다 (입춘~설 사이 없는 간지 방지). 신주는 음력년 기준.
+  const yearBranch = yearBranchIn != null ? yearBranchIn : sinjuYearBranch;
 
   return {
     myeong,
@@ -144,7 +147,7 @@ export function computeJami({ lunarYear, lunarMonth, lunarDay, hourIndex, gender
     gukName: GUK_NAME[guk],
     gukHan: GUK_HAN[guk],
     myeongju: JAMI_MYEONGJU[myeong],
-    sinju: JAMI_SINJU[yearBranch],
+    sinju: JAMI_SINJU[sinjuYearBranch],
     yearBranch,
     yearGanji: `${STEMS[yearStem].ko}${BRANCHES[yearBranch].ko}`,
     yearGanjiHan: `${STEMS[yearStem].han}${BRANCHES[yearBranch].han}`,

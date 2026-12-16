@@ -138,7 +138,8 @@ test('자미두수 무료 카드 — 신궁 대신 복덕궁(마음·행복 포�
 
   // 잠금 박스 제목·이어지는 문구 정리
   assert.ok(slim.includes('배우자 자리 · 12가지 전체 자미두수'), '잠금 박스 제목이 자미두수로 통일');
-  const lockedP = slim.slice(slim.indexOf('jami3__locked"'), slim.indexOf('</div>`;'));
+  const lockedStart = slim.indexOf('배우자 자리 · 12가지 전체 자미두수');
+  const lockedP = slim.slice(slim.lastIndexOf('jami3__locked"', lockedStart), slim.indexOf('</div>`;', lockedStart));
   assert.ok(!lockedP.includes('신궁'), '잠금 박스 문구에 신궁 언급이 없다');
   assert.ok(!lockedP.includes('재백궁') && !lockedP.includes('관록궁') && !lockedP.includes('질액궁'), '잠금 박스 문구에 어려운 궁 이름이 없다');
   assert.ok(!lockedP.includes('무료 시트') && !lockedP.includes('심층 리포트'), '잠금 박스 문구에 웹사이트 표현이 없다');

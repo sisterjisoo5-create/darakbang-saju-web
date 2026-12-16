@@ -183,12 +183,10 @@ export function buildPaidReport(productId, chart, extras = {}) {
   }
   // 정통 사주 해설(saju)·평생 종합(lifetime) 부제에서는 성별 표기를 빼고, 나머지는 그대로 둔다 (앱과 동일)
   const subtitle = id === 'saju' || id === 'lifetime' ? out.subtitle.replace(/ · (남|여)(?= · |$)/, '') : out.subtitle;
-  /* 신년 섹션 제목은 앱 NewYearReportView 표기 그대로 — 총운은 '앞으로 열두 달의 문'만,
-     다섯 가지 올해 운세는 분야 나열(애정·재물·직장·학업·건강) 없이 제목만 남긴다
-     (2026-12-13 시연 님 지시). 본문 섹션 자체는 앱과 같이 그대로 둔다. */
+  /* 신년 섹션 제목은 앱 정본 그대로 — 총운은 실제 개월 수(시즌 11~14개월·비시즌 12개월)를
+     번들이 세어 '앞으로 N개월의 문'으로 적고, 다섯 가지 올해 운세는 분야 나열 없이 제목만 남긴다. */
   const headingOf = (sec) => {
     if (id !== 'newyear') return sec.heading;
-    if (sec.id === 'ny-open') return '앞으로 열두 달의 문';
     if (sec.id === 'ny-five') return '다섯 가지 올해 운세';
     return sec.heading;
   };

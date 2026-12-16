@@ -56,11 +56,11 @@ test('하단 내 다락방 버튼 — 플로팅(sticky) 제거, 페이지 맨 �
   assert.ok(!/\.report-actions \{[^}]*sticky/.test(css));
 });
 
-test('신년 운세 — 섹션 제목은 앞으로 열두 달의 문 / 다섯 가지 올해 운세만', () => {
+test('신년 운세 — 섹션 제목은 실제 개월 수(12월 열람 13개월) / 다섯 가지 올해 운세만', () => {
   const r = buildReport('newyear', chart, { now: NOW });
   const open = r.sections.find((s) => s.id === 'ny-open');
   const five = r.sections.find((s) => s.id === 'ny-five');
-  assert.equal(open.heading, '앞으로 열두 달의 문');
+  assert.equal(open.heading, '앞으로 13개월의 문');
   assert.equal(five.heading, '다섯 가지 올해 운세');
   // 다섯 가지 본문 섹션 자체는 앱 정본대로 유지 (5분야 소제목)
   assert.deepEqual(
@@ -79,13 +79,13 @@ test('신년 운세 — 섹션 제목은 앞으로 열두 달의 문 / 다섯 �
   assert.ok(mainJs.includes('${tempScaleHTML(chart)}') && mainJs.includes('${ohaengBarsHTML(chart)}'), '오행 온도 바 구성');
 });
 
-test('신년 월별 흐름 — 세로 막대 그래프(12칸·점수·85점 골드 ★·월 라벨), 상세 풀이 유지', () => {
+test('신년 월별 흐름 — 세로 막대 그래프(12월 열람 13칸·점수·85점 골드 ★·월 라벨), 상세 풀이 유지', () => {
   const r = buildReport('newyear', chart, { now: NOW });
   const months = r.sections.find((s) => s.id === 'ny-months');
   const bars = months.blocks.filter((b) => b.t === 'bar');
-  assert.equal(bars.length, 12, '막대 데이터 12개');
-  assert.equal(months.blocks.filter((b) => b.t === 'sub').length, 12, '달별 상세 풀이 12개 유지');
-  // 렌더러: 가로 막대 12개를 세로 그래프 하나로 묶는다
+  assert.equal(bars.length, 13, '막대 데이터 13개 (2026-12~2027-12)');
+  assert.equal(months.blocks.filter((b) => b.t === 'sub').length, 14, '월별 부제 1 + 달별 상세 풀이 13개');
+  // 렌더러: 가로 막대를 세로 그래프 하나로 묶는다
   assert.ok(mainJs.includes('function monthVBarHTML'), '세로 막대 렌더러');
   assert.ok(mainJs.includes("sec.id !== 'ny-months'"), '신년 월별 흐름에만 적용');
   assert.ok(mainJs.includes('★${it.score}'), '85점 이상 ★점수');

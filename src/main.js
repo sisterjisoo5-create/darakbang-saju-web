@@ -4,7 +4,8 @@ import './styles/components.css';
 import './styles/playground.css';
 import './styles/jp.css';
 
-import { computeChart, formatBirthLabel } from './engine/saju.js';
+import { computeChart, formatBirthLabel, isUnder14, UNDER_14_MESSAGE } from './engine/saju.js';
+import { addLot, spendLots, lotsTotal, migrateLots, refundableAmount } from './lib/bead-lots.js';
 import { computeJami } from './engine/jami.js';
 import { todayFortune, todayDateLabel } from './engine/today.js';
 import { OHAENG, OHAENG_META, BRANCHES } from './engine/constants.js';
@@ -66,6 +67,7 @@ const DEFAULT_DATA = {
   partnerRelation: 'none',
   bias: null,
   beads: 0,
+  beadLots: [],
   orders: [],
   unlocks: {},
   todayFree: '',
@@ -75,11 +77,40 @@ const DEFAULT_DATA = {
 function loadData() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return { ...DEFAULT_DATA };
-    return { ...DEFAULT_DATA, ...JSON.parse(raw) };
+    if (!raw) return { ...DEFAULT_DATA, beadLots: [] };
+    const data = { ...DEFAULT_DATA, ...JSON.parse(raw) };
+    data.beadLots = migrateLots(data);
+    if (data.beadLots.length) data.beads = lotsTotal(data.beadLots);
+    return data;
   } catch (e) {
-    return { ...DEFAULT_DATA };
+    return { ...DEFAULT_DATA, beadLots: [] };
   }
+}
+
+/* 마지막으로 이 탭이 저장한 원본 — 다른 탭이 바꿨는지 알아채는 기준 */
+let lastSavedRaw = null;
+try { lastSavedRaw = localStorage.getItem(STORE_KEY); } catch (e) { /* 무시 */ }
+
+/** 다른 탭의 결제·열람 기록을 덮어쓰지 않게 합친다 (주문·열람권·구슬 충전분 합집합). */
+function mergeExternalData() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return; }
+  if (!raw || raw === lastSavedRaw) return;
+  let ext;
+  try { ext = { ...DEFAULT_DATA, ...JSON.parse(raw) }; } catch (e) { return; }
+  const orderIds = new Set(state.data.orders.map((o) => o.id));
+  for (const o of ext.orders || []) if (!orderIds.has(o.id)) state.data.orders.push(o);
+  state.data.orders.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  state.data.unlocks = { ...(ext.unlocks || {}), ...state.data.unlocks };
+  const lots = new Map();
+  for (const lot of [...(ext.beadLots || []), ...(state.data.beadLots || [])]) {
+    const prev = lots.get(lot.id);
+    // 같은 충전분은 더 적게 남은 쪽(사용한 쪽)을 따른다 — 구슬이 되살아나지 않게
+    if (!prev || (Number(lot.remaining) || 0) < (Number(prev.remaining) || 0)) lots.set(lot.id, lot);
+  }
+  state.data.beadLots = [...lots.values()];
+  if (state.data.beadLots.length) state.data.beads = lotsTotal(state.data.beadLots);
+  else state.data.beads = Math.max(state.data.beads || 0, ext.beads || 0);
 }
 
 const state = {
@@ -100,6 +131,9 @@ const state = {
   payMethod: DEFAULT_PAY_METHOD,
   agree: { terms: false, privacy: false, refund: false },
   payState: 'idle', // idle | processing | done | error
+  payBusy: false,
+  paySlow: false,
+  beadAgree: false,
   payResult: null,
   justUnlocked: null,
   modal: null,
@@ -125,12 +159,44 @@ const state = {
   },
 };
 
+/** 저장하고 다시 읽어 확인한다. 실패하면 false — 결제 완료로 보여 주지 않기 위해서다. */
 function save() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state.data));
+    mergeExternalData();
+    const raw = JSON.stringify(state.data);
+    localStorage.setItem(STORE_KEY, raw);
+    if (localStorage.getItem(STORE_KEY) !== raw) return false;
+    lastSavedRaw = raw;
+    return true;
   } catch (e) {
-    /* 저장 실패(시크릿 모드 등)는 조용히 넘어간다 */
+    return false;
   }
+}
+
+/** 결제·차감 결과를 저장한다. 실패하면 완료 화면 대신 주문번호와 함께 안내한다. */
+function finishPayment(order, productId) {
+  if (!save()) {
+    state.payState = 'error';
+    state.payError = `결제는 승인됐지만 이 브라우저에 저장하지 못했어요. 주문번호 ${order.id}를 캡처해서 카카오톡 채널로 알려주시면 확인해 드립니다. 이 화면을 닫으면 열람 기록이 사라질 수 있어요.`;
+    renderModal();
+    return false;
+  }
+  state.payResult = order;
+  state.payState = 'done';
+  state.justUnlocked = productId;
+  renderModal();
+  return true;
+}
+
+/** 결제 가능 여부 — 생년월일 등록 + 만 14세 + 자미두수 시간 확인 (앱과 동일) */
+function paymentGate(product) {
+  if (preview.active) return null;
+  if (!state.data.profile) return '결제 전에 내 생년월일을 먼저 등록해 주세요.';
+  if (isUnder14(state.data.profile)) return UNDER_14_MESSAGE;
+  if (product && product.id === 'jami' && state.data.profile.timeUnknown) {
+    return '자미두수 심층은 태어난 시간이 있어야 풀이할 수 있어요. 먼저 내 정보에서 태어난 시간을 입력해 주세요.';
+  }
+  return null;
 }
 
 /* ────────────────────────────────────────────
@@ -214,13 +280,17 @@ function buildFromProfile(profile) {
   const chart = computeChart(profile);
   if (!chart.ok) return { chart, jami: null };
   const hourIndex = chart.pillars.hour ? Math.floor(((chart.corrected.h + 1) % 24) / 2) : null;
+  // 자미두수 기준은 앱과 통일 — 야자시 다음 날 음력, 윤달은 다음 달 (chart.jamiBasis)
+  const basis = chart.jamiBasis || {};
   const jami = computeJami({
-    lunarYear: chart.lunar ? chart.lunar.y : chart.solar.y,
-    lunarMonth: chart.lunar ? chart.lunar.m : 1,
-    lunarDay: chart.lunar ? chart.lunar.d : 1,
+    lunarYear: basis.lunarYear ?? (chart.lunar ? chart.lunar.y : chart.solar.y),
+    lunarMonth: basis.lunar ? basis.lunar.m : (chart.lunar ? chart.lunar.m : 1),
+    lunarDay: basis.lunar ? basis.lunar.d : (chart.lunar ? chart.lunar.d : 1),
+    monthStep: basis.monthStep,
     hourIndex,
     gender: profile.gender,
     yearStem: chart.yearStem,
+    yearBranch: chart.yearBranch,
   });
   return { chart, jami };
 }
@@ -759,14 +829,14 @@ function faqHTML() {
       [
         `${BEAD_PURPOSE} 아래 상품을 열 때만 구슬이 차감되며, 현금으로 교환되거나 다른 용도로 쓰이지 않습니다.`,
         `${BEAD_USABLE} 리포트를 열 때 해당 구슬이 차감되고, 결제한 구슬은 이 브라우저에 보관됩니다.`,
-        `${BEAD_VALIDITY} 사용하지 않은 구슬도 단순 변심으로는 환불되지 않으며, 중복 결제·구슬 오충전 같은 결제 오류로 잘못 충전된 경우에만 환불됩니다.`,
+        `${BEAD_VALIDITY}`,
       ].join('\n')],
     ['정말 990원인가요?', `네. 리포트 1건이 1구슬(990원)입니다. 5구슬은 4,900원, 10구슬은 9,900원이고, 평생 종합 리포트는 10구슬입니다. 무료 맛보기(원국·오행·띠·자미두수 명궁·오늘 운세)는 결제 없이 볼 수 있어요. ${freeOpenNote()} ${BEAD_VALIDITY}`],
     ['가입해야 하나요? 회원가입이 없는데 결제 기록은 어떻게 남나요?', '가입이 없습니다. 생년월일시와 주문 기록은 이 브라우저에만 저장되고 서버로 전송되지 않아요. 그래서 브라우저 기록을 지우면 구슬 잔액과 주문 내역도 함께 사라집니다. 주문 내역은 「내 다락방」에서 확인할 수 있어요.'],
     ['사주가 정확한가요?', '만세력은 입춘과 24절기 시각을 기준으로 계산하고, 시주는 진태양시(-30분)를 보정합니다. 음력 변환은 한국천문연구원 음양력 데이터를 사용합니다.'],
     ['풀이가 마음에 안 들면 환불되나요?', `${REFUND_RULE} 결제가 끝나면 바로 열리는 디지털 콘텐츠라서 단순 변심이나 "사주가 안 맞는다"는 내용 불만족, 생년월일시 오기입은 환불 사유가 아니에요. 중복 결제·시스템 오류로 리포트가 열리지 않은 경우처럼 결제 오류가 확인되면 결제 금액 전액을 100% 환불해 드립니다. 자세한 내용은 환불규정을 확인해 주세요.`],
-    ['배송은 어떻게 오나요? 배송비가 있나요?', '모든 상품은 실물 배송이 없는 디지털 콘텐츠입니다. 결제가 완료되면 웹사이트 화면에서 바로 열람되고(제공 기간: 결제 즉시), 배송비는 무료입니다. 리포트 열람 가능 기간과 구슬 유효기간은 결제일로부터 1년 이내이며, 우편·택배로 오는 물건은 없어요.'],
-    ['묶음 구슬을 쓰다가 그만두면 남은 구슬도 환불되나요?', `아니요. 충전만 하고 쓰지 않은 구슬도 단순 변심으로는 환불되지 않습니다. 중복 결제·구슬 오충전처럼 결제 오류로 잘못 충전된 구슬만 결제 금액 전액을 100% 환불해 드립니다.`],
+    ['배송은 어떻게 오나요? 배송비가 있나요?', '모든 상품은 실물 배송이 없는 디지털 콘텐츠입니다. 결제가 완료되면 웹사이트 화면에서 바로 열람되고(제공 기간: 결제 즉시), 배송비는 무료입니다. 구슬은 소멸하지 않으며, 우편·택배로 오는 물건은 없어요.'],
+    ['묶음 구슬을 쓰다가 그만두면 남은 구슬도 환불되나요?', `네. 결제일로부터 1년 이내라면 사용하지 않은 구슬만큼 환불됩니다. 먼저 충전한 구슬부터 사용한 것으로 계산하니, 10구슬을 충전하고 2개만 썼다면 남은 8개가 환불 대상이에요. 결제일로부터 1년이 지난 구슬은 환불되지 않지만 소멸하지 않고 계속 쓸 수 있어요.`],
     ['상대방 생년월일시가 없으면 궁합은 못 보나요?', '궁합은 상대방의 생년월일시가 필요합니다. 시간을 모르면 정오 기준으로 계산하며, 그 경우 시주와 자미두수 일부는 정확도가 떨어질 수 있다고 안내해 드립니다.'],
     ['사주 결과가 사람마다 왜 다른가요?', '같은 입력에는 항상 같은 결과가 나옵니다. 사람마다 여덟 글자가 다르고, 그 글자들의 관계(합·충·오행 개수)가 다르기 때문에 해석이 달라집니다.'],
   ];
@@ -2224,13 +2294,13 @@ function renderSection(sec, { unlocked, product, cta = true, index = 0 }) {
   return `
     ${visibleHTML}
     <div class="lock-wrap">
-      <div class="lock-blur">${renderBlocks(sec, product, hidden.slice(0, 4))}</div>
+      <div class="lock-blur" aria-hidden="true" inert>${renderBlocks(sec, product, hidden.slice(0, 4))}</div>
       <div class="lock-cta">
         <span class="lock-cta__badge">✦ 여기서부터 잠겨 있어요</span>
         <b>${esc(product.name)} 전체 풀이</b>
         <p>${product.beads}구슬 · ${won(product.price)} · 결제 후 1초 만에 열립니다</p>
         <button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">${product.beads}구슬로 전체 열기 →</button>
-        <p class="lock-cta__note">구슬은 유료 사주 리포트 열람 전용 이용권(1구슬 = 990원)이며, 결제일로부터 1년 이내에 사용할 수 있습니다. ${esc(REFUND_RULE)}</p>
+        <p class="lock-cta__note">구슬은 유료 사주 리포트 열람 전용 이용권(1구슬 = 990원)이며, 소멸하지 않습니다. ${esc(REFUND_RULE)}</p>
       </div>
     </div>`;
 }
@@ -2315,7 +2385,7 @@ function zodiacIljuHTML(chart) {
                   : `<button class="btn btn--primary btn--sm" data-action="open-pay" data-pid="${product.id}">1구슬(990원)으로 전체 열기 →</button>`
               }
             </div>
-            <p class="zi-teaser__note" data-capture-skip>${preview.active ? '검수용 미리보기 — 결제 없이 전체가 열려 있어요.' : '결제 후 1초 만에 열리고, 구슬 유효기간은 결제일로부터 1년 이내예요.'}</p>
+            <p class="zi-teaser__note" data-capture-skip>${preview.active ? '검수용 미리보기 — 결제 없이 전체가 열려 있어요.' : '결제 후 1초 만에 열리고, 구슬은 소멸하지 않아요.'}</p>
           </div>`;
 }
 
@@ -2365,6 +2435,21 @@ function BOKDEOK_STAR_BLEND(star) {
 
 function jamiSlimHTML(jami) {
   if (!jami) return '';
+  if (jami.timeUnknown) {
+    return `
+          <div class="sheet__head">
+            <div>
+              <div class="sheet__kicker">ZIWEI · 자미두수</div>
+              <div class="sheet__title">나의 핵심 자미두수<small>타고난 중심과 마음·행복의 자리</small></div>
+            </div>
+            <div class="sheet__stamp">두<br />자리</div>
+          </div>
+          <div class="jami3__locked">
+            <div class="jami3__locked-head"><b>명궁은 태어난 시간으로 세워요</b></div>
+            <p>태어난 시간을 모르면 명궁이 달라져서, 없는 풀이는 지어내지 않기로 했습니다. 내 정보에서 태어난 시간을 입력하면 명궁·복덕궁 풀이가 열립니다.</p>
+            <a class="btn btn--primary btn--sm" href="#/input">태어난 시간 입력하기</a>
+          </div>`;
+  }
   const mp = jami.myeongPalace;
   const myeongStars = mp.main.length ? mp.main : mp.borrowed;
   const bk = jami.bokdeokPalace;
@@ -2794,7 +2879,7 @@ function biasInputView(product) {
               <div data-birth-block="bias" style="margin-top:18px">
                 <div class="field" style="margin-bottom:8px"><label>최애 이름 (호칭)</label></div>
                 <div class="field" style="margin-bottom:10px">
-                  <input type="text" name="biasName" maxlength="20" value="${esc(name)}" placeholder="예: 차은우, 장원영" autocomplete="off" aria-label="최애 이름" />
+                  <input type="text" name="biasName" value="${esc(name)}" placeholder="예: 차은우, 장원영" autocomplete="off" aria-label="최애 이름" />
                 </div>
                 <div class="field" style="margin-bottom:8px"><label>최애 생년월일시</label></div>
                 ${birthRowsHTML(bias, { prefix: 'bias', timeLabel: '태어난 시간을 몰라요 (생년월일 삼주 기준)' })}
@@ -3045,8 +3130,9 @@ function myView() {
               <div><dt>원국</dt><dd>${state.chart ? esc(state.chart.summary) : '—'}</dd></div>
               <div><dt>띠 · 일주</dt><dd>${state.chart ? `${esc(state.chart.dii)}띠 · ${esc(state.chart.iljuAnimal)}` : '—'}</dd></div>
               <div><dt>보유 구슬</dt><dd>${d.beads}구슬 (${won(d.beads * BEAD_PRICE)})</dd></div>
+              <div><dt>환불 가능 금액</dt><dd>${won(refundableAmount(d.beadLots || []))} (결제일로부터 1년 이내 안 쓴 구슬 기준)</dd></div>
             </dl>
-          <p style="font-size:11.5px;color:var(--text-mute);margin-top:8px">구슬은 유료 사주 리포트 열람 전용 이용권이며, 유효기간은 결제일로부터 1년 이내입니다.</p>
+          <p style="font-size:11.5px;color:var(--text-mute);margin-top:8px">구슬은 유료 사주 리포트 열람 전용 이용권이며 소멸하지 않습니다. 환불은 결제일로부터 1년 이내, 사용하지 않은 만큼만 가능합니다.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
               <a class="btn btn--ghost btn--sm" href="#/free">무료 결과 보기</a>
               <button class="btn btn--primary btn--sm" data-action="open-beads">구슬 충전</button>
@@ -3066,7 +3152,7 @@ function myView() {
                           <b class="order-row__amount">${won(o.amount)}</b>
                         </div>
                         <div class="order-row__bottom">
-                          <span class="order-row__meta">${new Date(o.at).toLocaleString('ko-KR')} · ${esc(o.method)} · ${esc(o.txId)}</span>
+                          <span class="order-row__meta">주문번호 ${esc(o.id)} · ${new Date(o.at).toLocaleString('ko-KR')} · ${esc(o.method)} · 승인번호 ${esc(o.txId)}</span>
                           ${replay ? `<a class="btn btn--ghost order-row__replay" href="#/product/${replay}">${REPLAY_LABEL}</a>` : ''}
                         </div>
                       </div>`;
@@ -3115,13 +3201,13 @@ function fillTokens(text) {
     .replaceAll('{문의채널}', kakaoChannelLink());
 }
 
-function modalShell({ title, subtitle = '', body, foot, wide = false }) {
+function modalShell({ title, subtitle = '', body, foot, wide = false, closable = true }) {
   return `
     <div class="modal-backdrop" data-backdrop="1">
       <div class="modal ${wide ? 'modal--wide' : ''}" role="dialog" aria-modal="true">
         <div class="modal__head">
           <div><div class="modal__title">${title}</div>${subtitle ? `<div class="modal__sub">${subtitle}</div>` : ''}</div>
-          <button class="modal__close" data-action="close-modal" aria-label="닫기">✕</button>
+          ${closable ? '<button class="modal__close" data-action="close-modal" aria-label="닫기">✕</button>' : ''}
         </div>
         <div class="modal__body">${body}</div>
         ${foot ? `<div class="modal__foot">${foot}</div>` : ''}
@@ -3156,7 +3242,8 @@ function renderModal() {
           <p><b>구슬이란?</b> ${esc(BEAD_PURPOSE)}</p>
           <p><b>구슬로 결제 가능한 상품</b><br />${esc(BEAD_USABLE_LIST)} 등 사이트 내 모든 유료 사주 리포트.</p>
           <p><b>지금 무료인 상품</b><br />${esc(freeOpenNote())}</p>
-          <p class="bead-info__valid">${esc(BEAD_VALIDITY)} 사용하지 않은 구슬도 단순 변심으로는 환불되지 않으며, 중복 결제·구슬 오충전 같은 결제 오류에 한해서만 환불됩니다.</p>
+          <p class="bead-info__valid">${esc(BEAD_VALIDITY)}</p>
+          <p class="bead-info__valid">구슬과 열람 기록은 이 브라우저에만 저장됩니다. 브라우저 기록을 지우거나 다른 기기·브라우저에서는 이어지지 않으며, 최애톡 앱 결제와도 서로 이어지지 않습니다.</p>
         </div>
         <div class="pay-methods pay-methods--stack">
           ${BEAD_PACKS.map(
@@ -3167,6 +3254,16 @@ function renderModal() {
             </button>`,
           ).join('')}
         </div>
+        <div class="pay-methods">
+          ${PAY_METHODS.map(
+            (m) => `<button class="pay-method ${state.payMethod === m.id ? 'is-on' : ''} ${m.ready ? '' : 'is-off'}" data-action="pay-method" data-method="${m.id}" ${m.ready ? '' : 'disabled aria-disabled="true"'}>
+              <span class="pay-method__dot"></span><span>${esc(m.label)}</span>${m.note ? `<span class="pay-method__badge">${esc(m.note)}</span>` : ''}
+            </button>`,
+          ).join('')}
+        </div>
+        <div class="agree">
+          <label><input type="checkbox" data-action="bead-agree" ${state.beadAgree ? 'checked' : ''} /> <span>[필수] 이용약관·개인정보 수집·이용·환불규정에 동의합니다 <button type="button" data-action="legal" data-doc="refund">환불규정 보기</button></span></label>
+        </div>
         <div class="pay-test-note"><span><b>TIP</b> · 구슬은 여러 리포트를 열 때 씁니다. 한 건만 볼 거라면 리포트 화면에서 바로 결제해도 같은 금액이에요.</span></div>`,
       foot: `
         <div class="refund-note">
@@ -3174,7 +3271,7 @@ function renderModal() {
           <span>${esc(REFUND_NOTICE_BEADS)}</span>
           <span>${esc(REFUND_CONSENT_LINE)}</span>
         </div>
-        <button class="btn btn--primary btn--block" data-action="buy-beads">${won((BEAD_PACKS.find((b) => b.id === state.modal.pack) || BEAD_PACKS[0]).price)} 결제하고 충전</button>
+        <button class="btn btn--primary btn--block" data-action="buy-beads" ${state.beadAgree ? '' : 'disabled'}>${won((BEAD_PACKS.find((b) => b.id === state.modal.pack) || BEAD_PACKS[0]).price)} 결제하고 충전</button>
         <button class="btn btn--quiet btn--block" data-action="close-modal">다음에 할게요</button>`,
     });
     return;
@@ -3216,9 +3313,11 @@ function renderModal() {
       root.innerHTML = modalShell({
         title: '결제 진행 중',
         subtitle: isTestMode() ? 'PG 테스트 결제 모드' : isTestMethod(state.payMethod) ? '테스트 결제' : '실결제',
+        closable: false,
         body: `<div class="paying">
           <div class="paying__mouse"><img src="${CH_MOUSE}" alt="${JANI}" /></div>
           <p><b>${esc(product.name)}</b><br />${won(product.price)} 승인을 확인하고 있어요</p>
+          <p style="font-size:12px;color:var(--text-mute);line-height:1.7">결제가 끝난 뒤에 리포트가 열립니다. 중복 결제를 막기 위해 결제 중에는 창을 닫을 수 없어요.${state.paySlow ? '<br />확인이 오래 걸리고 있어요. 창을 닫지 말고 조금만 기다려 주세요. 승인 문자를 받으셨다면 이 화면이 바뀔 때까지 기다려 주세요.' : ''}</p>
         </div>`,
       });
       return;
@@ -3270,6 +3369,9 @@ function renderModal() {
           ${state.data.beads ? `<div class="pay-summary__row"><span>보유 구슬</span><b>${state.data.beads}구슬</b></div>` : ''}
           <div class="pay-summary__total"><span>결제 금액</span><b>${won(product.price)}</b></div>
         </div>
+        ${state.chart ? `<div class="pay-test-note" style="border-color:var(--gold,#c9a227)"><span><b>입력 정보 확인</b> · ${esc(formatBirthLabel(state.chart))}<br />생년월일시·성별·양력/음력을 잘못 입력해 결제한 경우 환불이 불가하니, 결제 전 입력 정보를 꼭 확인해 주세요.</span></div>` : ''}
+        ${product.id === 'lifetime' && state.data.profile && state.data.profile.timeUnknown ? '<div class="pay-test-note"><span>태어난 시간을 모르시면 평생 종합의 자미두수 부분은 풀이 대신 안내로 대체돼요.</span></div>' : ''}
+        <div class="pay-test-note"><span>열람 기록과 구슬은 <b>이 브라우저에만 저장</b>됩니다. 브라우저 기록을 지우거나 다른 기기·브라우저에서는 이어지지 않으며, 최애톡 앱 결제와도 서로 이어지지 않습니다.</span></div>
         <div class="pay-test-note">
           <span>${isTestMode()
             ? '<b>TEST</b> · 지금은 <b>PG 테스트 결제 모드</b>입니다. 실제 금액은 청구되지 않고, 결제 → 승인 → 잠금 해제까지 실제와 동일하게 진행됩니다.'
@@ -3281,7 +3383,10 @@ function renderModal() {
           useBeads
             ? `<button class="btn btn--ghost btn--block" data-action="pay-beads" style="margin-bottom:10px">보유 구슬 ${product.beads}개로 열기 (결제 없음)</button>
                <div style="text-align:center;font-size:11.5px;color:var(--text-mute);margin-bottom:12px">또는 ${esc((payMethodById(DEFAULT_PAY_METHOD) || {}).label || '토스페이')}로 결제</div>`
-            : ''
+            : state.data.beads > 0
+              ? `<button class="btn btn--ghost btn--block" data-action="charge-shortage" style="margin-bottom:10px">구슬 ${product.beads - state.data.beads}개만 더 충전해서 열기 (보유 ${state.data.beads}개)</button>
+                 <div style="text-align:center;font-size:11.5px;color:var(--text-mute);margin-bottom:12px">또는 현금으로 바로 결제</div>`
+              : ''
         }
         <div class="pay-methods">
           ${PAY_METHODS.map(
@@ -3295,7 +3400,7 @@ function renderModal() {
           <label class="agree__all"><input type="checkbox" data-action="agree-all" ${agreed ? 'checked' : ''} /> 전체 동의</label>
           <label><input type="checkbox" data-action="agree" data-key="terms" ${state.agree.terms ? 'checked' : ''} /> <span>[필수] 이용약관 동의</span></label>
           <label><input type="checkbox" data-action="agree" data-key="privacy" ${state.agree.privacy ? 'checked' : ''} /> <span>[필수] 개인정보 수집·이용 동의</span></label>
-          <label><input type="checkbox" data-action="agree" data-key="refund" ${state.agree.refund ? 'checked' : ''} /> <span>[필수] 결제 오류 외 환불 불가 — 디지털 콘텐츠 환불규정 확인 <button type="button" data-action="legal" data-doc="refund">보기</button></span></label>
+          <label><input type="checkbox" data-action="agree" data-key="refund" ${state.agree.refund ? 'checked' : ''} /> <span>[필수] 리포트 환불은 결제 오류만 가능 — 디지털 콘텐츠 환불규정 확인 <button type="button" data-action="legal" data-doc="refund">보기</button></span></label>
         </div>
 `,
       foot: `<div class="refund-note">
@@ -3319,6 +3424,10 @@ function openModal(obj) {
   document.body.style.overflow = 'hidden';
 }
 function closeModal() {
+  if (state.payBusy || state.payState === 'processing') {
+    toast('결제 진행 중이에요. 결제가 끝난 뒤에 닫을 수 있어요.');
+    return;
+  }
   state.modal = null;
   state.payState = 'idle';
   state.payResult = null;
@@ -3330,6 +3439,13 @@ function closeModal() {
    결제 실행
    ──────────────────────────────────────────── */
 async function runPayment(product) {
+  if (state.payBusy) return;
+  const gate = paymentGate(product);
+  if (gate) { toast(gate, 3600); return; }
+  if (isUnlocked(product.id)) { toast('이미 열려 있는 리포트예요.'); return; }
+  state.payBusy = true;
+  state.paySlow = false;
+  const slowTimer = setTimeout(() => { state.paySlow = true; if (state.payState === 'processing') renderModal(); }, 60000);
   state.payState = 'processing';
   state.payError = null;
   renderModal();
@@ -3359,6 +3475,8 @@ async function runPayment(product) {
   } catch (e) {
     res = { ok: false, error: e && e.message ? e.message : '결제 중 오류가 발생했습니다.' };
   }
+  clearTimeout(slowTimer);
+  state.payBusy = false;
   clearPendingPayment();
   if (!res.ok) {
     state.payState = 'error';
@@ -3376,18 +3494,21 @@ async function runPayment(product) {
     mode: res.mode,
     at: res.approvedAt,
   };
-  state.data.orders.unshift(order);
+  if (!state.data.orders.some((o) => o.id === order.id)) state.data.orders.unshift(order);
   state.data.unlocks[product.id] = order.id;
-  save();
-  state.payResult = order;
-  state.payState = 'done';
-  state.justUnlocked = product.id;
-  renderModal();
+  finishPayment(order, product.id);
 }
 
 function payWithBeads(product) {
+  if (state.payBusy) return;
+  const gate = paymentGate(product);
+  if (gate) { toast(gate, 3600); return; }
+  if (isUnlocked(product.id)) { toast('이미 열려 있는 리포트예요.'); return; }
   if (state.data.beads < product.beads) return;
-  state.data.beads -= product.beads;
+  const lots = spendLots(migrateLots(state.data), product.beads);
+  if (!lots) return;
+  state.data.beadLots = lots;
+  state.data.beads = lotsTotal(lots);
   const order = {
     id: newPaymentId('BEAD'),
     txId: `BEAD-${Date.now().toString(36).toUpperCase().slice(-6)}`,
@@ -3400,12 +3521,7 @@ function payWithBeads(product) {
   };
   state.data.orders.unshift(order);
   state.data.unlocks[product.id] = order.id;
-  save();
-  state.payResult = order;
-  state.payState = 'done';
-  state.justUnlocked = product.id;
-  renderModal();
-  toast('구슬로 열었어요. 리포트가 열립니다.');
+  if (finishPayment(order, product.id)) toast('구슬로 열었어요. 리포트가 열립니다.');
 }
 
 /* ────────────────────────────────────────────
@@ -3449,6 +3565,9 @@ async function resumePaymentReturn() {
     return;
   }
 
+  state.payBusy = true;
+  state.paySlow = false;
+  const slowTimer = setTimeout(() => { state.paySlow = true; if (state.payState === 'processing') renderModal(); }, 60000);
   state.payState = 'processing';
   renderModal();
   const res = await verifyAndApprove({
@@ -3458,6 +3577,8 @@ async function resumePaymentReturn() {
     method: pending.method,
     orderName: pending.orderName,
   });
+  clearTimeout(slowTimer);
+  state.payBusy = false;
   if (!res.ok) {
     state.payState = 'error';
     state.payError = res.error;
@@ -3475,16 +3596,18 @@ async function resumePaymentReturn() {
     mode: res.mode,
     at: res.approvedAt,
   };
-  state.data.orders.unshift(order);
-  if (product.id === 'beads') state.data.beads += Number(pending.beads || 0);
-  else state.data.unlocks[product.id] = order.id;
-  save();
-  state.payResult = order;
-  state.payState = 'done';
-  state.justUnlocked = product.id;
+  const already = state.data.orders.some((o) => o.id === order.id);
+  if (!already) state.data.orders.unshift(order);
+  if (product.id === 'beads') {
+    if (!already) {
+      state.data.beadLots = addLot(migrateLots(state.data), { id: order.id, at: order.at, beads: Number(pending.beads || 0), amount: order.amount });
+      state.data.beads = lotsTotal(state.data.beadLots);
+    }
+  } else state.data.unlocks[product.id] = order.id;
   state.agree = { terms: true, privacy: true, refund: true };
-  renderModal();
-  toast(product.id === 'beads' ? '구슬 충전이 완료됐어요.' : '결제가 완료됐어요. 리포트가 열립니다.');
+  if (finishPayment(order, product.id)) {
+    toast(product.id === 'beads' ? '구슬 충전이 완료됐어요.' : '결제가 완료됐어요. 리포트가 열립니다.');
+  }
 }
 
 function startModalAfterRedirect(product) {
@@ -3513,8 +3636,8 @@ function readBirthForm(form) {
     year: Number(fd.get('year')),
     month: Number(fd.get('month')),
     day: Number(fd.get('day')),
-    hour: timeUnknown ? 12 : Number(fd.get('hour') || 0),
-    minute: timeUnknown ? 0 : Number(fd.get('minute') || 0),
+    hour: timeUnknown ? 12 : (fd.get('hour') === '' || fd.get('hour') == null ? NaN : Number(fd.get('hour'))),
+    minute: timeUnknown ? 0 : (fd.get('minute') === '' || fd.get('minute') == null ? NaN : Number(fd.get('minute'))),
     timeUnknown,
     gender,
     leap: !!fd.get('leap'),
@@ -3524,7 +3647,7 @@ function readBirthForm(form) {
 
 function handleBirthSubmit(form) {
   const profile = readBirthForm(form);
-  const test = computeChart(profile);
+  const test = computeChart(profile, { ageGate: true });
   if (!test.ok) {
     toast(test.errors[0] || '입력값을 확인해 주세요.');
     return;
@@ -3549,8 +3672,8 @@ function readPrefixedBirthForm(form, prefix) {
     year: Number(get('year')),
     month: Number(get('month')),
     day: Number(get('day')),
-    hour: timeUnknown ? 12 : Number(get('hour') || 0),
-    minute: timeUnknown ? 0 : Number(get('minute') || 0),
+    hour: timeUnknown ? 12 : (get('hour') === '' || get('hour') == null ? NaN : Number(get('hour'))),
+    minute: timeUnknown ? 0 : (get('minute') === '' || get('minute') == null ? NaN : Number(get('minute'))),
     timeUnknown,
     gender: form.dataset[`${prefix}Gender`] || 'female',
     leap: !!get('leap'),
@@ -3559,7 +3682,7 @@ function readPrefixedBirthForm(form, prefix) {
 
 function handleCompatSubmit(form) {
   const me = readPrefixedBirthForm(form, 'me');
-  const meTest = computeChart(me);
+  const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
     toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
     return;
@@ -3599,13 +3722,17 @@ function handlePartnerSubmit(form) {
 
 function handleBiasSubmit(form) {
   const fd = new FormData(form);
-  const name = String(fd.get('biasName') || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+  const name = String(fd.get('biasName') || '').trim().replace(/\s+/g, ' ');
+  if (name.length > 10) {
+    toast('이름은 10글자까지 넣을 수 있어요. 줄여서 다시 넣어 주세요.');
+    return;
+  }
   if (!name) {
     toast('최애 이름을 적어 주세요.');
     return;
   }
   const me = readPrefixedBirthForm(form, 'me');
-  const meTest = computeChart(me);
+  const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
     toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
     return;
@@ -3630,7 +3757,7 @@ function handleBiasSubmit(form) {
 
 function handleReunionSubmit(form) {
   const me = readPrefixedBirthForm(form, 'me');
-  const meTest = computeChart(me);
+  const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
     toast(meTest.errors[0] || '내 생년월일을 다시 확인해 주세요.');
     return;
@@ -3709,6 +3836,10 @@ document.addEventListener('change', (e) => {
   }
   if (t.dataset && t.dataset.action === 'agree') {
     state.agree[t.dataset.key] = t.checked;
+    renderModal();
+  }
+  if (t.dataset && t.dataset.action === 'bead-agree') {
+    state.beadAgree = t.checked;
     renderModal();
   }
   if (t.dataset && t.dataset.action === 'agree-all') {
@@ -4026,7 +4157,21 @@ document.addEventListener('click', (e) => {
       toast(`${PREVIEW_BADGE}에서는 구슬 충전 창이 열리지 않아요. 상품 카드에서 결제 없이 바로 보실 수 있습니다.`, 3600);
       return;
     }
+    const gate = paymentGate(null);
+    if (gate) { toast(gate, 3600); return; }
+    state.beadAgree = false;
     openModal({ type: 'beads', pack: 'bead-1' });
+    return;
+  }
+
+  if (a === 'charge-shortage') {
+    if (state.payBusy) return;
+    const product = state.modal && state.modal.product;
+    if (!product) return;
+    const shortage = product.beads - state.data.beads;
+    const pack = BEAD_PACKS.find((b) => b.beads >= shortage) || BEAD_PACKS[BEAD_PACKS.length - 1];
+    state.beadAgree = false;
+    openModal({ type: 'beads', pack: pack.id, returnProduct: product });
     return;
   }
 
@@ -4041,12 +4186,20 @@ document.addEventListener('click', (e) => {
       toast(`${PREVIEW_BADGE}에서는 결제가 열리지 않아요.`, 3200);
       return;
     }
+    if (state.payBusy) return;
+    if (!state.beadAgree) { toast('약관에 동의해 주세요.'); return; }
+    const gate = paymentGate(null);
+    if (gate) { toast(gate, 3600); return; }
     const pack = BEAD_PACKS.find((b) => b.id === state.modal.pack) || BEAD_PACKS[0];
+    const returnProduct = state.modal.returnProduct || null;
     // 구슬 충전도 같은 PG 어댑터를 탄다
     (async () => {
+      state.payBusy = true;
+      state.paySlow = false;
+      const slowTimer = setTimeout(() => { state.paySlow = true; if (state.payState === 'processing') renderModal(); }, 60000);
       state.payState = 'processing';
       const fakeProduct = { id: 'beads', name: `${pack.label} 충전`, price: pack.price, beads: 0 };
-      state.modal = { type: 'pay', product: fakeProduct };
+      state.modal = { type: 'pay', product: fakeProduct, returnProduct };
       const picked = payMethodById(state.payMethod);
       const method = picked && picked.ready ? picked.id : DEFAULT_PAY_METHOD;
       state.payMethod = method;
@@ -4069,6 +4222,8 @@ document.addEventListener('click', (e) => {
         method,
         redirectUrl: paymentReturnUrl(),
       }).catch((e) => ({ ok: false, error: (e && e.message) || '결제 중 오류가 발생했습니다.' }));
+      clearTimeout(slowTimer);
+      state.payBusy = false;
       clearPendingPayment();
       if (!res.ok) {
         state.payState = 'error';
@@ -4076,18 +4231,19 @@ document.addEventListener('click', (e) => {
         renderModal();
         return;
       }
-      state.data.beads += pack.beads;
       const order = {
         id: res.paymentId, txId: res.txId, productId: 'beads', name: `${pack.label} 충전`,
         amount: res.amount, method: res.methodLabel, mode: res.mode, at: res.approvedAt,
       };
-      state.data.orders.unshift(order);
-      save();
-      state.payResult = order;
-      state.payState = 'done';
-      renderModal();
-      render();
-      toast(`${pack.label} 충전 완료 · 보유 ${state.data.beads}구슬`);
+      if (!state.data.orders.some((o) => o.id === order.id)) {
+        state.data.orders.unshift(order);
+        state.data.beadLots = addLot(migrateLots(state.data), { id: order.id, at: order.at, beads: pack.beads, amount: order.amount });
+        state.data.beads = lotsTotal(state.data.beadLots);
+      }
+      if (finishPayment(order, 'beads')) {
+        render();
+        toast(`${pack.label} 충전 완료 · 보유 ${state.data.beads}구슬`);
+      }
     })();
     return;
   }
@@ -4104,6 +4260,21 @@ document.addEventListener('click', (e) => {
     }
     if (isUnlocked(product.id)) {
       toast('이미 열려 있는 리포트예요.');
+      return;
+    }
+    const gate = paymentGate(product);
+    if (gate) {
+      if (product.id === 'jami' && state.data.profile && state.data.profile.timeUnknown) {
+        openModal({
+          type: 'confirm',
+          title: '태어난 시간이 있어야 풀이할 수 있어요',
+          message: '자미두수 심층은 태어난 시간으로 명반을 세우는 운세예요. 시간을 모른 채 결제하면 풀이를 받을 수 없어서, 결제·구슬 사용을 막아 뒀어요. 내 정보에서 태어난 시간을 입력하면 바로 열 수 있어요.',
+          yes: '태어난 시간 입력하기',
+          goInput: true,
+        });
+      } else {
+        toast(gate, 3600);
+      }
       return;
     }
     state.agree = { terms: false, privacy: false, refund: false };
@@ -4151,10 +4322,16 @@ document.addEventListener('click', (e) => {
 
   if (a === 'close-and-open') {
     const pid = state.modal.product.id;
+    const returnProduct = state.modal.returnProduct;
     closeModal();
     if (pid === 'beads') {
       render();
       toast('구슬이 충전됐어요.');
+      if (returnProduct) {
+        state.agree = { terms: false, privacy: false, refund: false };
+        state.payState = 'idle';
+        openModal({ type: 'pay', product: returnProduct });
+      }
       return;
     }
     if (location.hash === `#/product/${pid}`) render();
@@ -4197,8 +4374,14 @@ document.addEventListener('click', (e) => {
   }
 
   if (a === 'confirm-yes') {
+    if (state.modal && state.modal.goInput) {
+      closeModal();
+      location.hash = '#/input';
+      return;
+    }
     localStorage.removeItem(STORE_KEY);
-    state.data = { ...DEFAULT_DATA, orders: [], unlocks: {} };
+    lastSavedRaw = null;
+    state.data = { ...DEFAULT_DATA, orders: [], unlocks: {}, beadLots: [] };
     state.chart = null;
     state.jami = null;
     state.partnerChart = null;
@@ -5511,7 +5694,42 @@ function fitOneLineBars() {
   });
 }
 
+
+/* 입력 유지 — 화면을 오가거나 뒤로가도 쓰던 값을 잃지 않는다(메모리 보관, 저장소에는 넣지 않음) */
+const formDrafts = new Map();
+function captureFormDrafts() {
+  $$('form[data-form]').forEach((form) => {
+    const fields = {};
+    $$('input, select, textarea', form).forEach((el) => {
+      if (!el.name) return;
+      fields[el.name] = el.type === 'checkbox' || el.type === 'radio' ? { checked: el.checked } : { value: el.value };
+    });
+    formDrafts.set(form.dataset.form, { fields, dataset: { ...form.dataset } });
+  });
+}
+function restoreFormDrafts() {
+  $$('form[data-form]').forEach((form) => {
+    const draft = formDrafts.get(form.dataset.form);
+    if (!draft) return;
+    Object.assign(form.dataset, draft.dataset);
+    $$('input, select, textarea', form).forEach((el) => {
+      const saved = draft.fields[el.name];
+      if (!saved) return;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!saved.checked;
+      else el.value = saved.value;
+    });
+    // 양력/음력·성별 토글 표시도 초안 기준으로 맞춘다
+    $$('[data-action="set-calendar"], [data-action="set-gender"]', form).forEach((btn) => {
+      const prefix = btn.dataset.prefix || '';
+      const key = prefix ? `${prefix}${btn.dataset.action === 'set-calendar' ? 'Calendar' : 'Gender'}` : (btn.dataset.action === 'set-calendar' ? 'calendar' : 'gender');
+      const current = form.dataset[key];
+      if (current) btn.classList.toggle('is-on', btn.dataset.value === current);
+    });
+  });
+}
+
 function render() {
+  captureFormDrafts();
   syncCharts();
   const r = route();
   /* 화면 진입이 바뀔 때만 궁합을 입력 단계로 되돌린다 — 결과 화면에서 관계만 바꿀 때는 결과가 유지된다 */
@@ -5585,6 +5803,7 @@ function render() {
     }
   });
 
+  restoreFormDrafts();
   fitOneLineBars();
 
   if (state.justUnlocked && r.name === 'product' && r.id === state.justUnlocked) {
@@ -5627,6 +5846,7 @@ window.addEventListener('resize', fitOneLineBars);
 window.addEventListener('hashchange', () => {
   render();
   trackPageView();
+  renderedDayKey = todayKey();
   /* 라우트 이동은 언제나 화면 맨 위에서 시작한다.
      location.hash 는 항상 '#'으로 시작하므로, 예전 `hash.includes('#')` 는 늘 참이라
      라우트 이동 때마다 앵커 분기로 빠져 scrollTo(0,0) 이 아예 실행되지 않았다.
@@ -5661,6 +5881,47 @@ if ('scrollRestoration' in history) {
     /* 무시 */
   }
 }
+
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.modal) closeModal();
+});
+
+/* 다른 탭에서 결제·충전하면 이 탭도 최신 기록으로 맞춘다(결제 중에는 건드리지 않음) */
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORE_KEY || state.payBusy) return;
+  state.data = loadData();
+  lastSavedRaw = e.newValue;
+  syncCharts();
+  render();
+  if (state.modal && state.payState !== 'processing') renderModal();
+});
+
+/* 자정이 지나면 오늘 기준 화면을 새 날짜로 다시 그린다(입력·결제 중에는 미룬다) */
+let renderedDayKey = todayKey();
+function scheduleMidnightRefresh() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+  setTimeout(() => {
+    const editing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (state.payBusy || state.modal || editing) {
+      setTimeout(scheduleMidnightRefresh, 60000);
+      return;
+    }
+    if (todayKey() !== renderedDayKey) {
+      renderedDayKey = todayKey();
+      render();
+    }
+    scheduleMidnightRefresh();
+  }, Math.max(1000, next - now));
+}
+scheduleMidnightRefresh();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && todayKey() !== renderedDayKey && !state.payBusy && !state.modal) {
+    renderedDayKey = todayKey();
+    render();
+  }
+});
 
 initPreview();
 syncCharts();
