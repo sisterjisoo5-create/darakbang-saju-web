@@ -93,6 +93,8 @@ test('결제·화면 상태 — 중복 방지·저장 실패·동의·부족분�
     '이름은 10글자까지 넣을 수 있어요',
     '명궁은 태어난 시간으로 세워요',
     'aria-hidden="true" inert',
+    'r.paymentId !== pending.paymentId',
+    'pending.amount === product.price',
   ]) assert.ok(main.includes(needle), needle);
   assert.ok(index.includes('다시 시도'), '첫 로딩 실패 안내+다시 시도');
   assert.match(css, /font-size: 16px/, '모바일 입력 확대 방지');
@@ -103,4 +105,6 @@ test('공개 정책 페이지 — 앱 약관 제7조의2는 여기에만, 웹사
   assert.ok(policy.includes('100시간 무료 체험'));
   assert.ok(policy.includes('월 1,900원'));
   assert.equal(main.includes('초대 코드'), false, '웹사이트에 초대 설명을 넣지 않는다');
+  assert.ok(policy.includes('출석으로 받은 구슬은 받은 날부터 30일'));
+  assert.equal((policy.match(/최종 개정 2026년 12월 16일/g) || []).length, 3, '공개 정책 세 문서 개정일 통일');
 });

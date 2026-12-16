@@ -3558,6 +3558,18 @@ async function resumePaymentReturn() {
   state.payMethod = pending.method || DEFAULT_PAY_METHOD;
   startModalAfterRedirect(product);
 
+  // 복귀한 주문번호·금액이 결제 시작 때 남긴 기록과 다르면 지급하지 않는다
+  const pack = pending.kind === 'beads' ? BEAD_PACKS.find((b) => b.id === pending.packId) : null;
+  const amountOk = pending.kind === 'beads'
+    ? !!pack && pending.amount === pack.price && Number(pending.beads) === pack.beads
+    : pending.amount === product.price;
+  if ((r.paymentId && pending.paymentId && r.paymentId !== pending.paymentId) || !amountOk) {
+    state.payState = 'error';
+    state.payError = '결제 정보가 결제 시작 때의 기록과 달라 확인이 필요해요. 승인 문자를 받으셨다면 주문번호를 캡처해서 카카오톡 채널로 알려 주세요. 중복 결제를 막기 위해 이 화면에서는 열람·충전을 진행하지 않았어요.';
+    renderModal();
+    return;
+  }
+
   if (r.code) {
     state.payState = 'error';
     state.payError = r.message || r.pgMessage || '결제가 취소되었습니다.';
