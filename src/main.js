@@ -569,33 +569,34 @@ function birthRowsHTML(p, opts = {}) {
         </div>
         <div class="field">
           <label>월</label>
-          <input type="number" name="${nm('month')}" min="1" max="12" value="${pad2(p.month)}" inputmode="numeric" />
+          <input type="number" name="${nm('month')}" min="1" max="12" value="${p.month === '' ? '' : pad2(p.month)}" placeholder="10" inputmode="numeric" />
         </div>
         <div class="field">
           <label>일</label>
-          <input type="number" name="${nm('day')}" min="1" max="31" value="${pad2(p.day)}" inputmode="numeric" />
+          <input type="number" name="${nm('day')}" min="1" max="31" value="${p.day === '' ? '' : pad2(p.day)}" placeholder="15" inputmode="numeric" />
         </div>
       </div>
       <div class="birth-card__row row--time">
         <div class="field">
           <label>시</label>
-          <input type="number" name="${nm('hour')}" min="0" max="23" value="${pad2(p.hour)}" placeholder="0~23" inputmode="numeric" />
+          <input type="number" name="${nm('hour')}" min="0" max="23" value="${p.hour === '' ? '' : pad2(p.hour)}" placeholder="몰라도 돼요" inputmode="numeric" />
         </div>
         <div class="field">
           <label>분</label>
-          <input type="number" name="${nm('minute')}" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" />
+          <input type="number" name="${nm('minute')}" min="0" max="59" value="${p.minute === '' ? '' : pad2(p.minute)}" placeholder="00" inputmode="numeric" />
         </div>
         <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="${nm('timeUnknown')}" ${p.timeUnknown ? 'checked' : ''} /> ${timeLabel}</label>
       </div>`;
 }
 function birthFormHTML(profile, opts = {}) {
-  /* 저장된 기록이 없으면 고정 날짜 대신 대한민국 현재 시각(Asia/Seoul)으로 채운다 */
-  const p = profile || defaultBirthInput();
+  /* 저장된 기록이 없으면 빈 칸으로 시작한다 — 오늘 날짜가 미리 채워져 있으면
+     그대로 눌러도 만 14세 오류가 나고, 고쳐 쓰다 최대값에 걸려 제출이 막힌다 */
+  const p = profile || { calendar: 'solar', gender: 'female', year: '', month: '', day: '', hour: '', minute: '', timeUnknown: false, leap: false };
   const formName = opts.form || 'birth';
-  const submitLabel = opts.submitLabel || '무료로 내 원국 보기 <span style="opacity:.6">→</span>';
-  const note = opts.note || '입력값은 이 브라우저에만 저장됩니다';
+  const submitLabel = opts.submitLabel || '가입 없이 무료로 보기 <span style="opacity:.6">→</span>';
+  const note = opts.note || '태어난 시간은 몰라도 돼요 · 입력값은 이 브라우저에만 저장됩니다';
   return `
-    <form class="birth-card" data-form="${formName}"${formName === 'birth' ? ' id="birth"' : ''} data-calendar="${p.calendar}" data-gender="${p.gender}">
+    <form class="birth-card" novalidate data-form="${formName}"${formName === 'birth' ? ' id="birth"' : ''} data-calendar="${p.calendar}" data-gender="${p.gender}">
       ${birthRowsHTML(p)}
       <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">${submitLabel}</button>
       <div class="birth-card__note birth-card__note--single">
@@ -3642,14 +3643,15 @@ function readBirthForm(form) {
   const fd = new FormData(form);
   const calendar = form.dataset.calendar || 'solar';
   const gender = form.dataset.gender || 'female';
-  const timeUnknown = !!fd.get('timeUnknown');
+  /* 시간을 비워 두면 '몰라요'와 같게 본다 — 시간 때문에 제출이 막히지 않게 */
+  const timeUnknown = !!fd.get('timeUnknown') || fd.get('hour') === '' || fd.get('hour') == null;
   const profile = {
     calendar,
     year: Number(fd.get('year')),
     month: Number(fd.get('month')),
     day: Number(fd.get('day')),
-    hour: timeUnknown ? 12 : (fd.get('hour') === '' || fd.get('hour') == null ? NaN : Number(fd.get('hour'))),
-    minute: timeUnknown ? 0 : (fd.get('minute') === '' || fd.get('minute') == null ? NaN : Number(fd.get('minute'))),
+    hour: timeUnknown ? 12 : Number(fd.get('hour')),
+    minute: timeUnknown || fd.get('minute') === '' || fd.get('minute') == null ? 0 : Number(fd.get('minute')),
     timeUnknown,
     gender,
     leap: !!fd.get('leap'),
@@ -3658,6 +3660,15 @@ function readBirthForm(form) {
 }
 
 function handleBirthSubmit(form) {
+  /* 빈 칸이면 어느 칸인지 짚어 주고 그 칸으로 데려간다 */
+  for (const [name, label] of [['year', '태어난 해'], ['month', '태어난 월'], ['day', '태어난 일']]) {
+    const input = form.querySelector(`input[name="${name}"]`);
+    if (input && input.value.trim() === '') {
+      toast(`${label}를 입력해 주세요.`);
+      input.focus();
+      return;
+    }
+  }
   const profile = readBirthForm(form);
   const test = computeChart(profile, { ageGate: true });
   if (!test.ok) {
@@ -3809,6 +3820,20 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'jp-chemistry') handleJpChemistrySubmit(form);
   if (form.dataset.form === 'jp-otaku') handleJpOtakuSubmit(form);
   if (form.dataset.form === 'jp-heavy-love') handleJpHeavyLoveSubmit(form);
+});
+
+/* 생년월일 칸 자동 이동 — 해 4자리·월/일/시/분 2자리를 채우면 다음 칸으로 */
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  const form = t.closest && t.closest('form[data-form="birth"]');
+  if (!form) return;
+  const order = [['year', 4], ['month', 2], ['day', 2], ['hour', 2], ['minute', 2]];
+  const idx = order.findIndex(([name]) => name === t.name);
+  if (idx < 0 || idx === order.length - 1) return;
+  if (String(t.value).length >= order[idx][1]) {
+    const next = form.querySelector(`input[name="${order[idx + 1][0]}"]`);
+    if (next && !next.disabled) next.focus();
+  }
 });
 
 document.addEventListener('change', (e) => {

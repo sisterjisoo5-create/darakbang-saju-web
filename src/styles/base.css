@@ -675,13 +675,18 @@ p { margin: 0; }
   .jani-card__badge--verified { top: 52%; right: -6px; }
   .jani-card__bar { margin: 10px -9px 0; padding: 5px 12px; font-size: 13px; line-height: 1.5; }
   .jani-card__note { padding: 8px 0 9px; font-size: 9px; }
-  .input-page { padding: 26px 0 54px; }
-  .input-page__head { gap: 13px; margin-bottom: 16px; }
-  .input-page__jani { width: 64px; height: 64px; }
+  .input-page { padding: 18px 0 54px; }
+  .input-page__head { gap: 13px; margin-bottom: 12px; }
+  .input-page__jani { width: 52px; height: 52px; }
   .input-page__copy h1 { font-size: 22px; }
   .input-page__copy p { font-size: 12.5px; }
   .input-page__desc { font-size: 12.8px; line-height: 1.85; margin: 0 0 14px; }
-  .input-page__lead { font-size: 13px; line-height: 1.85; margin: -2px 0 14px; }
+  .input-page__lead { font-size: 12.5px; line-height: 1.7; margin: -2px 0 12px; }
+  /* 제출 버튼은 스크롤 없이도 보이게 화면 아래에 붙어 따라온다 */
+  .input-page .birth-card button[type="submit"] {
+    position: sticky; bottom: 10px; z-index: 5;
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.75);
+  }
   .birth-card { padding: 15px; }
   .birth-card__row:not(.row--time) .field { flex: 1 1 0; min-width: 0; }
   .row--time .toggle-line { flex: 1 1 100%; padding-bottom: 0; margin-top: 4px; }
