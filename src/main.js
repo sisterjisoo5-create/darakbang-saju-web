@@ -41,7 +41,6 @@ import {
 } from './config/payment.js';
 import { asset } from './config/asset.js';
 import { KB_ESCROW } from './config/escrow.js';
-import { defaultBirthInput } from './engine/clock.js';
 import { PREVIEW_BADGE, PREVIEW_BADGE_NOTE, resolvePreview, resolveUnlocked, writePreviewFlag, previewInputHref, previewNextProduct } from './config/preview.js';
 import { saveReportImages, shareFiles, downloadImages, imagesToFiles, SAVING_LABEL } from './lib/report-image.js';
 import { REPLAY_LABEL, replayProductId } from './lib/order-replay.js';
@@ -588,10 +587,14 @@ function birthRowsHTML(p, opts = {}) {
         <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="${nm('timeUnknown')}" ${p.timeUnknown ? 'checked' : ''} /> ${timeLabel}</label>
       </div>`;
 }
+/* 저장된 기록이 없으면 빈 칸으로 시작한다 — 오늘 날짜·가짜 날짜가 미리 채워져 있으면
+   그대로 눌러도 만 14세 오류가 나거나 가짜 날짜로 계산·저장되고,
+   고쳐 쓰다 최대값에 걸려 제출이 막힌다. 저장값이 있으면 그 값을 채운다(혼합 방식). */
+function emptyBirthInput(gender = 'female', timeUnknown = false) {
+  return { calendar: 'solar', gender, year: '', month: '', day: '', hour: '', minute: '', timeUnknown, leap: false };
+}
 function birthFormHTML(profile, opts = {}) {
-  /* 저장된 기록이 없으면 빈 칸으로 시작한다 — 오늘 날짜가 미리 채워져 있으면
-     그대로 눌러도 만 14세 오류가 나고, 고쳐 쓰다 최대값에 걸려 제출이 막힌다 */
-  const p = profile || { calendar: 'solar', gender: 'female', year: '', month: '', day: '', hour: '', minute: '', timeUnknown: false, leap: false };
+  const p = profile || emptyBirthInput();
   const formName = opts.form || 'birth';
   const submitLabel = opts.submitLabel || '가입 없이 무료로 보기 <span style="opacity:.6">→</span>';
   const note = opts.note || '태어난 시간은 몰라도 돼요 · 입력값은 이 브라우저에만 저장됩니다';
@@ -2630,9 +2633,9 @@ const COMPAT_RELATIONS = [
 ];
 
 function partnerFormHTML(partner, relation = 'none', opts = {}) {
-  const p = partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
+  const p = partner || emptyBirthInput('male');
   return `
-    <form class="birth-card" data-form="partner" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}" data-relation="${relation}">
+    <form class="birth-card" novalidate data-form="partner" style="max-width:560px" data-calendar="${p.calendar}" data-gender="${p.gender}" data-relation="${relation}">
       <div class="birth-card__row" style="margin-bottom:10px">
         <div class="seg" data-seg="calendar">
           <button type="button" data-action="seg" data-seg-value="solar" class="${p.calendar === 'solar' ? 'is-on' : ''}">양력</button>
@@ -2650,13 +2653,13 @@ function partnerFormHTML(partner, relation = 'none', opts = {}) {
         </div>
       </div>`}
       <div class="birth-card__row">
-        <div class="field"><label>태어난 해</label><input type="number" name="year" min="1900" max="2049" value="${p.year}" inputmode="numeric" /></div>
-        <div class="field"><label>월</label><input type="number" name="month" min="1" max="12" value="${p.month}" inputmode="numeric" /></div>
-        <div class="field"><label>일</label><input type="number" name="day" min="1" max="31" value="${p.day}" inputmode="numeric" /></div>
+        <div class="field"><label>태어난 해</label><input type="number" name="year" min="1900" max="2049" value="${p.year}" placeholder="1992" inputmode="numeric" /></div>
+        <div class="field"><label>월</label><input type="number" name="month" min="1" max="12" value="${p.month === '' ? '' : pad2(p.month)}" placeholder="10" inputmode="numeric" /></div>
+        <div class="field"><label>일</label><input type="number" name="day" min="1" max="31" value="${p.day === '' ? '' : pad2(p.day)}" placeholder="15" inputmode="numeric" /></div>
       </div>
       <div class="birth-card__row row--time">
-        <div class="field"><label>시</label><input type="number" name="hour" min="0" max="23" value="${pad2(p.hour)}" inputmode="numeric" /></div>
-        <div class="field"><label>분</label><input type="number" name="minute" min="0" max="59" value="${pad2(p.minute)}" inputmode="numeric" /></div>
+        <div class="field"><label>시</label><input type="number" name="hour" min="0" max="23" value="${p.hour === '' ? '' : pad2(p.hour)}" placeholder="몰라도 돼요" inputmode="numeric" /></div>
+        <div class="field"><label>분</label><input type="number" name="minute" min="0" max="59" value="${p.minute === '' ? '' : pad2(p.minute)}" placeholder="00" inputmode="numeric" /></div>
         <label class="toggle-line" style="flex:2 1 180px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="timeUnknown" ${p.timeUnknown ? 'checked' : ''} /> 상대방 시간을 몰라요</label>
       </div>
       <button class="btn btn--primary btn--block" type="submit" style="margin-top:14px">${esc(opts.submitLabel || '궁합 맛보기 보기 →')}</button>
@@ -2667,8 +2670,8 @@ function partnerFormHTML(partner, relation = 'none', opts = {}) {
    저장된 내 생년월일·상대 생년월일이 있으면 불러와 표시하고, 그 자리에서 고칠 수 있다.
    내 생년월일이 아직 없으면 같은 화면에서 나 + 상대를 함께 입력해 바로 결과를 본다. */
 function compatInputView(product) {
-  const me = state.data.profile || defaultBirthInput();
-  const partner = state.data.partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
+  const me = state.data.profile || emptyBirthInput();
+  const partner = state.data.partner || emptyBirthInput('male');
   const relation = state.data.partnerRelation || 'none';
   return `
       <section class="result-page">
@@ -2685,7 +2688,7 @@ function compatInputView(product) {
               <div><div class="sheet__kicker">COMPAT</div><div class="sheet__title">나와 상대방 생년월일시</div></div>
               <div class="sheet__stamp">1:1<br />궁합</div>
             </div>
-            <form class="birth-card" data-form="compat" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}" data-relation="${relation}">
+            <form class="birth-card" novalidate data-form="compat" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}" data-relation="${relation}">
               <div data-birth-block="me">
                 <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
                 ${birthRowsHTML(me, { prefix: 'me' })}
@@ -2751,8 +2754,8 @@ function compatCompareHTML() {
    (data.partner)을 공유한다. 입력은 결제 전에 가능하고, 결제 게이트는
    결과 본문 잠금 범위를 그대로 지킨다. */
 function reunionInputView(product) {
-  const me = state.data.profile || defaultBirthInput();
-  const partner = state.data.partner || { calendar: 'solar', year: 1997, month: 6, day: 17, hour: 8, minute: 0, timeUnknown: false, gender: 'male', leap: false };
+  const me = state.data.profile || emptyBirthInput();
+  const partner = state.data.partner || emptyBirthInput('male');
   const canCancel = Boolean(state.chart && state.partnerChart);
   return `
       <section class="result-page">
@@ -2769,7 +2772,7 @@ function reunionInputView(product) {
               <div><div class="sheet__kicker">REUNION</div><div class="sheet__title">나와 상대방 생년월일시</div></div>
               <div class="sheet__stamp">재회<br />온도</div>
             </div>
-            <form class="birth-card" data-form="reunion" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}">
+            <form class="birth-card" novalidate data-form="reunion" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-partner-calendar="${partner.calendar}" data-partner-gender="${partner.gender}">
               <div data-birth-block="me">
                 <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
                 ${birthRowsHTML(me, { prefix: 'me' })}
@@ -2852,9 +2855,9 @@ function biasBirthLabel(chart) {
    불러와 표시하고 그 자리에서 고칠 수 있다. 최애 정보는 궁합 상대(partner)와
    별도 저장칸(data.bias)에 있어 서로 덮어쓰지 않는다. */
 function biasInputView(product) {
-  const me = state.data.profile || defaultBirthInput();
+  const me = state.data.profile || emptyBirthInput();
   const saved = state.data.bias;
-  const bias = (saved && saved.profile) || { calendar: 'solar', year: 1995, month: 1, day: 1, hour: 12, minute: 0, timeUnknown: true, gender: 'male', leap: false };
+  const bias = (saved && saved.profile) || emptyBirthInput('male', true);
   const name = saved ? saved.name : '';
   const canCancel = Boolean(state.chart && state.biasChart);
   return `
@@ -2872,7 +2875,7 @@ function biasInputView(product) {
               <div><div class="sheet__kicker">BIAS</div><div class="sheet__title">나와 최애 생년월일시</div></div>
               <div class="sheet__stamp">6글자<br />궁합</div>
             </div>
-            <form class="birth-card" data-form="bias" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-bias-calendar="${bias.calendar}" data-bias-gender="${bias.gender}">
+            <form class="birth-card" novalidate data-form="bias" style="max-width:560px" data-me-calendar="${me.calendar}" data-me-gender="${me.gender}" data-bias-calendar="${bias.calendar}" data-bias-gender="${bias.gender}">
               <div data-birth-block="me">
                 <div class="field" style="margin-bottom:8px"><label>내 생년월일시</label></div>
                 ${birthRowsHTML(me, { prefix: 'me' })}
@@ -3689,21 +3692,39 @@ function handleBirthSubmit(form) {
 function readPrefixedBirthForm(form, prefix) {
   const fd = new FormData(form);
   const get = (base) => fd.get(prefix + base[0].toUpperCase() + base.slice(1));
-  const timeUnknown = !!get('timeUnknown');
+  /* 시간을 비워 두면 '몰라요'와 같게 본다 — 시간 때문에 제출이 막히지 않게 */
+  const timeUnknown = !!get('timeUnknown') || get('hour') === '' || get('hour') == null;
   return {
     calendar: form.dataset[`${prefix}Calendar`] || 'solar',
     year: Number(get('year')),
     month: Number(get('month')),
     day: Number(get('day')),
-    hour: timeUnknown ? 12 : (get('hour') === '' || get('hour') == null ? NaN : Number(get('hour'))),
-    minute: timeUnknown ? 0 : (get('minute') === '' || get('minute') == null ? NaN : Number(get('minute'))),
+    hour: timeUnknown ? 12 : Number(get('hour')),
+    minute: timeUnknown || get('minute') === '' || get('minute') == null ? 0 : Number(get('minute')),
     timeUnknown,
     gender: form.dataset[`${prefix}Gender`] || 'female',
     leap: !!get('leap'),
   };
 }
 
+/* 빈 칸이면 어느 사람·어느 칸인지 짚어 주고 그 칸으로 데려간다 (메인 폼과 같은 방식) */
+function focusEmptyBirthFields(form, people) {
+  for (const [prefix, who] of people) {
+    for (const [base, label] of [['Year', '태어난 해'], ['Month', '태어난 월'], ['Day', '태어난 일']]) {
+      const name = prefix ? prefix + base : base.toLowerCase();
+      const input = form.querySelector(`input[name="${name}"]`);
+      if (input && input.value.trim() === '') {
+        toast(`${who} ${label}를 입력해 주세요.`);
+        input.focus();
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function handleCompatSubmit(form) {
+  if (focusEmptyBirthFields(form, [['me', '내'], ['partner', '상대방']])) return;
   const me = readPrefixedBirthForm(form, 'me');
   const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
@@ -3729,6 +3750,7 @@ function handleCompatSubmit(form) {
 }
 
 function handlePartnerSubmit(form) {
+  if (focusEmptyBirthFields(form, [['', '상대방']])) return;
   const profile = readBirthForm(form);
   const test = computeChart(profile);
   if (!test.ok) {
@@ -3754,6 +3776,7 @@ function handleBiasSubmit(form) {
     toast('최애 이름을 적어 주세요.');
     return;
   }
+  if (focusEmptyBirthFields(form, [['me', '내'], ['bias', '최애']])) return;
   const me = readPrefixedBirthForm(form, 'me');
   const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
@@ -3779,6 +3802,7 @@ function handleBiasSubmit(form) {
 }
 
 function handleReunionSubmit(form) {
+  if (focusEmptyBirthFields(form, [['me', '내'], ['partner', '상대방']])) return;
   const me = readPrefixedBirthForm(form, 'me');
   const meTest = computeChart(me, { ageGate: true });
   if (!meTest.ok) {
@@ -3825,13 +3849,19 @@ document.addEventListener('submit', (e) => {
 /* 생년월일 칸 자동 이동 — 해 4자리·월/일/시/분 2자리를 채우면 다음 칸으로 */
 document.addEventListener('input', (e) => {
   const t = e.target;
-  const form = t.closest && t.closest('form[data-form="birth"]');
+  const form = t.closest && t.closest('form[data-form="birth"], form[data-form="partner"], form[data-form="compat"], form[data-form="reunion"], form[data-form="bias"]');
   if (!form) return;
-  const order = [['year', 4], ['month', 2], ['day', 2], ['hour', 2], ['minute', 2]];
-  const idx = order.findIndex(([name]) => name === t.name);
+  const m = /^(me|partner|bias)?(Year|Month|Day|Hour|Minute)$/.exec(t.name || '');
+  const plain = ['year', 'month', 'day', 'hour', 'minute'].includes(t.name);
+  if (!m && !plain) return;
+  const prefix = m ? (m[1] || '') : '';
+  const order = [['Year', 4], ['Month', 2], ['Day', 2], ['Hour', 2], ['Minute', 2]];
+  const cur = m ? m[2] : t.name[0].toUpperCase() + t.name.slice(1);
+  const idx = order.findIndex(([name]) => name === cur);
   if (idx < 0 || idx === order.length - 1) return;
   if (String(t.value).length >= order[idx][1]) {
-    const next = form.querySelector(`input[name="${order[idx + 1][0]}"]`);
+    const nextName = prefix ? prefix + order[idx + 1][0] : order[idx + 1][0].toLowerCase();
+    const next = form.querySelector(`input[name="${nextName}"]`);
     if (next && !next.disabled) next.focus();
   }
 });

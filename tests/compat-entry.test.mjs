@@ -28,7 +28,7 @@ test('궁합 진입 — 저장된 상대가 있어도 입력/확인 화면을 �
 
 test('궁합 입력 화면 — 내 생년월일 불러오기(수정 가능) + 상대 + 관계 5종 + 궁합 보기', () => {
   const input = mainJs.slice(mainJs.indexOf('function compatInputView'), mainJs.indexOf('function compatCompareTileHTML'));
-  assert.ok(input.includes('state.data.profile || defaultBirthInput()'), '내 생년월일 불러오기');
+  assert.ok(input.includes('state.data.profile || emptyBirthInput()'), '내 생년월일 불러오기');
   assert.ok(input.includes('state.data.partner ||'), '저장된 상대 불러오기');
   assert.ok(input.includes("birthRowsHTML(me, { prefix: 'me' })"), '내 입력 칸(수정 가능)');
   assert.ok(input.includes("birthRowsHTML(partner, { prefix: 'partner'"), '상대 입력 칸');

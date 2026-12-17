@@ -33,7 +33,7 @@ test('최애궁합 진입 — 저장된 최애가 있어도 나 + 최애 입력 
 
 test('최애궁합 입력 화면 — 내 생년월일 불러오기 + 최애 이름·생년월일, 관계 선택 없음', () => {
   const input = mainJs.slice(mainJs.indexOf('function biasInputView'), mainJs.indexOf('/* ── 리포트 상세 상단'));
-  assert.ok(input.includes('state.data.profile || defaultBirthInput()'), '내 생년월일 불러오기');
+  assert.ok(input.includes('state.data.profile || emptyBirthInput()'), '내 생년월일 불러오기');
   assert.ok(input.includes('state.data.bias'), '저장된 최애 불러오기');
   assert.ok(input.includes("birthRowsHTML(me, { prefix: 'me' })"), '내 입력 칸(수정 가능)');
   assert.ok(input.includes("birthRowsHTML(bias, { prefix: 'bias'"), '최애 입력 칸');

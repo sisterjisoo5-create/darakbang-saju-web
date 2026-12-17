@@ -30,7 +30,7 @@ test('재회운 진입 — 저장된 상대가 있어도 나 + 상대 입력 화
 
 test('재회운 입력 화면 — 내 생년월일 불러오기 + 상대 생년월일, 관계 선택 없음', () => {
   const input = mainJs.slice(mainJs.indexOf('function reunionInputView'), mainJs.indexOf('/* 최애궁합 결과 상단'));
-  assert.ok(input.includes('state.data.profile || defaultBirthInput()'), '내 생년월일 불러오기');
+  assert.ok(input.includes('state.data.profile || emptyBirthInput()'), '내 생년월일 불러오기');
   assert.ok(input.includes('state.data.partner ||'), '저장된 상대 불러오기(궁합 공유)');
   assert.ok(input.includes("birthRowsHTML(me, { prefix: 'me' })"), '내 입력 칸(수정 가능)');
   assert.ok(input.includes("birthRowsHTML(partner, { prefix: 'partner'"), '상대 입력 칸');
