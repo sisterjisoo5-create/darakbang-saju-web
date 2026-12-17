@@ -50,3 +50,11 @@ test('궁합·최애궁합·재회운 폼 — 네이티브 검증에 막히지 �
   // 시간 비우면 몰라요와 같게, 분 비우면 00분 (두 사람 폼도 메인 폼과 동일)
   assert.ok(main.includes("const timeUnknown = !!get('timeUnknown') || get('hour') === ''"));
 });
+
+test('찐심 판독기 폼 — 이전 상대 있으면 채우고 없으면 빈 칸 (혼합 방식)', () => {
+  assert.ok(main.includes("(input && input.partnerProfile) || emptyBirthInput('male', true)"));
+  assert.ok(!main.includes('year: 1997, month: 1, day: 1'), '상대 가짜 날짜 1997.1.1 미리 채움 없음');
+  assert.ok(main.includes('<form class="birth-card play-form" novalidate data-form="play-signal"'), 'novalidate');
+  assert.ok(main.includes("focusEmptyBirthFields(form, [['', '상대방']])"), '빈 칸 짚어 안내');
+  assert.ok(main.includes('form[data-form="play-signal"]'), '칸 자동 이동 대상');
+});

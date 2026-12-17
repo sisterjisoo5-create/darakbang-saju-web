@@ -1152,13 +1152,12 @@ function loveView() {
 /* ── 01. 일주 기반 찐심·밀당 판독기 ───────────── */
 
 function signalFormHTML(input) {
-  const p = (input && input.partnerProfile) || {
-    calendar: 'solar', year: 1997, month: 1, day: 1, hour: 12, minute: 0, timeUnknown: true, gender: 'male', leap: false,
-  };
+  /* 혼합 방식 — 이전에 넣은 상대가 있으면 그 값, 없으면 빈 칸 (가짜 날짜 1997.1.1 미리 채움 없음) */
+  const p = (input && input.partnerProfile) || emptyBirthInput('male', true);
   const st = (input && input.style) || { speed: 'mid', length: 'mid', emoji: 'some' };
   const useBirth = Boolean(input && input.partnerProfile);
   return `
-    <form class="birth-card play-form" data-form="play-signal" data-calendar="${p.calendar}" data-gender="${p.gender}">
+    <form class="birth-card play-form" novalidate data-form="play-signal" data-calendar="${p.calendar}" data-gender="${p.gender}">
       <label class="toggle-line" style="font-size:12.5px;align-items:flex-start">
         <input type="checkbox" name="useBirth" data-play-toggle="birth" ${useBirth ? 'checked' : ''} style="margin-top:3px" />
         <span>상대 생년월일을 알아요 <span style="color:var(--text-mute)">— 넣으면 그 사람 일주 표현까지 읽어요 (선택)</span></span>
@@ -1660,6 +1659,7 @@ function handlePlaySignalSubmit(form) {
   let partnerProfile = null;
   let partnerLabel = '';
   if (useBirth) {
+    if (focusEmptyBirthFields(form, [['', '상대방']])) return;
     partnerProfile = readBirthForm(form);
     const test = computeChart(partnerProfile);
     if (!test.ok) {
@@ -3849,7 +3849,7 @@ document.addEventListener('submit', (e) => {
 /* 생년월일 칸 자동 이동 — 해 4자리·월/일/시/분 2자리를 채우면 다음 칸으로 */
 document.addEventListener('input', (e) => {
   const t = e.target;
-  const form = t.closest && t.closest('form[data-form="birth"], form[data-form="partner"], form[data-form="compat"], form[data-form="reunion"], form[data-form="bias"]');
+  const form = t.closest && t.closest('form[data-form="birth"], form[data-form="partner"], form[data-form="compat"], form[data-form="reunion"], form[data-form="bias"], form[data-form="play-signal"]');
   if (!form) return;
   const m = /^(me|partner|bias)?(Year|Month|Day|Hour|Minute)$/.exec(t.name || '');
   const plain = ['year', 'month', 'day', 'hour', 'minute'].includes(t.name);
