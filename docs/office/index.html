@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>3층 다락방 AI 오피스 — 실시간 현황판</title>
-<meta name="description" content="3층 다락방 AI 오피스 현황판 — 클레이 3D 오피스 맵, 회의실, 대표 결재함, 부서별 진행 큐, 5대 채널 실측 현황을 한 화면에서.">
+<meta name="description" content="3층 다락방 AI 오피스 현황판 — 클레이 3D 오피스 맵, 회의실, 대표 결재함, 부서별 진행 큐, 8팀 실측 현황을 한 화면에서.">
 <meta property="og:title" content="3층 다락방 AI 오피스 — 실시간 현황판">
-<meta property="og:description" content="클레이 3D 오피스 맵 · 회의실 · 작업실 · 부서현황 · 메모. 5개 부서의 실측 현황과 대표 결재함을 한눈에.">
+<meta property="og:description" content="클레이 3D 오피스 맵 · 회의실 · 작업실 · 부서현황 · 메모. 8개 팀의 실측 현황과 대표 결재함을 한눈에.">
 <meta property="og:image" content="https://sisterjisoo5-create.github.io/darakbang-saju-web/office/clay_office_og.jpg">
 <meta property="og:type" content="website">
 <meta name="robots" content="noindex">
@@ -133,7 +133,7 @@
     background:linear-gradient(160deg,#FBEFD9,#F1DDBB);border:1px solid #EBD6AF;box-shadow:inset 0 1px 0 #fff}
   .hero-tx{min-width:0;flex:1 1 auto}
   .hero-tx b{display:block;font-size:14px;font-weight:900;letter-spacing:-.4px;color:var(--wood-d)}
-  .hero-tx p{margin:3px 0 0;font-size:11px;line-height:1.45;color:var(--ink2);letter-spacing:-.2px}
+  .hero-tx p{margin:3px 0 0;font-size:11px;line-height:1.45;color:var(--ink2);letter-spacing:-.2px;white-space:pre-line}
   .hero .badge{flex:0 0 auto;font-size:10px;font-weight:900;color:#5A3A14;background:var(--goldbg);
     border:1px solid #EBD6AF;border-radius:999px;padding:5px 9px;white-space:nowrap}
 
@@ -179,7 +179,7 @@
   .plan .zone{border:1px dashed var(--line2);border-radius:14px;background:rgba(255,253,249,.75);padding:9px 10px;text-align:left;cursor:pointer;
     display:flex;flex-direction:column;gap:3px;font-family:inherit;min-width:0}
   .plan .zone .zn{font-size:11.5px;font-weight:900;color:var(--ink);display:flex;align-items:center;gap:5px}
-  .plan .zone .zp{font-size:9.5px;color:var(--muted);line-height:1.4}
+  .plan .zone .zp{font-size:9.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .plan .zone .zbar{height:5px;border-radius:999px;background:var(--cream3);border:1px solid var(--line);overflow:hidden;margin-top:4px}
   .plan .zone .zbar i{display:block;height:100%;background:linear-gradient(90deg,#B4713E,#D9A05B)}
   .plan .zone.on{border-style:solid;border-color:#DBB985;background:#F8EDD8;box-shadow:0 0 0 2px rgba(219,185,133,.35) inset}
@@ -460,7 +460,7 @@
             </button>
             <button class="hot hot-dept" type="button" data-room="dept" style="left:64%;top:63%" title="부서 전체">
               <span><span class="hi" aria-hidden="true">💼</span> 부서 0팀</span>
-              <em>네이버·조예언니·팝콘언니·웹·앱·알부스·마케팅·정산팀</em>
+              <em>부서 8팀 — 전체 보기</em>
             </button>
             <button class="hot" type="button" data-room="lounge" style="left:47%;top:84%" title="라운지 상세">
               <span class="hi" aria-hidden="true">☕</span>라운지
@@ -593,6 +593,6 @@
   <span id="stamp"></span>
 </footer>
 
-<script src="./app.js?v=6"></script>
+<script src="./app.js?v=7"></script>
 </body>
 </html>

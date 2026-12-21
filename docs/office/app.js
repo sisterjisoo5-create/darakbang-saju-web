@@ -474,7 +474,7 @@
 
     var depts = DATA.departments || [];
     $('deptN').textContent = depts.length + '팀';
-    $('board').innerHTML = depts.map(function (dp) {      var tasks = dp.tasks || [], queue = dp.queue || [];
+    $('board').innerHTML = depts.map(function (dp, di) {      var tasks = dp.tasks || [], queue = dp.queue || [];
       var run = tasks.filter(function (t) { return t.state === 'run'; });
       var wait = tasks.filter(function (t) { return t.state === 'wait'; });
       var d = tasks.filter(function (t) { return t.state === 'done'; });
@@ -485,7 +485,7 @@
             return '<li>' + (timed ? '<span class="t">' + esc(t.t) + '</span>' : '') + '<span>' + esc(t.text) + '</span></li>';
           }).join('') + '</ul></div>';
       }
-      return '<details class="deptcard"' + (dp.id === 'naver' ? ' open' : '') + '><summary>' +
+      return '<details class="deptcard"' + (di === 0 ? ' open' : '') + '><summary>' +
         '<span class="ic">' + esc(dp.icon) + '</span>' +
         '<span><span class="nm">' + esc(dp.name) + '</span><span class="sub">' + esc(dp.bubble || '') + '</span></span>' +
         '<span class="arrow"></span></summary><div class="body">' +
