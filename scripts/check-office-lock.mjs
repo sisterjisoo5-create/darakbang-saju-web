@@ -1,6 +1,6 @@
 // 오피스 잠금·복호화 로컬 검증 — jsdom 으로 docs/office 를 그대로 띄운다
 //   OFFICE_PASSWORD=<오피스 비밀번호> node scripts/check-office-lock.mjs
-// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 8팀(유지 5 + 신설 3)·방 11·봇 18·정산 128,195원 렌더
+// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 8팀(유지 5 + 신설 3, 앨범 팀 브랜드명 아르카(ARCA))·방 11·봇 3·정산 128,195원 렌더
 //      → sessionStorage 키 보관(비밀번호 원문 미저장) → 새로고침 시 자동 해제
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다.
 import { readFileSync } from 'node:fs';
@@ -64,12 +64,12 @@ const chips = [...window.document.querySelectorAll('#roomChips .chip')].map((c) 
 const teams = chips.slice(4); // 첫 4개는 부서 전체·대표 지휘실·대회의실·라운지 칩
 ok(teams.length === 8, '팀 8개 칩 렌더', chips.join(' | '));
 ok(!chips.some((t) => /네이버|조예언니|팝콘언니/.test(t)), '삭제한 블로그 3팀 칩 없음', chips.join(' | '));
-for (const nm of ['3층 다락방 웹', '3층 다락방 앱', '3층 다락방 마케팅', '알부스', '정산팀']) {
+for (const nm of ['3층 다락방 웹', '3층 다락방 앱', '3층 다락방 마케팅', '아르카', '정산팀']) {
   ok(chips.some((t) => t.includes(nm)), '칩에 ' + nm + ' 표시');
 }
 ok(window.document.getElementById('detailHint').textContent.includes('8팀'), '부서 상세 "전체 8팀"', window.document.getElementById('detailHint').textContent);
-ok(window.document.getElementById('heroBadge').textContent === '봇 18명', '대표실 봇 18명 배지', window.document.getElementById('heroBadge').textContent);
-ok(window.document.getElementById('mapStat').textContent === '방 11 · 봇 18', '맵 통계 방 11 · 봇 18', window.document.getElementById('mapStat').textContent);
+ok(window.document.getElementById('heroBadge').textContent === '봇 3명', '대표실 봇 3명 배지', window.document.getElementById('heroBadge').textContent);
+ok(window.document.getElementById('mapStat').textContent === '방 11 · 봇 3', '맵 통계 방 11 · 봇 3', window.document.getElementById('mapStat').textContent);
 const keys = Object.keys(window.sessionStorage);
 ok(keys.includes('darakbang.office.key'), 'sessionStorage 에 키 보관', keys.join(','));
 ok(!JSON.stringify(window.sessionStorage).includes(PW), 'sessionStorage 에 비밀번호 원문 없음');
@@ -94,13 +94,14 @@ for (const row of rows) {
   // 신설 3팀의 이름은 공개 README·스크립트에 적지 않고 상세 카드(진행률·노트)가 열리는지만 확인한다
   ok(html2.includes('진행률'), id + ' 상세 열림');
 }
-// 알부스 팀 상세 — 진행률 55%·라이브 링크
+// 아르카(앨범) 팀 상세 — 진행률 55%·라이브 링크
 window.document.querySelector('[data-roomchip="dept"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
 window.document.querySelector('[data-deptrow="album"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
-ok(window.document.getElementById('detailBody').innerHTML.includes('55%'), '알부스 상세에 진행률 55%', '');
-ok(window.document.getElementById('detailBody').innerHTML.includes('album-scanner'), '알부스 상세에 라이브 링크', '');
+ok(window.document.getElementById('detailBody').innerHTML.includes('55%'), '아르카 상세에 진행률 55%', '');
+ok(window.document.getElementById('detailBody').innerHTML.includes('album-scanner'), '아르카 상세에 라이브 링크', '');
+ok(window.document.getElementById('detailBody').innerHTML.includes('아르카(ARCA)'), '아르카 상세에 아르카(ARCA) 표기', '');
 const statsText = (() => {
   window.document.querySelector('.tab[data-tab="stats"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return window.document.getElementById('revList').textContent + window.document.getElementById('chanGrid').textContent;
