@@ -172,6 +172,46 @@
   .hot-dept{flex-direction:column;align-items:center;gap:1px;padding:7px 10px}
   .hot-dept em{display:block;font-style:normal;font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:-.4px;max-width:min(52vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hot.on em{color:#F6DFC2}
+  .claywrap .hot{z-index:6}
+  .claywrap .hot .hs:empty{display:none}
+  .claywrap .hot-dept{flex-direction:row;align-items:center;gap:5px;padding:6px 10px}
+  .claywrap .hot-dept em{display:none}
+
+  /* 꾸미기 모드 — 스티커 트레이 · 드래그 */
+  .decor-btn{border:1px solid var(--line2);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+    font-size:11.5px;font-weight:800;letter-spacing:-.2px;color:#6B5A48;padding:7px 12px;border-radius:999px;
+    transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+  .decor-btn.on{background:#FFF1EA;border-color:#F0B29D;color:#B2512F;box-shadow:0 2px 7px -3px rgba(178,81,47,.35)}
+  .decor-btn:active{transform:scale(.98)}
+  .sticker-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;border-radius:inherit}
+  .sticker-layer .stk{position:absolute;transform:translate(-50%,-50%);line-height:1;font-weight:400;
+    user-select:none;-webkit-user-select:none;pointer-events:none;cursor:default;white-space:nowrap;
+    filter:drop-shadow(0 3px 3px rgba(80,48,18,.22));transition:filter .12s}
+  .decor-on .sticker-layer .stk{pointer-events:auto;touch-action:none;cursor:grab}
+  .decor-on .sticker-layer .stk.dragging{cursor:grabbing;filter:drop-shadow(0 9px 10px rgba(80,48,18,.4))}
+  .decor-on .stk.sel{outline:2px dashed #E8825F;outline-offset:4px;border-radius:10px;background:rgba(255,151,120,.10)}
+  .decor-on .claywrap .hot{opacity:.22;pointer-events:none}
+  .decor-panel{border-top:1px solid var(--line);background:linear-gradient(180deg,#FBF4E8,#F6ECDC);padding:9px 10px 10px;line-height:1.3}
+  .decor-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .decor-sel{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.2px;min-width:0;flex:1 1 80px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .decor-act{display:inline-flex;gap:4px}
+  .decor-tools button{border:1px solid var(--line2);background:var(--card);cursor:pointer;color:#5C4A38;
+    font-size:12px;font-weight:900;border-radius:9px;min-width:30px;height:30px;padding:0 8px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;font-family:inherit;transition:background .12s,opacity .12s}
+  .decor-tools button:active{transform:scale(.96)}
+  .decor-tools button:disabled{opacity:.38;cursor:default}
+  .decor-tools button.del{color:#A9422C;background:#FBEDE9;border-color:#EBC7BD;padding:0 10px;font-size:11px}
+  .decor-tools button.reset{margin-left:auto;color:#7A5316;background:var(--goldbg);border-color:#EBD6AF;padding:0 10px;font-size:11px}
+  .decor-tray{display:flex;gap:5px;overflow-x:auto;padding:1px 1px 3px;scrollbar-width:none;-ms-overflow-style:none;
+    -webkit-overflow-scrolling:touch}
+  .decor-tray::-webkit-scrollbar{display:none}
+  .stkbtn{flex:0 0 auto;border:1px solid var(--line2);background:var(--card);cursor:pointer;border-radius:12px;
+    padding:5px 8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;font-family:inherit;
+    box-shadow:0 1px 0 #fff inset;transition:transform .1s,border-color .12s,background .12s}
+  .stkbtn:active{transform:scale(.94)}
+  .stkbtn .em{font-size:20px;line-height:1.1}
+  .stkbtn .lb{font-size:8px;font-weight:800;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
 
   /* 기본(2D) 평면 뷰 */
   .plan{padding:14px;background:linear-gradient(160deg,#FDF8EF,#F3E8D6);border-radius:0;display:grid;gap:9px;
@@ -358,6 +398,26 @@
   .logs div{display:flex;gap:8px;font-size:10.5px;color:var(--ink2);letter-spacing:-.2px;line-height:1.45}
   .logs time{color:var(--muted2);font-variant-numeric:tabular-nums;flex:0 0 auto;font-weight:800;font-size:9.5px;padding-top:1px}
 
+  /* 오늘의 처리 — 시간순 타임라인 */
+  .tl{list-style:none;margin:0;padding:0;position:relative}
+  .tl::before{content:"";position:absolute;left:55px;top:9px;bottom:10px;width:2px;border-radius:2px;background:var(--line)}
+  .tl-item{position:relative;display:grid;grid-template-columns:40px 20px minmax(0,1fr);column-gap:6px;align-items:start;padding-bottom:9px}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-item > time{font-size:10px;font-weight:900;color:var(--wood);font-variant-numeric:tabular-nums;padding-top:6px;text-align:right;line-height:1.2}
+  .tl-item > .dot{position:relative;z-index:1;width:10px;height:10px;border-radius:50%;background:var(--card);
+    border:2px solid #C99253;margin:6px auto 0;box-shadow:0 0 0 3px var(--card)}
+  .tl-item:first-child > .dot{border-color:#D97552;background:#FFF1EA}
+  .tl-item:last-child > .dot{border-color:var(--wood);background:#F7E1C2}
+  .tl-card{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--card2);
+    padding:7px 9px 8px;cursor:pointer;font-family:inherit;min-width:0}
+  .tl-card .tl-h{display:block;font-size:10.5px;font-weight:900;color:var(--ink);letter-spacing:-.25px;line-height:1.4}
+  .tl-card .tl-b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    font-size:10px;color:var(--ink2);line-height:1.5;letter-spacing:-.2px;margin-top:2px}
+  .tl-item.open .tl-b{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .tl-card .tl-more{display:inline-block;margin-top:3px;font-size:9px;font-weight:800;color:var(--muted2)}
+  .tl-item:not(.open) .tl-more::after{content:"펼치기 ▾"}
+  .tl-item.open .tl-more::after{content:"접기 ▴"}
+
   footer{max-width:1180px;margin:8px auto 0;padding:0 16px 10px;font-size:9.5px;color:var(--muted2);line-height:1.6}
   footer a{color:var(--muted)}
   .err{margin:10px 0;padding:10px 12px;border-radius:12px;font-size:11px;line-height:1.5;color:#7A2418;background:var(--redbg);border:1px solid #EFD2CA}
@@ -441,6 +501,7 @@
         <button type="button" data-view="clay" class="on" aria-pressed="true">🧱 클레이</button>
         <button type="button" data-view="pixel" aria-pressed="false">🕹️ 기본</button>
       </div>
+      <button type="button" class="decor-btn" id="decorToggle" data-decor-toggle aria-pressed="false">🪑 꾸미기</button>
       <span class="mapstat" id="mapStat">방 0 · 봇 0</span>
     </div>
 
@@ -449,22 +510,36 @@
         <div class="stage">
           <div class="claywrap" id="clayView">
             <picture>
-              <source type="image/webp" srcset="./clay_office_768.webp 768w, ./clay_office.webp 1024w" sizes="(min-width:940px) 540px, 100vw">
-              <img src="./clay_office.png" id="clayImg" width="1024" height="1536" alt="클레이 3D 아이소메트릭 오피스 — 대표 지휘실, 대회의실, 부서 책상, 라운지">
+              <source type="image/webp" srcset="./clay-map.webp">
+              <img src="./clay-map.png" id="clayImg" width="720" height="901" alt="클레이 3D 아이소메트릭 오피스 — 대표 지휘실, 대회의실, 부서 책상, 라운지·서재">
             </picture>
-            <button class="hot" type="button" data-room="meet" style="left:21%;top:35%" title="대회의실 상세">
+            <div class="sticker-layer" id="stickerLayer" aria-hidden="true"></div>
+            <button class="hot" type="button" data-room="ceo" style="left:53%;top:33%" title="대표 지휘실 상세">
+              <span class="hi" aria-hidden="true">👑</span>대표 지휘실<span class="hs" id="hotAp"></span>
+            </button>
+            <button class="hot" type="button" data-room="meet" style="left:24%;top:55%" title="대회의실 상세">
               <span class="hi" aria-hidden="true">🏛️</span>대회의실<span class="hs run" id="hotMeet">0</span>
             </button>
-            <button class="hot" type="button" data-room="ceo" style="left:56%;top:12%" title="대표 지휘실 상세">
-              <span class="hi" aria-hidden="true">👑</span>대표 지휘실<span class="hs" id="hotAp">결재 0</span>
-            </button>
-            <button class="hot hot-dept" type="button" data-room="dept" style="left:64%;top:63%" title="부서 전체">
+            <button class="hot hot-dept" type="button" data-room="dept" style="left:76%;top:58%" title="부서 전체">
               <span><span class="hi" aria-hidden="true">💼</span> 부서 0팀</span>
-              <em>부서 8팀 — 전체 보기</em>
+              <em>부서 전체</em>
             </button>
-            <button class="hot" type="button" data-room="lounge" style="left:47%;top:84%" title="라운지 상세">
-              <span class="hi" aria-hidden="true">☕</span>라운지
+            <button class="hot" type="button" data-room="lounge" style="left:48%;top:76%" title="라운지 · 서재">
+              <span class="hi" aria-hidden="true">☕</span>라운지 · 📚 서재
             </button>
+          </div>
+          <div class="decor-panel hidden" id="decorPanel" aria-label="스티커 꾸미기">
+            <div class="decor-tools">
+              <span class="decor-sel" id="decorSel">스티커를 눌러 붙이세요</span>
+              <div class="decor-act">
+                <button type="button" data-stkact="smaller" aria-label="작게" title="작게" disabled>−</button>
+                <button type="button" data-stkact="bigger" aria-label="크게" title="크게" disabled>+</button>
+                <button type="button" data-stkact="rotate" aria-label="회전" title="회전" disabled>↻</button>
+                <button type="button" data-stkact="remove" class="del" disabled>삭제</button>
+              </div>
+              <button type="button" class="reset" data-stkact="reset">전체 초기화</button>
+            </div>
+            <div class="decor-tray" id="decorTray"></div>
           </div>
           <div class="hidden" id="pixelView">
             <div class="plan" id="plan"></div>
@@ -593,6 +668,6 @@
   <span id="stamp"></span>
 </footer>
 
-<script src="./app.js?v=7"></script>
+<script src="./app.js?v=8"></script>
 </body>
 </html>

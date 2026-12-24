@@ -6,8 +6,18 @@
   var RAW_KEY = null;                 /* 복호화 키 — 잠금 해제 후 메모리 + 같은 탭 sessionStorage */
   var DATA_URL = './data.enc.json';
   var KEY_STORE = 'darakbang.office.key';
+  var VIEW_KEY = 'office_clay_view_v1';
+  var STICKER_KEY = 'office_clay_stickers_v1';
+  var STICKER_ITEMS = [
+    { e: '🐹', n: '햄찌' }, { e: '🐱', n: '치즈냥' }, { e: '🐰', n: '토끼' }, { e: '🐻', n: '곰돌이' }, { e: '🐸', n: '개구리' },
+    { e: '🐶', n: '강아지' }, { e: '🪴', n: '화분' }, { e: '🌷', n: '꽃병' }, { e: '☕', n: '커피' }, { e: '🍵', n: '차' },
+    { e: '🍰', n: '케이크' }, { e: '🕯️', n: '촛불' }, { e: '💡', n: '스탠드' }, { e: '📚', n: '책더미' }, { e: '🎀', n: '리본' },
+    { e: '🧸', n: '인형' }, { e: '🎵', n: '음표' }, { e: '📷', n: '카메라' }, { e: '💻', n: '노트북' }, { e: '🎄', n: '트리' },
+    { e: '✨', n: '반짝이' }, { e: '💗', n: '하트' }, { e: '👑', n: '왕관' }, { e: '🌙', n: '달' }, { e: '⭐', n: '별' }
+  ];
   var busy = false;
   var state = { tab: 'map', room: 'dept', view: 'clay', wt: 'todo', mroom: 'all', shelf: 'all', team: 'all', dept: null };
+  var decor = { on: false, list: [], sel: null, uid: 0, drag: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) {
@@ -22,6 +32,9 @@
     if (typeof n !== 'number') return n;
     return n.toLocaleString('ko-KR');
   }
+  function clampNum(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   /* ---------------- 잠금 · 복호화 (Web Crypto API) ---------------- */
   var subtle = (window.crypto && window.crypto.subtle) || null;
@@ -158,6 +171,14 @@
     var form = $('lockForm');
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); unlock(($('lockPw').value || '').trim()); });
 
+    /* 맵 보기 · 스티커 꾸미기 초기화 (localStorage) */
+    loadStickers();
+    renderStickerTray();
+    state.view = (lsGet(VIEW_KEY) === 'pixel') ? 'pixel' : 'clay';
+    applyView();
+    bindStickerDrag();
+    setDecor(false);
+
     if (!subtle) {           /* https·localhost 가 아니면 Web Crypto 를 쓸 수 없다 */
       showLock('이 화면은 https(또는 localhost) 주소에서만 열 수 있습니다.');
       lockBusy(true);
@@ -236,19 +257,215 @@
     $('heroNote').textContent = (d.ceo && d.ceo.note) || '';
     $('heroBadge').textContent = '봇 ' + (st.bots || 0) + '명';
     $('mapStat').textContent = '방 ' + (st.rooms || 0) + ' · 봇 ' + (st.bots || 0);
-    $('hotAp').textContent = '결재 ' + (st.approvals || 0);
+    var apCount = Number(st.approvals) || 0;
+    var apEl = $('hotAp');
+    if (apEl) {
+      apEl.textContent = apCount > 0 ? String(apCount) : '';
+      apEl.classList.toggle('hidden', apCount <= 0);
+    }
     $('hotMeet').textContent = String(((d.meeting || []).filter(function (m) { return m.room === 'hall'; })).length);
 
     var deptBtn = document.querySelector('.hot-dept');
     if (deptBtn) {
       deptBtn.querySelector('span').innerHTML = '<span class="hi" aria-hidden="true">💼</span> 부서 ' + (d.departments || []).length + '팀';
-      deptBtn.querySelector('em').textContent = (d.departments || []).map(function (x) { return String(x.short || x.name).replace(/^3층 다락방 /, ''); }).join('·');
+      var deptEm = deptBtn.querySelector('em');
+      if (deptEm) deptEm.textContent = (d.departments || []).map(function (x) { return String(x.short || x.name).replace(/^3층 다락방 /, ''); }).join('·');
     }
 
     renderChips();
     renderPlan();
     renderQuick();
     renderDetail();
+  }
+
+  /* ---------------- 오피스 맵 — 보기 전환 · 스티커 꾸미기 ---------------- */
+  function applyView() {
+    var clay = state.view !== 'pixel';
+    document.querySelectorAll('#viewSeg button').forEach(function (b) {
+      var on = b.getAttribute('data-view') === (clay ? 'clay' : 'pixel');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('clayView').classList.toggle('hidden', !clay);
+    $('pixelView').classList.toggle('hidden', clay);
+    var dt = $('decorToggle');
+    if (dt) dt.classList.toggle('hidden', !clay);
+    if (!clay && decor.on) setDecor(false);
+  }
+
+  function setView(v) {
+    state.view = (v === 'pixel') ? 'pixel' : 'clay';
+    lsSet(VIEW_KEY, state.view);
+    applyView();
+  }
+
+  function loadStickers() {
+    decor.list = [];
+    var raw = lsGet(STICKER_KEY);
+    if (!raw) return;
+    try {
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return;
+      decor.list = arr.filter(function (s) { return s && typeof s.e === 'string' && s.e; }).map(function (s, i) {
+        return {
+          id: (typeof s.id === 'string' && s.id) ? s.id : ('s' + i),
+          e: s.e,
+          name: typeof s.name === 'string' ? s.name : '',
+          x: clampNum(Number(s.x) || 50, 3, 97),
+          y: clampNum(Number(s.y) || 50, 3, 97),
+          size: clampNum(Number(s.size) || 9, 4, 24),
+          rot: Number(s.rot) || 0
+        };
+      });
+    } catch (e) { decor.list = []; }
+  }
+
+  function saveStickers() { lsSet(STICKER_KEY, JSON.stringify(decor.list)); }
+  function stickerById(id) {
+    for (var i = 0; i < decor.list.length; i++) if (decor.list[i].id === id) return decor.list[i];
+    return null;
+  }
+  function stickerFont(st) {
+    var w = $('clayView') ? $('clayView').clientWidth : 0;
+    if (!w) w = 360;
+    return (st.size * w / 100).toFixed(1) + 'px';
+  }
+
+  function renderStickers() {
+    var layer = $('stickerLayer');
+    if (!layer) return;
+    layer.innerHTML = decor.list.map(function (s) {
+      return '<div class="stk' + (decor.sel === s.id ? ' sel' : '') + '" data-stkid="' + esc(s.id) + '" style="left:' +
+        s.x.toFixed(2) + '%;top:' + s.y.toFixed(2) + '%;font-size:' + stickerFont(s) +
+        ';transform:translate(-50%,-50%) rotate(' + s.rot + 'deg)">' + esc(s.e) + '</div>';
+    }).join('');
+    var sel = decor.sel ? stickerById(decor.sel) : null;
+    var label = $('decorSel');
+    if (label) label.textContent = sel ? ('선택: ' + sel.e + (sel.name ? ' ' + sel.name : '')) : '스티커를 눌러 붙이세요';
+    document.querySelectorAll('[data-stkact]').forEach(function (b) {
+      var a = b.getAttribute('data-stkact');
+      if (a === 'reset') return;
+      b.disabled = !sel;
+    });
+  }
+
+  function renderStickerTray() {
+    var tray = $('decorTray');
+    if (!tray) return;
+    tray.innerHTML = STICKER_ITEMS.map(function (it) {
+      return '<button type="button" class="stkbtn" data-sticker="' + esc(it.e) + '" data-stkname="' + esc(it.n) + '" title="' + esc(it.n) + '">' +
+        '<span class="em" aria-hidden="true">' + esc(it.e) + '</span><span class="lb">' + esc(it.n) + '</span></button>';
+    }).join('');
+  }
+
+  function setDecor(on) {
+    var clay = state.view !== 'pixel';
+    decor.on = !!(on && clay);
+    var btn = $('decorToggle');
+    if (btn) {
+      btn.classList.toggle('on', decor.on);
+      btn.setAttribute('aria-pressed', decor.on ? 'true' : 'false');
+      btn.textContent = decor.on ? '✅ 완료' : '🪑 꾸미기';
+    }
+    var panel = $('decorPanel');
+    if (panel) panel.classList.toggle('hidden', !decor.on);
+    var view = $('clayView');
+    if (view) view.classList.toggle('decor-on', decor.on);
+    if (!decor.on) decor.sel = null;
+    decor.drag = null;
+    renderStickers();
+  }
+
+  function spawnSticker(emoji, name) {
+    if (state.view === 'pixel' || !emoji) return;
+    if (!decor.on) setDecor(true);
+    var n = decor.list.length;
+    var ox = n ? ((n % 5) - 2) * 4 : 0, oy = n ? (((Math.floor(n / 5)) % 5) - 2) * 4 : 0;
+    var st = {
+      id: 's' + Date.now().toString(36) + (++decor.uid),
+      e: emoji,
+      name: name || '',
+      x: clampNum(50 + ox, 5, 95),
+      y: clampNum(50 + oy, 5, 95),
+      size: 9,
+      rot: 0
+    };
+    decor.list.push(st);
+    decor.sel = st.id;
+    saveStickers();
+    renderStickers();
+  }
+
+  function stickerAction(act) {
+    var sel = decor.sel ? stickerById(decor.sel) : null;
+    if (act === 'reset') {
+      if (!decor.list.length) return;
+      if (!window.confirm('꾸민 스티커를 모두 지울까요?')) return;
+      decor.list = []; decor.sel = null;
+      saveStickers(); renderStickers();
+      return;
+    }
+    if (!sel) return;
+    if (act === 'smaller') sel.size = clampNum(sel.size / 1.18, 4, 24);
+    else if (act === 'bigger') sel.size = clampNum(sel.size * 1.18, 4, 24);
+    else if (act === 'rotate') sel.rot = (sel.rot + 15) % 360;
+    else if (act === 'remove') {
+      decor.list = decor.list.filter(function (s) { return s.id !== sel.id; });
+      decor.sel = null;
+    } else return;
+    saveStickers();
+    renderStickers();
+  }
+
+  function bindStickerDrag() {
+    var view = $('clayView');
+    if (!view) return;
+    view.addEventListener('pointerdown', function (e) {
+      if (!decor.on) return;
+      var el = e.target.closest ? e.target.closest('.stk') : null;
+      if (!el) return;
+      var id = el.getAttribute('data-stkid');
+      var st = stickerById(id);
+      if (!st) return;
+      e.preventDefault();
+      decor.sel = id;
+      decor.drag = { id: id, pid: e.pointerId, rect: view.getBoundingClientRect(), moved: false };
+      if (el.setPointerCapture && e.pointerId != null) { try { el.setPointerCapture(e.pointerId); } catch (er) {} }
+      renderStickers();
+      var selEl = view.querySelector('.stk[data-stkid="' + id + '"]');
+      if (selEl) selEl.classList.add('dragging');
+    });
+    function moveHandler(e) {
+      if (!decor.on || !decor.drag) return;
+      if (decor.drag.pid != null && e.pointerId != null && e.pointerId !== decor.drag.pid) return;
+      var st = stickerById(decor.drag.id);
+      if (!st) return;
+      var rect = decor.drag.rect;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      st.x = clampNum(((e.clientX - rect.left) / rect.width) * 100, 3, 97);
+      st.y = clampNum(((e.clientY - rect.top) / rect.height) * 100, 3, 97);
+      decor.drag.moved = true;
+      var el = view.querySelector('.stk[data-stkid="' + st.id + '"]');
+      if (el) { el.style.left = st.x.toFixed(2) + '%'; el.style.top = st.y.toFixed(2) + '%'; }
+    }
+    function endHandler(e) {
+      if (!decor.drag) return;
+      if (decor.drag.pid != null && e.pointerId != null && e.pointerId !== decor.drag.pid) return;
+      var id = decor.drag.id, moved = decor.drag.moved;
+      decor.drag = null;
+      var el = view.querySelector('.stk[data-stkid="' + id + '"]');
+      if (el) el.classList.remove('dragging');
+      if (moved) saveStickers();
+    }
+    window.addEventListener('pointermove', moveHandler, { passive: false });
+    window.addEventListener('pointerup', endHandler);
+    window.addEventListener('pointercancel', endHandler);
+    window.addEventListener('resize', function () { if (decor.list.length) renderStickers(); });
+    view.addEventListener('click', function (e) {
+      if (!decor.on) return;
+      if (e.target.closest && (e.target.closest('.stk') || e.target.closest('.hot'))) return;
+      if (decor.sel) { decor.sel = null; renderStickers(); }
+    });
   }
 
   function renderChips() {
@@ -287,26 +504,38 @@
     $('plan').innerHTML = html;
   }
 
+  function timeSortKey(t) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+    return m ? (Number(m[1]) * 60 + Number(m[2])) : 9999;
+  }
+
+  /* 🗓️ 오늘의 처리 — 암호화 데이터(logs)를 시간순 타임라인으로 */
   function renderQuick() {
-    var items = [];
-    (DATA.departments || []).forEach(function (dp) {
-      (dp.tasks || []).forEach(function (t) {
-        if (t.at && (t.state === 'run' || t.state === 'wait')) items.push({ at: t.at, text: t.text, team: dp.short || dp.name, state: t.state });
+    var logs = (DATA.logs || []).map(function (l, i) { return { t: l.t || '', text: l.text || '', i: i }; });
+    logs.sort(function (a, b) { return (timeSortKey(a.t) - timeSortKey(b.t)) || (a.i - b.i); });
+    if (!logs.length) {
+      var fallback = [];
+      (DATA.completed || []).forEach(function (g) {
+        (g.items || []).forEach(function (it) { fallback.push({ t: g.team || '', text: String(it), i: fallback.length }); });
       });
-      (dp.queue || []).forEach(function (q) { items.push({ at: q.t, text: q.text, team: dp.short || dp.name, state: 'wait' }); });
+      logs = fallback;
+    }
+    $('quickCnt').textContent = logs.length + '건';
+    if (!logs.length) { $('quickBody').innerHTML = '<div class="empty">오늘의 처리 기록이 없습니다.</div>'; return; }
+    var html = '<ol class="tl">';
+    logs.forEach(function (l, idx) {
+      var text = String(l.text || '');
+      var cut = text.indexOf(' — ');
+      var head = cut > 0 ? text.slice(0, cut) : '';
+      var body = cut > 0 ? text.slice(cut + 3) : text;
+      var expandable = body.length > 80;
+      html += '<li class="tl-item" data-tlidx="' + idx + '"><time>' + esc(l.t) + '</time><span class="dot" aria-hidden="true"></span>' +
+        '<button type="button" class="tl-card" data-tl="' + idx + '">' +
+        (head ? '<b class="tl-h">' + esc(head) + '</b>' : '') +
+        '<span class="tl-b">' + esc(body) + '</span>' +
+        (expandable ? '<span class="tl-more"></span>' : '') + '</button></li>';
     });
-    items = items.filter(function (it) { return /^\d{1,2}:\d{2}$/.test(String(it.at)); });
-    items.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-    items = items.slice(0, 10);
-    $('quickCnt').textContent = String(items.length);
-    if (!items.length) { $('quickBody').innerHTML = '<div class="empty">오늘 남은 처리가 없습니다.</div>'; return; }
-    var html = '<ul class="tasks">';
-    items.forEach(function (it) {
-      var cls = it.state === 'run' ? 'run' : 'wait';
-      html += '<li class="' + cls + '"><i></i><span><b style="font-variant-numeric:tabular-nums;color:var(--wood)">' + esc(it.at) + '</b> ' +
-        esc(it.text) + ' <span style="color:var(--muted2)">· ' + esc(it.team) + '</span></span></li>';
-    });
-    html += '</ul>';
+    html += '</ol>';
     $('quickBody').innerHTML = html;
   }
 
@@ -397,7 +626,8 @@
       body.innerHTML = '<div class="dt-hd"><span class="nm">가벼운 이야기·공지</span>' + statusTag('ok') + '</div>' +
         (lounge.length ? '<ul class="tasks">' + lounge.map(function (m) {
           return '<li class="done"><i></i><span><b style="color:var(--wood);font-variant-numeric:tabular-nums">' + esc(m.t) + '</b> ' + esc(m.name || m.team) + ' — ' + esc(m.text) + '</span></li>';
-        }).join('') + '</ul>' : '<div class="empty">라운지 소식이 없습니다.</div>');
+        }).join('') + '</ul>' : '<div class="empty">라운지 소식이 없습니다.</div>') +
+        '<div class="links"><a href="#" data-goto-meet="ideas">📚 서재 열기</a></div>';
       return;
     }
 
@@ -612,19 +842,34 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-shelf],[data-team],[data-goto]') : null;
+    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-decor-toggle],[data-stkact],[data-sticker],[data-tl],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-shelf],[data-team],[data-goto],[data-goto-meet]') : null;
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { showTab(t.getAttribute('data-tab')); return; }
 
-    if (t.hasAttribute('data-view')) {
-      state.view = t.getAttribute('data-view');
-      document.querySelectorAll('#viewSeg button').forEach(function (b) {
-        var on = b.getAttribute('data-view') === state.view;
-        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      $('clayView').classList.toggle('hidden', state.view !== 'clay');
-      $('pixelView').classList.toggle('hidden', state.view !== 'pixel');
+    if (t.hasAttribute('data-view')) { setView(t.getAttribute('data-view')); return; }
+
+    if (t.hasAttribute('data-decor-toggle')) { setDecor(!decor.on); return; }
+
+    if (t.hasAttribute('data-stkact')) { stickerAction(t.getAttribute('data-stkact')); return; }
+
+    if (t.hasAttribute('data-sticker')) {
+      spawnSticker(t.getAttribute('data-sticker'), t.getAttribute('data-stkname') || '');
+      return;
+    }
+
+    if (t.hasAttribute('data-tl')) {
+      var li = t.closest('.tl-item');
+      if (li && li.querySelector('.tl-more')) li.classList.toggle('open');
+      return;
+    }
+
+    if (t.hasAttribute('data-goto-meet')) {
+      e.preventDefault();
+      state.mroom = t.getAttribute('data-goto-meet') || 'all';
+      state.shelf = 'all';
+      renderMeet();
+      showTab('meet');
       return;
     }
 
