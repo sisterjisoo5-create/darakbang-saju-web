@@ -1,6 +1,6 @@
 // 오피스 잠금·복호화 로컬 검증 — jsdom 으로 docs/office 를 그대로 띄운다
 //   OFFICE_PASSWORD=<오피스 비밀번호> node scripts/check-office-lock.mjs
-// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 9팀·방 11·봇 3·정산 128,195원 렌더 → 📚 서재 하위 탭(전체+shelf) 동적 필터
+// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 10팀·방 13·봇 3·정산 136,143원 렌더 → 📚 서재 하위 탭(전체+shelf) 동적 필터
 //      → sessionStorage 키 보관(비밀번호 원문 미저장) → 새로고침 시 자동 해제
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다.
 import { readFileSync } from 'node:fs';
@@ -62,25 +62,25 @@ const headline = window.document.getElementById('headline').textContent;
 ok(/X .*팔로워/.test(headline) && headline.includes('다락방 웹'), '헤드라인에 X·다락방 웹 실측 반영', headline.slice(0, 60));
 const chips = [...window.document.querySelectorAll('#roomChips .chip')].map((c) => c.textContent);
 const teams = chips.slice(4); // 첫 4개는 부서 전체·대표 지휘실·대회의실·라운지 칩
-ok(teams.length === 9, '팀 9개 칩 렌더', String(teams.length));
+ok(teams.length === 10, '팀 10개 칩 렌더', String(teams.length));
 ok(!chips.some((t) => /네이버|조예언니|팝콘언니/.test(t)), '삭제한 블로그 3팀 칩 없음', chips.join(' | '));
 ok(teams.every((t) => t.trim().length > 2), '팀 칩 모두 이름 표시');
-ok(window.document.getElementById('detailHint').textContent.includes('9팀'), '부서 상세 "전체 9팀"', window.document.getElementById('detailHint').textContent);
+ok(window.document.getElementById('detailHint').textContent.includes('10팀'), '부서 상세 "전체 10팀"', window.document.getElementById('detailHint').textContent);
 ok(window.document.getElementById('heroBadge').textContent === '봇 3명', '대표실 봇 3명 배지', window.document.getElementById('heroBadge').textContent);
-ok(window.document.getElementById('mapStat').textContent === '방 11 · 봇 3', '맵 통계 방 11 · 봇 3', window.document.getElementById('mapStat').textContent);
+ok(window.document.getElementById('mapStat').textContent === '방 13 · 봇 3', '맵 통계 방 13 · 봇 3', window.document.getElementById('mapStat').textContent);
 const keys = Object.keys(window.sessionStorage);
 ok(keys.includes('darakbang.office.key'), 'sessionStorage 에 키 보관', keys.join(','));
 ok(!JSON.stringify(window.sessionStorage).includes(PW), 'sessionStorage 에 비밀번호 원문 없음');
 
-// 정산팀 상세 — 128,195원 표시
+// 정산팀 상세 — 136,143원 표시
 window.document.querySelector('[data-deptrow="settlement"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
 const detail = window.document.getElementById('detailBody').innerHTML;
-ok(detail.includes('정산팀') || detail.includes('128,195'), '정산팀 상세 열림');
+ok(detail.includes('정산팀') || detail.includes('136,143'), '정산팀 상세 열림');
 window.document.querySelector('[data-roomchip="dept"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
 const rows = [...window.document.querySelectorAll('[data-deptrow]')];
-ok(rows.length === 9, '부서 상세 행 9개 렌더', String(rows.length));
+ok(rows.length === 10, '부서 상세 행 10개 렌더', String(rows.length));
 for (const row of rows) {
   const id = row.getAttribute('data-deptrow');
   window.document.querySelector('[data-roomchip="dept"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -131,7 +131,7 @@ const statsText = (() => {
   window.document.querySelector('.tab[data-tab="stats"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return window.document.getElementById('revList').textContent + window.document.getElementById('chanGrid').textContent;
 })();
-ok(statsText.includes('128,195'), '부서현황 탭에 128,195원 표시');
+ok(statsText.includes('136,143'), '부서현황 탭에 136,143원 표시');
 
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
 
