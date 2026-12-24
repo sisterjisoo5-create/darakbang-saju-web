@@ -7,7 +7,7 @@
   var DATA_URL = './data.enc.json';
   var KEY_STORE = 'darakbang.office.key';
   var busy = false;
-  var state = { tab: 'map', room: 'dept', view: 'clay', wt: 'todo', mroom: 'all', team: 'all', dept: null };
+  var state = { tab: 'map', room: 'dept', view: 'clay', wt: 'todo', mroom: 'all', shelf: 'all', team: 'all', dept: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) {
@@ -409,6 +409,51 @@
   }
 
   /* ---------------- 회의실 ---------------- */
+  /* 서재(shelf) 전자책형 카드 스타일 — 데이터와 무관한 일반 구조 스타일만 */
+  function ensureShelfStyle() {
+    if ($('shelfStyle')) return;
+    var s = document.createElement('style');
+    s.id = 'shelfStyle';
+    s.textContent =
+      '.shelftabs{padding-top:9px;margin-top:8px;border-top:1px dashed var(--line)}' +
+      '.shelfmsg .shelf-card{background:var(--card);border:1px solid var(--line);border-left:3px solid #DBB985;border-radius:4px 15px 15px 15px;padding:11px 13px 12px;box-shadow:0 4px 12px -12px rgba(93,60,24,.6);min-width:0}' +
+      '.shelfmsg .shelf-title{font-size:15px;font-weight:900;letter-spacing:-.5px;color:var(--ink);line-height:1.4;margin-top:1px}' +
+      '.shelfmsg .shelf-sub{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:3px;letter-spacing:-.2px}' +
+      '.shelfmsg .shelf-body{margin-top:9px;padding:9px 0 0;border:0;border-top:1px dashed var(--line);border-radius:0;background:transparent;box-shadow:none;white-space:pre-wrap;font-size:12px;line-height:1.75}';
+    document.head.appendChild(s);
+  }
+
+  function shelfList() {
+    var out = [], seen = {};
+    (DATA.meeting || []).forEach(function (m) {
+      if (m.room !== 'ideas' || !m.shelf || seen[m.shelf]) return;
+      seen[m.shelf] = 1;
+      out.push({ id: m.shelf, label: m.shelfLabel || m.shelf });
+    });
+    return out;
+  }
+
+  function renderShelfTabs() {
+    var rt = $('roomTabs');
+    if (!rt) return;
+    var box = $('shelfTabs');
+    if (state.mroom !== 'ideas') { if (box) box.style.display = 'none'; return; }
+    ensureShelfStyle();
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'shelfTabs';
+      box.className = 'roomtabs shelftabs';
+      rt.parentNode.insertBefore(box, rt.nextSibling);
+    }
+    box.style.display = '';
+    var shelves = shelfList();
+    var html = '<button class="chip' + (state.shelf === 'all' ? ' on' : '') + '" type="button" data-shelf="all">전체</button>';
+    html += shelves.map(function (s) {
+      return '<button class="chip' + (state.shelf === s.id ? ' on' : '') + '" type="button" data-shelf="' + esc(s.id) + '">' + esc(s.label) + '</button>';
+    }).join('');
+    box.innerHTML = html;
+  }
+
   function renderMeet() {
     var all = DATA.meeting || [];
     $('meetCnt').textContent = all.length + '건';
@@ -420,6 +465,7 @@
     $('roomTabs').innerHTML = roomChips.map(function (c) {
       return '<button class="chip' + (state.mroom === c.id ? ' on' : '') + '" type="button" data-mroom="' + c.id + '">' + esc(c.label) + '</button>';
     }).join('');
+    renderShelfTabs();
 
     var teams = [{ id: 'all', label: '@all' }];
     (DATA.departments || []).forEach(function (dp) { teams.push({ id: dp.id, label: '@' + (dp.handle || dp.short || dp.name) }); });
@@ -428,14 +474,26 @@
     }).join('');
 
     var list = all.filter(function (m) {
-      if (state.mroom === 'team') { if (m.room === 'hall' || m.room === 'ceo' || m.room === 'lounge') return false; }
+      if (state.mroom === 'team') { if (m.room === 'hall' || m.room === 'ceo' || m.room === 'lounge' || m.room === 'ideas') return false; }
       else if (state.mroom !== 'all' && m.room !== state.mroom) return false;
+      if (state.mroom === 'ideas' && state.shelf !== 'all' && m.shelf !== state.shelf) return false;
       if (state.team !== 'all' && m.dept !== state.team && !(m.teamAll)) return false;
       return true;
     });
 
     if (!list.length) { $('feed').innerHTML = '<div class="empty">이 방에는 아직 보고가 없습니다.</div>'; return; }
     $('feed').innerHTML = list.map(function (m) {
+      if (m.room === 'ideas' && (m.shelf || m.title)) {
+        return '<div class="msg shelfmsg">' +
+          '<span class="av">' + esc(m.icon || '📚') + '</span>' +
+          '<div class="shelf-card"><div class="mhead"><b>' + esc(m.name || '') + '</b>' +
+          (m.roomLabel ? '<span class="role">' + esc(m.roomLabel) + '</span>' : '') +
+          (m.status ? '<span class="st ' + esc(m.tone || 'run') + '">' + esc(m.status) + '</span>' : '') +
+          (m.t ? '<time>' + esc(m.t) + '</time>' : '') + '</div>' +
+          (m.title ? '<div class="shelf-title">' + esc(m.title) + '</div>' : '') +
+          (m.subtitle ? '<div class="shelf-sub">' + esc(m.subtitle) + '</div>' : '') +
+          '<div class="bubble shelf-body">' + mention(m.text || '') + '</div></div></div>';
+      }
       var sec = m.room === 'hall' || m.room === 'ceo';
       return '<div class="msg' + (sec ? ' sec' : '') + '">' +
         '<span class="av">' + esc(m.icon || '💬') + '</span>' +
@@ -554,7 +612,7 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-team],[data-goto]') : null;
+    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-shelf],[data-team],[data-goto]') : null;
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { showTab(t.getAttribute('data-tab')); return; }
@@ -593,6 +651,7 @@
     }
 
     if (t.hasAttribute('data-mroom')) { state.mroom = t.getAttribute('data-mroom'); renderMeet(); return; }
+    if (t.hasAttribute('data-shelf')) { state.shelf = t.getAttribute('data-shelf'); renderMeet(); return; }
     if (t.hasAttribute('data-team')) { state.team = t.getAttribute('data-team'); renderMeet(); return; }
     if (t.hasAttribute('data-goto')) { e.preventDefault(); showTab(t.getAttribute('data-goto')); return; }
   });

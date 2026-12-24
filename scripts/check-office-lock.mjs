@@ -1,6 +1,6 @@
 // 오피스 잠금·복호화 로컬 검증 — jsdom 으로 docs/office 를 그대로 띄운다
 //   OFFICE_PASSWORD=<오피스 비밀번호> node scripts/check-office-lock.mjs
-// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 9팀·방 11·봇 3·정산 128,195원 렌더
+// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 9팀·방 11·봇 3·정산 128,195원 렌더 → 📚 서재 하위 탭(전체+shelf) 동적 필터
 //      → sessionStorage 키 보관(비밀번호 원문 미저장) → 새로고침 시 자동 해제
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다.
 import { readFileSync } from 'node:fs';
@@ -109,6 +109,24 @@ if (shelfChip) {
   await wait(60);
 }
 ok((window.document.getElementById('feed').textContent || '').includes('서재'), '📚 서재 내용 표시');
+const shelfTabs = [...window.document.querySelectorAll('#shelfTabs .chip')].map((c) => c.textContent);
+ok(shelfTabs.length >= 3 && shelfTabs[0] === '전체', '서재 하위 탭 동적 생성(전체+ shelfLabel)', shelfTabs.join(' | '));
+const allCards = window.document.querySelectorAll('#feed .shelfmsg').length;
+ok(allCards > 0, '서재 전자책형 카드 렌더', String(allCards));
+if (shelfTabs.length > 1) {
+  const shelfChips = [...window.document.querySelectorAll('#shelfTabs .chip')];
+  shelfChips[1].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await wait(60);
+  const filtered = window.document.querySelectorAll('#feed .shelfmsg').length;
+  ok(filtered > 0 && filtered < allCards, '서재 하위 탭 필터 동작', filtered + '/' + allCards);
+  window.document.querySelector('[data-mroom="hall"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await wait(60);
+  const shelfBox = window.document.getElementById('shelfTabs');
+  ok(!shelfBox || shelfBox.style.display === 'none', '다른 방에서는 서재 하위 탭 숨김', shelfBox ? shelfBox.style.display : 'none');
+  const shelfChip2 = window.document.querySelector('[data-mroom="ideas"]');
+  if (shelfChip2) shelfChip2.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await wait(60);
+}
 const statsText = (() => {
   window.document.querySelector('.tab[data-tab="stats"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return window.document.getElementById('revList').textContent + window.document.getElementById('chanGrid').textContent;
