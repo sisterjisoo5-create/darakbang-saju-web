@@ -127,80 +127,140 @@ if (shelfTabs.length > 1) {
   if (shelfChip2) shelfChip2.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await wait(60);
 }
-// ── 클레이 맵 · 꾸미기 · 타임라인 ──
+// ── 클레이 방(진짜 3D 소품) · 꾸미기 · 타임라인 ──
 const clayView = window.document.getElementById('clayView');
 const pixelView = window.document.getElementById('pixelView');
+const zoneBar = window.document.getElementById('zoneBar');
 ok(!clayView.classList.contains('hidden') && pixelView.classList.contains('hidden'), '기본 보기 = 🧱 클레이');
-const zoneBadges = [...window.document.querySelectorAll('#clayView .hot')];
-ok(zoneBadges.length === 4, '클레이 맵 존 배지 4개', zoneBadges.map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+const zoneBadges = [...zoneBar.querySelectorAll('.zbtn')];
+ok(zoneBadges.length === 4, '방 바로가기 배지 4개', zoneBadges.map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+ok(zoneBadges.every((b) => !clayView.contains(b)), '방 배지는 디오라마(#clayView) 밖에 있음 — 캐릭터를 가리지 않음');
+ok(window.document.querySelectorAll('#clayView .hot, #clayView .zbtn').length === 0, '디오라마 안에 떠 있는 배지 0개');
 const zoneText = zoneBadges.map((b) => b.textContent).join(' ');
-ok(/대표 지휘실/.test(zoneText) && /대회의실/.test(zoneText) && /부서 10팀/.test(zoneText) && /라운지/.test(zoneText) && /서재/.test(zoneText), '존 배지 라벨 4곳');
-ok(/clay-map\.(png|webp)/.test(clayView.innerHTML), '클레이 맵 이미지 = clay-map');
+ok(/대표 지휘실/.test(zoneText) && /대회의실/.test(zoneText) && /부서 10팀/.test(zoneText) && /라운지/.test(zoneText) && /서재/.test(zoneText), '방 배지 라벨 4곳');
+ok(/clay-room-empty\.webp/.test(window.document.getElementById('clayImg').getAttribute('src')), '클레이 방 바탕 = clay-room-empty.webp');
 ok(!window.document.getElementById('hotAp').classList.contains('hidden') && window.document.getElementById('hotAp').textContent.trim() === '1', '대표실 결재 배지 수 표시', window.document.getElementById('hotAp').textContent);
+
+// 기본 배치 (localStorage 비어 있으면 13개 소품)
+const citems = () => [...window.document.querySelectorAll('#clayLayer .citem')];
+const kinds = citems().map((el) => el.getAttribute('src').split('/').pop());
+ok(citems().length === 13, '기본 배치 소품 13개', String(citems().length));
+ok(['cat.webp', 'hamster.webp', 'bunny.webp', 'bear.webp', 'frog.webp', 'puppy.webp', 'tree.webp', 'sofa.webp', 'desk.webp', 'bookshelf.webp', 'table.webp', 'plant.webp'].every((f) => kinds.includes(f)), '기본 배치에 12종 클레이 모두 포함(책상 2개)', [...new Set(kinds)].join(','));
+ok(window.localStorage.getItem('office_clay_room_v2') === null, '편집 전에는 기본 배치만 표시(localStorage 미저장)');
+const hamsterEl = citems().find((el) => el.getAttribute('src').includes('hamster'));
+const sofaEl = citems().find((el) => el.getAttribute('src').includes('sofa'));
+ok(!!hamsterEl && !!sofaEl && Number(hamsterEl.style.zIndex) > Number(sofaEl.style.zIndex), '햄찌가 소파보다 앞(z-index) — 소파 위에 앉음');
+
 const zoneBtn = (room) => zoneBadges.find((b) => b.getAttribute('data-room') === room);
 zoneBtn('meet').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(40);
-ok(window.document.getElementById('detailTitle').textContent.includes('대회의실'), '존 배지 클릭 → 대회의실 상세');
+ok(window.document.getElementById('detailTitle').textContent.includes('대회의실'), '방 배지 클릭 → 대회의실 상세');
 zoneBtn('ceo').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(40);
-ok(window.document.getElementById('detailTitle').textContent.includes('대표 결재함'), '존 배지 클릭 → 대표 지휘실');
+ok(window.document.getElementById('detailTitle').textContent.includes('대표 결재함'), '방 배지 클릭 → 대표 지휘실');
 zoneBtn('dept').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(40);
-ok(window.document.getElementById('detailHint').textContent === '전체 10팀', '존 배지 클릭 → 부서 10팀');
+ok(window.document.getElementById('detailHint').textContent === '전체 10팀', '방 배지 클릭 → 부서 10팀');
 zoneBtn('lounge').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(40);
-ok(window.document.getElementById('detailTitle').textContent.includes('라운지') && window.document.getElementById('detailBody').innerHTML.includes('data-goto-meet="ideas"'), '존 배지 클릭 → 라운지(+서재 링크)');
+ok(window.document.getElementById('detailTitle').textContent.includes('라운지') && window.document.getElementById('detailBody').innerHTML.includes('data-goto-meet="ideas"'), '방 배지 클릭 → 라운지(+서재 링크)');
 
 // 꾸미기 모드
 const decorToggle = window.document.getElementById('decorToggle');
 const decorPanel = window.document.getElementById('decorPanel');
 ok(decorToggle && !decorToggle.classList.contains('hidden'), '꾸미기 버튼 표시(클레이)');
-ok(decorPanel.classList.contains('hidden'), '평소엔 스티커 트레이 숨김');
+ok(decorPanel.classList.contains('hidden'), '평소엔 소품 트레이 숨김');
 decorToggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(30);
 ok(!decorPanel.classList.contains('hidden') && decorToggle.textContent.includes('완료'), '꾸미기 켜면 트레이·완료 표시');
-const trayBtns = [...window.document.querySelectorAll('#decorTray .stkbtn')];
-ok(trayBtns.length >= 20, '스티커 트레이 항목', String(trayBtns.length));
-trayBtns[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(30);
-ok(window.document.querySelectorAll('#stickerLayer .stk').length === 1, '스티커 탭 → 맵 가운데 배치');
-const selStk = window.document.querySelector('#stickerLayer .stk.sel');
-ok(!!selStk && /left:50\.00%/.test(selStk.getAttribute('style')) && /top:50\.00%/.test(selStk.getAttribute('style')), '새 스티커 선택·가운데 좌표(%)');
-const saved = JSON.parse(window.localStorage.getItem('office_clay_stickers_v1') || '[]');
-ok(saved.length === 1 && saved[0].x === 50 && saved[0].y === 50, 'localStorage 자동 저장(백분율)', JSON.stringify(saved[0]));
-const size0 = saved[0].size;
-window.document.querySelector('[data-stkact="bigger"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(20);
-ok(JSON.parse(window.localStorage.getItem('office_clay_stickers_v1'))[0].size > size0, '크게 버튼');
-window.document.querySelector('[data-stkact="smaller"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(20);
-window.document.querySelector('[data-stkact="rotate"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(20);
-ok(JSON.parse(window.localStorage.getItem('office_clay_stickers_v1'))[0].rot === 15, '회전 버튼 +15도');
-trayBtns[1].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(20);
-ok(window.document.querySelectorAll('#stickerLayer .stk').length === 2, '스티커 2개 배치');
-window.document.querySelector('[data-stkact="remove"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await wait(20);
-ok(window.document.querySelectorAll('#stickerLayer .stk').length === 1 && JSON.parse(window.localStorage.getItem('office_clay_stickers_v1')).length === 1, '선택 스티커 삭제');
+ok(clayView.classList.contains('decor-on'), '꾸미기 켜면 소품 선택·드래그 가능(decor-on)');
+const trayBtns = [...window.document.querySelectorAll('#decorTray .claybtn')];
+ok(trayBtns.length === 12, '진짜 클레이 소품 트레이 12종', String(trayBtns.length));
+ok(trayBtns.every((b) => /^\.\/clay\/[a-z]+\.webp$/.test(b.querySelector('img').getAttribute('src'))), '트레이 버튼마다 실제 클레이 webp 이미지');
+const trayLabels = trayBtns.map((b) => b.querySelector('.lb').textContent).join(',');
+ok(trayLabels === '치즈냥,햄찌,토끼,곰돌이,개구리,강아지,트리,소파,책상,책장,테이블,화분', '트레이 한글 라벨 12종', trayLabels);
 window.confirm = () => true;
-window.document.querySelector('[data-stkact="reset"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+// 기존 소품 탭 → 선택
+const firstEl = citems()[0];
+const firstId = firstEl.getAttribute('data-cid');
+firstEl.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 0, clientY: 0 }));
+window.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 0, clientY: 0 }));
 await wait(20);
-ok(window.document.querySelectorAll('#stickerLayer .stk').length === 0 && JSON.parse(window.localStorage.getItem('office_clay_stickers_v1')).length === 0, '전체 초기화');
-trayBtns[2].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+const selEl = window.document.querySelector('#clayLayer .citem.sel');
+ok(!!selEl && selEl.getAttribute('data-cid') === firstId, '기존 소품 탭 → 선택(코랄 점선)');
+ok(!window.document.querySelector('[data-clayact="bigger"]').disabled, '선택하면 크기·반전·순서·삭제 버튼 활성');
+
+// 트레이 소품 탭 → 새 복사본 추가
+const before = citems().length;
+window.document.querySelector('#decorTray [data-clay="hamster"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(30);
+ok(citems().length === before + 1, '트레이 소품 탭 → 새 복사본 추가');
+const saved1 = JSON.parse(window.localStorage.getItem('office_clay_room_v2') || '[]');
+ok(saved1.length === before + 1 && saved1[saved1.length - 1].k === 'hamster', 'localStorage office_clay_room_v2 자동 저장');
+const newSel = window.document.querySelector('#clayLayer .citem.sel');
+ok(!!newSel && newSel.getAttribute('src').includes('hamster') && Number(newSel.style.zIndex) === before + 1, '새 소품 선택·맨 앞(z-index)');
+const selWidth = () => parseFloat(window.document.querySelector('#clayLayer .citem.sel').style.width);
+const w0 = selWidth();
+window.document.querySelector('[data-clayact="bigger"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(20);
+ok(selWidth() > w0, '＋ 크게 버튼');
+window.document.querySelector('[data-clayact="smaller"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+window.document.querySelector('[data-clayact="smaller"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(selWidth() < w0, '− 작게 버튼');
+window.document.querySelector('[data-clayact="flip"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(/scaleX\(-1\)/.test(window.document.querySelector('#clayLayer .citem.sel').style.transform), '⇄ 좌우 반전');
+window.document.querySelector('[data-clayact="flip"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(!/scaleX/.test(window.document.querySelector('#clayLayer .citem.sel').style.transform), '⇄ 다시 누르면 원래 방향');
+const selId = window.document.querySelector('#clayLayer .citem.sel').getAttribute('data-cid');
+const order = citems().map((el) => el.getAttribute('data-cid'));
+window.document.querySelector('[data-clayact="backward"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(citems().map((el) => el.getAttribute('data-cid')).indexOf(selId) === order.indexOf(selId) - 1, '▼ 뒤로 보내기 (z 순서 한 칸 뒤)');
+window.document.querySelector('[data-clayact="forward"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(citems().map((el) => el.getAttribute('data-cid')).indexOf(selId) === order.indexOf(selId), '▲ 앞으로 가져오기 (z 순서 복귀)');
+
+// 드래그 — 포인터 이동으로 % 좌표 변경
+clayView.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 450, right: 360, bottom: 450 });
+const beforeDrag = JSON.parse(window.localStorage.getItem('office_clay_room_v2')).find((it) => it.id === selId);
+const ax = 360 * beforeDrag.x / 100, ay = 450 * beforeDrag.y / 100;
+window.document.querySelector('#clayLayer .citem[data-cid="' + selId + '"]').dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: ax, clientY: ay }));
+window.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: ax + 36, clientY: ay - 22.5 }));
+window.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: ax + 36, clientY: ay - 22.5 }));
+await wait(20);
+const afterDrag = JSON.parse(window.localStorage.getItem('office_clay_room_v2')).find((it) => it.id === selId);
+ok(Math.abs(afterDrag.x - (beforeDrag.x + 10)) < 0.05 && Math.abs(afterDrag.y - (beforeDrag.y - 5)) < 0.05, '드래그 → 좌표(%) 이동·저장', beforeDrag.x.toFixed(2) + ',' + beforeDrag.y.toFixed(2) + ' → ' + afterDrag.x.toFixed(2) + ',' + afterDrag.y.toFixed(2));
+ok(/left:/.test(window.document.querySelector('#clayLayer .citem[data-cid="' + selId + '"]').getAttribute('style')), '드래그 후 소품 위치 스타일 갱신');
+
+// 삭제 · 방 비우기 · 기본 배치
+window.document.querySelector('[data-clayact="remove"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(citems().length === before && !window.document.querySelector('#clayLayer .citem.sel'), '삭제 → 선택 소품 제거');
+window.document.querySelector('[data-clayact="clear"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(citems().length === 0 && JSON.parse(window.localStorage.getItem('office_clay_room_v2')).length === 0 && window.document.getElementById('clayLayer').children.length === 0, '방 비우기 → 빈 다락방(소품 0)');
+window.document.querySelector('[data-clayact="default"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await wait(20);
+ok(citems().length === 13 && JSON.parse(window.localStorage.getItem('office_clay_room_v2')).length === 13, '기본 배치 → 추천 배치 13개 복원');
+
 decorToggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(20);
-ok(decorPanel.classList.contains('hidden') && !clayView.classList.contains('decor-on') && window.document.querySelectorAll('#stickerLayer .stk').length === 1, '✅ 완료 → 트레이 숨김, 스티커는 남음');
+ok(decorPanel.classList.contains('hidden') && !clayView.classList.contains('decor-on') && citems().length === 13, '✅ 완료 → 트레이 숨김, 소품은 남음');
+ok(window.document.querySelectorAll('#clayLayer .citem.sel').length === 0, '✅ 완료 → 선택 표시 없음(순수 디오라마)');
 
 // 보기 전환 · localStorage 기억
 window.document.querySelector('#viewSeg [data-view="pixel"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(20);
-ok(clayView.classList.contains('hidden') && !pixelView.classList.contains('hidden') && decorToggle.classList.contains('hidden'), '🕹️ 기본 전환 → 기존 맵 유지·꾸미기 버튼 숨김');
+ok(clayView.classList.contains('hidden') && !pixelView.classList.contains('hidden') && decorToggle.classList.contains('hidden') && zoneBar.classList.contains('hidden'), '🕹️ 기본 전환 → 기존 맵 유지·꾸미기·방 배지 숨김');
 ok(window.localStorage.getItem('office_clay_view_v1') === 'pixel', '보기 선택 localStorage 저장');
 window.document.querySelector('#viewSeg [data-view="clay"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(20);
-ok(!clayView.classList.contains('hidden') && !decorToggle.classList.contains('hidden'), '🧱 클레이 전환 복귀');
+ok(!clayView.classList.contains('hidden') && !decorToggle.classList.contains('hidden') && !zoneBar.classList.contains('hidden'), '🧱 클레이 전환 복귀');
 
 // 오늘의 처리 타임라인
 const tlItems = [...window.document.querySelectorAll('#quickBody .tl-item')];
@@ -233,16 +293,16 @@ console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
   w2.fetch = async () => ({ ok: true, status: 200, json: async () => JSON.parse(enc) });
   w2.sessionStorage.setItem('darakbang.office.key', storedKey);
   w2.localStorage.setItem('office_clay_view_v1', 'pixel');
-  w2.localStorage.setItem('office_clay_stickers_v1', JSON.stringify([{ id: 's1', e: '🐹', name: '햄찌', x: 70, y: 40, size: 9, rot: 0 }]));
+  w2.localStorage.setItem('office_clay_room_v2', JSON.stringify([{ id: 'r1', k: 'hamster', x: 70, y: 40, s: 1, f: 0 }]));
   w2.eval(appjs);
   await wait(1500);
   const reloaded = !w2.document.body.classList.contains('locked');
   console.log((reloaded ? '✔' : '✖') + ' 새로고침 — 저장된 키로 비밀번호 없이 자동 해제');
   const keptPixel = !w2.document.getElementById('pixelView').classList.contains('hidden') && w2.document.querySelector('#viewSeg [data-view="pixel"]').classList.contains('on');
   console.log((keptPixel ? '✔' : '✖') + ' 새로고침 — 저장된 보기(기본) 선택 유지');
-  const keptStkEl = w2.document.querySelector('#stickerLayer .stk');
-  const keptStk = w2.document.querySelectorAll('#stickerLayer .stk').length === 1 && keptStkEl && parseFloat(keptStkEl.style.left) === 70;
-  console.log((keptStk ? '✔' : '✖') + ' 새로고침 — 저장된 스티커 복원');
+  const keptClayEl = w2.document.querySelector('#clayLayer .citem');
+  const keptClay = w2.document.querySelectorAll('#clayLayer .citem').length === 1 && !!keptClayEl && parseFloat(keptClayEl.style.left) === 70 && keptClayEl.getAttribute('src').includes('hamster');
+  console.log((keptClay ? '✔' : '✖') + ' 새로고침 — 저장된 클레이 방 배치 복원');
   const hd = w2.document.getElementById('headline').textContent;
   console.log(((/X .*팔로워/.test(hd) && hd.includes('다락방 웹')) ? '✔' : '✖') + ' 새로고침 후 데이터 렌더');
   if (!reloaded) process.exitCode = 1;
