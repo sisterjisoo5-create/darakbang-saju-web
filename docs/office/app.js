@@ -415,7 +415,7 @@
 
     var roomChips = [
       { id: 'all', label: '전체' }, { id: 'hall', label: '🏛️ 대회의실' }, { id: 'ceo', label: '👑 지휘실' },
-      { id: 'lounge', label: '☕ 라운지' }, { id: 'team', label: '💼 부서별' }
+      { id: 'lounge', label: '☕ 라운지' }, { id: 'ideas', label: '📚 서재' }, { id: 'team', label: '💼 부서별' }
     ];
     $('roomTabs').innerHTML = roomChips.map(function (c) {
       return '<button class="chip' + (state.mroom === c.id ? ' on' : '') + '" type="button" data-mroom="' + c.id + '">' + esc(c.label) + '</button>';
