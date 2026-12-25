@@ -58,6 +58,11 @@ form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true 
 await wait(1600);
 ok(!body.classList.contains('locked'), '맞는 비밀번호 입력 → 잠금 해제');
 ok(lock.classList.contains('hidden'), '잠금 화면 숨김');
+// ── 표시 제목 = 지수언니 오피스 ──
+ok(window.document.title === '지수언니 오피스 — 실시간 현황판', '<title> = 지수언니 오피스 — 실시간 현황판', window.document.title);
+ok(lock.querySelector('h1').textContent.trim() === '지수언니 오피스', '잠금 화면 제목 = 지수언니 오피스', lock.querySelector('h1').textContent.trim());
+ok(window.document.querySelector('.brand b').textContent.trim() === '지수언니 오피스', '상단 헤더 제목 = 지수언니 오피스', window.document.querySelector('.brand b').textContent.trim());
+ok(!/3층 다락방 AI 오피스/.test(html), '정적 HTML에 옛 오피스 제목 없음');
 const headline = window.document.getElementById('headline').textContent;
 ok(/X .*팔로워/.test(headline) && headline.includes('다락방 웹'), '헤드라인에 X·다락방 웹 실측 반영', headline.slice(0, 60));
 const chips = [...window.document.querySelectorAll('#roomChips .chip')].map((c) => c.textContent);

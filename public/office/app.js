@@ -1,4 +1,4 @@
-/* 3층 다락방 AI 오피스 — 현황판 렌더러 (비밀번호 잠금 + data.enc.json 암호화 데이터) */
+/* 지수언니 오피스 — 현황판 렌더러 (비밀번호 잠금 + data.enc.json 암호화 데이터) */
 (function () {
   'use strict';
 
