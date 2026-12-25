@@ -158,20 +158,26 @@
   .claywrap > img{display:block;width:auto;height:auto;max-width:100%;max-height:min(74vh,720px);user-select:none;-webkit-user-select:none}
   @media(max-width:939px){ .claywrap{width:100%} .claywrap > img{width:100%} }
 
-  /* 방 바로가기 바 — 디오라마 밖(위)에 두어 캐릭터·방을 가리지 않는다 */
-  .zonebar{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;
-    padding:8px 10px;background:linear-gradient(180deg,#FBF5EA,#F5EBDA);border-bottom:1px solid var(--line);line-height:1.15}
-  .zbtn{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;border:1px solid var(--line2);
-    background:var(--card);color:var(--ink);font-size:10.5px;font-weight:900;letter-spacing:-.3px;line-height:1.15;
-    white-space:nowrap;cursor:pointer;font-family:inherit;box-shadow:0 2px 6px -4px rgba(80,48,18,.55);
-    transition:transform .12s,background .15s,color .15s,border-color .15s}
+  /* 방 바로가기 핀 — 디오라마 각 방 머리 위·앞쪽 빈 여백에 떠 있는 알약형 칩 */
+  .zonepins{position:absolute;inset:0;pointer-events:none;line-height:1.15}
+  .zbtn{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:3px;
+    padding:5px 8px;border-radius:999px;border:1px solid #DCCDB2;
+    background:var(--card);color:var(--ink);font-size:11px;font-weight:800;letter-spacing:-.3px;line-height:1.15;
+    white-space:nowrap;cursor:pointer;font-family:inherit;pointer-events:auto;
+    box-shadow:0 4px 10px -5px rgba(93,60,24,.5), 0 1px 2px rgba(93,60,24,.14), inset 0 1px 0 rgba(255,255,255,.9);
+    transition:transform .12s,background .15s,color .15s,border-color .15s,box-shadow .15s}
   .zbtn .hi{font-size:12px;line-height:1;font-weight:400}
-  .zbtn .hs{font-size:9px;font-weight:900;padding:1.5px 5px;border-radius:5px;background:var(--redbg);color:var(--red);border:1px solid #EFD2CA}
+  .zbtn .hs{font-size:9px;font-weight:800;padding:1px 4px;border-radius:5px;background:var(--redbg);color:var(--red);border:1px solid #EFD2CA;font-variant-numeric:tabular-nums}
   .zbtn .hs.run{background:var(--bluebg);color:var(--blue);border-color:#D3E0EC}
   .zbtn .hs:empty{display:none}
-  .zbtn:active{transform:scale(.96)}
-  .zbtn.on{background:var(--wood);color:#FFF7EA;border-color:#6E3612}
-  .zbtn.on .hs{background:rgba(255,255,255,.18);color:#FFF1DC;border-color:rgba(255,255,255,.28)}
+  .zbtn:active{transform:translate(-50%,-50%) scale(.95)}
+  .zbtn.on{background:#6B3F22;color:#fff;border-color:#5A341C;box-shadow:0 6px 14px -6px rgba(90,52,28,.7), inset 0 1px 0 rgba(255,255,255,.16)}
+  .zbtn.on .hs{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.32)}
+  .zbtn.z-ceo{left:50%;top:14%}
+  .zbtn.z-meet{left:21%;top:44%}
+  .zbtn.z-dept{left:79%;top:44%}
+  .zbtn.z-lounge{left:50%;top:86%}
+  @media(min-width:940px){ .zbtn{font-size:11.5px;padding:5px 9px} .zbtn .hi{font-size:12.5px} }
 
 
   /* 기본(2D) 평면 뷰 */
@@ -397,8 +403,6 @@
     .hero-ic{width:36px;height:36px;font-size:17px;border-radius:12px}
     .hero-tx b{font-size:13px} .hero-tx p{font-size:10.5px}
     .hero .badge{font-size:9px;padding:4px 7px}
-    .zbtn{font-size:9.5px;padding:5px 8px;gap:4px} .zbtn .hi{font-size:10.5px}
-    .zonebar{gap:4px;padding:7px 8px}
     .card-hd{padding:12px 13px 9px} .card-bd{padding:0 13px 13px}
     .chan .big{font-size:20px}
   }
@@ -468,23 +472,23 @@
     <div class="maplayout">
       <div>
         <div class="stage">
-          <div class="zonebar" id="zoneBar" role="group" aria-label="방 바로가기">
-            <button class="zbtn" type="button" data-room="ceo" title="대표 지휘실 상세">
-              <span class="hi" aria-hidden="true">👑</span>대표 지휘실<span class="hs" id="hotAp"></span>
-            </button>
-            <button class="zbtn" type="button" data-room="meet" title="대회의실 상세">
-              <span class="hi" aria-hidden="true">🏛️</span>대회의실<span class="hs run" id="hotMeet">0</span>
-            </button>
-            <button class="zbtn zbtn-dept" type="button" data-room="dept" title="부서 전체">
-              <span class="hi" aria-hidden="true">💼</span><span id="deptCount">부서 0팀</span>
-            </button>
-            <button class="zbtn" type="button" data-room="lounge" title="라운지 · 서재">
-              <span class="hi" aria-hidden="true">☕</span>라운지 · 📚 서재
-            </button>
-          </div>
           <div class="claywrap" id="clayView">
             <img src="./clay-map-final.webp" id="clayImg" width="895" height="1120" draggable="false"
               alt="지수언니 오피스 클레이 디오라마 — 대표 지휘실의 치즈냥, 대회의실의 토끼·곰돌이·강아지, 부서 사무실의 토끼·개구리·강아지, 소파의 햄찌, 마주 보는 병아리 두 마리">
+            <div class="zonepins" id="zoneBar" role="group" aria-label="방 바로가기">
+              <button class="zbtn z-ceo" type="button" data-room="ceo" title="대표 지휘실 상세">
+                <span class="hi" aria-hidden="true">👑</span>대표 지휘실<span class="hs" id="hotAp"></span>
+              </button>
+              <button class="zbtn z-meet" type="button" data-room="meet" title="대회의실 상세">
+                <span class="hi" aria-hidden="true">🏛️</span>대회의실<span class="hs run" id="hotMeet">0</span>
+              </button>
+              <button class="zbtn z-dept" type="button" data-room="dept" title="부서 전체">
+                <span class="hi" aria-hidden="true">💼</span><span id="deptCount">부서 0팀</span>
+              </button>
+              <button class="zbtn z-lounge" type="button" data-room="lounge" title="라운지 · 서재">
+                <span class="hi" aria-hidden="true">☕</span>라운지·📚 서재
+              </button>
+            </div>
           </div>
           <div class="hidden" id="pixelView">
             <div class="plan" id="plan"></div>

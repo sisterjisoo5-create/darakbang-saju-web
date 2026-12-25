@@ -141,13 +141,26 @@ ok(!clayView.classList.contains('hidden') && pixelView.classList.contains('hidde
 ok(clayImg.getAttribute('src') === './clay-map-final.webp', '클레이 디오라마 = 최종 완성본 clay-map-final.webp', clayImg.getAttribute('src'));
 ok(clayImg.getAttribute('width') === '895' && clayImg.getAttribute('height') === '1120', '디오라마 이미지 규격 895×1120');
 const zoneBadges = [...zoneBar.querySelectorAll('.zbtn')];
-ok(zoneBadges.length === 4, '방 바로가기 배지 4개', zoneBadges.map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
-ok(!!(zoneBar.compareDocumentPosition(clayView) & window.Node.DOCUMENT_POSITION_FOLLOWING), '#zoneBar 가 #clayView 보다 앞(DOM 위)에 있음');
-ok(zoneBadges.every((b) => !clayView.contains(b)), '방 배지는 디오라마(#clayView) 밖에 있음 — 캐릭터를 가리지 않음');
-const zoneCss = (html.match(/\.zonebar\{[^}]*\}/) || [''])[0];
-ok(zoneCss && !/position\s*:\s*(absolute|fixed)/.test(zoneCss), '.zonebar 는 흐름 배치(absolute/fixed 아님)');
-ok(window.document.querySelectorAll('#clayView .citem, #clayView .zbtn, #clayView .hot, #clayView .clay-layer').length === 0, '#clayView 안에 얹는 소품·배지·오버레이 0개');
-ok(window.document.querySelectorAll('#clayView img').length === 1, '#clayView 안에는 완성본 이미지 1장뿐');
+ok(zoneBadges.length === 4, '방 바로가기 칩 4개', zoneBadges.map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+ok(clayView.contains(zoneBar), '방 칩 그룹(#zoneBar)이 디오라마(#clayView) 안에 얹힘');
+ok(!/\.zonebar\{/.test(html), '상단 중복 방 바(.zonebar) 제거됨');
+const zoneCss = (html.match(/\.zonepins\{[^}]*\}/) || [''])[0];
+ok(zoneCss && /position\s*:\s*absolute/.test(zoneCss) && /inset\s*:\s*0/.test(zoneCss) && /pointer-events\s*:\s*none/.test(zoneCss), '.zonepins 는 디오라마 위 절대 배치 오버레이');
+const zbtnCss = (html.match(/\.zbtn\{[^}]*\}/) || [''])[0];
+ok(zbtnCss && /position\s*:\s*absolute/.test(zbtnCss) && /translate\(-50%\s*,\s*-50%\)/.test(zbtnCss), '.zbtn 는 절대 배치 + 중앙 정렬(translate -50%,-50%)');
+const pinCss = {};
+for (const k of ['ceo', 'meet', 'dept', 'lounge']) {
+  const m = html.match(new RegExp('\\.zbtn\\.z-' + k + '\\{([^}]*)\\}'));
+  const body = m ? m[1] : '';
+  const l = /left\s*:\s*([\d.]+)%/.exec(body);
+  const t = /top\s*:\s*([\d.]+)%/.exec(body);
+  pinCss[k] = l && t ? [Number(l[1]), Number(t[1])] : null;
+}
+ok(Object.values(pinCss).every((p) => p && p[0] >= 0 && p[0] <= 100 && p[1] >= 0 && p[1] <= 100), '4개 칩 좌표(left%/top%) 가 디오라마 안(0~100%)', JSON.stringify(pinCss));
+ok(zoneBadges.every((b, i) => b.classList.contains('z-' + ['ceo', 'meet', 'dept', 'lounge'][i])), '칩 순서 = 대표실·회의실·부서·라운지 + 위치 클래스');
+ok(pinCss.ceo && pinCss.ceo[1] < 25 && pinCss.meet && pinCss.meet[0] < 40 && pinCss.meet[1] >= 35 && pinCss.meet[1] <= 50 && pinCss.dept && pinCss.dept[0] > 60 && pinCss.dept[1] >= 35 && pinCss.dept[1] <= 50 && pinCss.lounge && pinCss.lounge[1] >= 75, '각 칩이 맡은 방 바로 위·앞 여백에 배치(대표실 상단·회의실 좌측·부서 우측·라운지 하단)');
+ok(window.document.querySelectorAll('#clayView .citem, #clayView .hot, #clayView .clay-layer').length === 0, '#clayView 안에 얹는 소품·오버레이 0개');
+ok(window.document.querySelectorAll('#clayView img').length === 1 && window.document.querySelectorAll('#clayView .zbtn').length === 4 && clayView.children.length === 2, '#clayView 자식 = 완성본 이미지 1장 + 방 칩 그룹(set 4개) 뿐');
 ok(!window.document.getElementById('clayLayer') && !window.document.getElementById('decorToggle') && !window.document.getElementById('decorPanel'), '소품 오버레이 레이어·꾸미기 버튼 제거');
 ok(window.document.querySelectorAll('[data-clay],[data-clayact],[data-decor-toggle]').length === 0, '소품 트레이·꾸미기 조작 버튼 없음');
 const zoneText = zoneBadges.map((b) => b.textContent).join(' ');
@@ -176,6 +189,7 @@ ok(window.localStorage.getItem('office_clay_view_v1') === 'pixel', '보기 선�
 window.document.querySelector('#viewSeg [data-view="clay"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(20);
 ok(!clayView.classList.contains('hidden') && !zoneBar.classList.contains('hidden') && window.document.querySelectorAll('#clayView .citem').length === 0, '🧱 클레이 전환 복귀 — 겹침 0');
+ok(clayView.children.length === 2 && clayView.querySelectorAll('.zbtn').length === 4, '🧱 클레이 전환 복귀 — 방 칩 4개 그대로');
 
 // 오늘의 처리 타임라인
 const tlItems = [...window.document.querySelectorAll('#quickBody .tl-item')];
