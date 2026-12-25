@@ -7,43 +7,8 @@
   var DATA_URL = './data.enc.json';
   var KEY_STORE = 'darakbang.office.key';
   var VIEW_KEY = 'office_clay_view_v1';
-  var ROOM_KEY = 'office_clay_room_v2';
-  /* 진짜 3D 클레이 소품 12종 — w = 기본 가로 폭(방 이미지 대비 %), n = 이름 */
-  var CLAY_ITEMS = {
-    cat:       { n: '치즈냥', w: 9 },
-    hamster:   { n: '햄찌', w: 8.5 },
-    bunny:     { n: '토끼', w: 9 },
-    bear:      { n: '곰돌이', w: 9.5 },
-    frog:      { n: '개구리', w: 9.5 },
-    puppy:     { n: '강아지', w: 10 },
-    tree:      { n: '트리', w: 11 },
-    sofa:      { n: '소파', w: 27 },
-    desk:      { n: '책상', w: 17 },
-    bookshelf: { n: '책장', w: 12 },
-    table:     { n: '테이블', w: 16 },
-    plant:     { n: '화분', w: 10 }
-  };
-  var CLAY_ORDER = ['cat', 'hamster', 'bunny', 'bear', 'frog', 'puppy', 'tree', 'sofa', 'desk', 'bookshelf', 'table', 'plant'];
-  /* 기본 배치 — (x%, y%)는 소품이 바닥에 닿는 아래-가운데 지점, 배열 순서가 앞뒤(z) 순서 */
-  var DEFAULT_ROOM = [
-    { k: 'cat',       x: 41,   y: 40.8, s: 1 },
-    { k: 'desk',      x: 48.5, y: 42.5, s: 1 },
-    { k: 'bookshelf', x: 32.6, y: 78.2, s: 1 },
-    { k: 'sofa',      x: 43,   y: 81,   s: 1 },
-    { k: 'hamster',   x: 42,   y: 76.5, s: 1 },
-    { k: 'plant',     x: 55.5, y: 80.2, s: 1 },
-    { k: 'tree',      x: 61,   y: 81.2, s: 1 },
-    { k: 'bunny',     x: 18.5, y: 62.5, s: 1 },
-    { k: 'table',     x: 26.5, y: 64.5, s: 1 },
-    { k: 'bear',      x: 35.5, y: 63.5, s: 1 },
-    { k: 'frog',      x: 61,   y: 64.5, s: 1 },
-    { k: 'desk',      x: 73.5, y: 66,   s: 0.94 },
-    { k: 'puppy',     x: 83.5, y: 67,   s: 1, f: 1 }
-  ];
-  var S_MIN = 0.45, S_MAX = 2.4;
   var busy = false;
   var state = { tab: 'map', room: 'dept', view: 'clay', wt: 'todo', mroom: 'all', shelf: 'all', team: 'all', dept: null };
-  var decor = { on: false, list: [], sel: null, uid: 0, drag: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) {
@@ -58,7 +23,6 @@
     if (typeof n !== 'number') return n;
     return n.toLocaleString('ko-KR');
   }
-  function clampNum(n, a, b) { return Math.min(b, Math.max(a, n)); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -197,13 +161,9 @@
     var form = $('lockForm');
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); unlock(($('lockPw').value || '').trim()); });
 
-    /* 맵 보기 · 클레이 방 꾸미기 초기화 (localStorage) */
-    loadRoom();
-    renderClayTray();
+    /* 맵 보기 초기화 (localStorage) — 클레이는 완성본 디오라마 한 장만 보여 준다 */
     state.view = (lsGet(VIEW_KEY) === 'pixel') ? 'pixel' : 'clay';
     applyView();
-    bindClayDrag();
-    setDecor(false);
 
     if (!subtle) {           /* https·localhost 가 아니면 Web Crypto 를 쓸 수 없다 */
       showLock('이 화면은 https(또는 localhost) 주소에서만 열 수 있습니다.');
@@ -315,207 +275,12 @@
     var zb = $('zoneBar');
     if (zb) zb.classList.toggle('hidden', !clay);
     $('pixelView').classList.toggle('hidden', clay);
-    var dt = $('decorToggle');
-    if (dt) dt.classList.toggle('hidden', !clay);
-    if (!clay && decor.on) setDecor(false);
   }
 
   function setView(v) {
     state.view = (v === 'pixel') ? 'pixel' : 'clay';
     lsSet(VIEW_KEY, state.view);
     applyView();
-  }
-
-  function defaultRoomList() {
-    return DEFAULT_ROOM.map(function (it, i) {
-      return { id: 'd' + i, k: it.k, x: it.x, y: it.y, s: it.s || 1, f: it.f ? 1 : 0 };
-    });
-  }
-
-  function loadRoom() {
-    decor.list = [];
-    var raw = lsGet(ROOM_KEY);
-    if (raw == null) { decor.list = defaultRoomList(); return; }
-    try {
-      var arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) return;
-      decor.list = arr.filter(function (it) {
-        return it && typeof it.k === 'string' && CLAY_ITEMS[it.k];
-      }).map(function (it, i) {
-        return {
-          id: (typeof it.id === 'string' && it.id) ? it.id : ('c' + i),
-          k: it.k,
-          x: clampNum(Number(it.x) || 50, 2, 98),
-          y: clampNum(Number(it.y) || 50, 2, 98),
-          s: clampNum(Number(it.s) || 1, S_MIN, S_MAX),
-          f: it.f ? 1 : 0
-        };
-      });
-    } catch (e) { decor.list = []; }
-  }
-
-  function saveRoom() { lsSet(ROOM_KEY, JSON.stringify(decor.list)); }
-  function clayById(id) {
-    for (var i = 0; i < decor.list.length; i++) if (decor.list[i].id === id) return decor.list[i];
-    return null;
-  }
-
-  function renderRoom() {
-    var layer = $('clayLayer');
-    if (!layer) return;
-    layer.innerHTML = decor.list.map(function (it, i) {
-      var def = CLAY_ITEMS[it.k];
-      if (!def) return '';
-      return '<img class="citem' + (decor.sel === it.id ? ' sel' : '') + '" data-cid="' + esc(it.id) + '"' +
-        ' src="./clay/' + esc(it.k) + '.webp" alt="" draggable="false" decoding="async"' +
-        ' style="left:' + it.x.toFixed(2) + '%;top:' + it.y.toFixed(2) + '%;width:' + (def.w * it.s).toFixed(2) +
-        '%;z-index:' + (i + 1) + ';transform:translate(-50%,-100%)' + (it.f ? ' scaleX(-1)' : '') + '">';
-    }).join('');
-    var sel = decor.sel ? clayById(decor.sel) : null;
-    var idx = sel ? decor.list.indexOf(sel) : -1;
-    var label = $('decorSel');
-    if (label) label.textContent = sel ? ('선택: ' + CLAY_ITEMS[sel.k].n) : '소품을 눌러 선택하세요';
-    document.querySelectorAll('[data-clayact]').forEach(function (b) {
-      var a = b.getAttribute('data-clayact');
-      if (a === 'default' || a === 'clear') return;
-      b.disabled = !sel;
-      if (a === 'forward' && idx === decor.list.length - 1) b.disabled = true;
-      if (a === 'backward' && idx === 0) b.disabled = true;
-    });
-  }
-
-  function renderClayTray() {
-    var tray = $('decorTray');
-    if (!tray) return;
-    tray.innerHTML = CLAY_ORDER.map(function (k) {
-      var def = CLAY_ITEMS[k];
-      return '<button type="button" class="claybtn" data-clay="' + k + '" title="' + esc(def.n) + ' 추가">' +
-        '<img src="./clay/' + k + '.webp" alt="" draggable="false"><span class="lb">' + esc(def.n) + '</span></button>';
-    }).join('');
-  }
-
-  function setDecor(on) {
-    var clay = state.view !== 'pixel';
-    decor.on = !!(on && clay);
-    var btn = $('decorToggle');
-    if (btn) {
-      btn.classList.toggle('on', decor.on);
-      btn.setAttribute('aria-pressed', decor.on ? 'true' : 'false');
-      btn.textContent = decor.on ? '✅ 완료' : '🪑 꾸미기';
-    }
-    var panel = $('decorPanel');
-    if (panel) panel.classList.toggle('hidden', !decor.on);
-    var view = $('clayView');
-    if (view) view.classList.toggle('decor-on', decor.on);
-    if (!decor.on) decor.sel = null;
-    decor.drag = null;
-    renderRoom();
-  }
-
-  function spawnClay(k) {
-    var def = CLAY_ITEMS[k];
-    if (!def || state.view === 'pixel') return;
-    if (!decor.on) setDecor(true);
-    var n = decor.list.length;
-    var ox = n ? ((n % 5) - 2) * 6 : 0, oy = n ? (((Math.floor(n / 5)) % 4) - 1.5) * 4 : 0;
-    var it = {
-      id: 'c' + Date.now().toString(36) + (++decor.uid),
-      k: k,
-      x: clampNum(51 + ox, 8, 92),
-      y: clampNum(74 + oy, 10, 92),
-      s: 1,
-      f: 0
-    };
-    decor.list.push(it);
-    decor.sel = it.id;
-    saveRoom();
-    renderRoom();
-  }
-
-  function clayAction(act) {
-    if (act === 'default' || act === 'clear') {
-      if (act === 'default') {
-        if (!window.confirm('기본 배치로 되돌릴까요? 지금 꾸민 배치는 사라집니다.')) return;
-        decor.list = defaultRoomList();
-      } else {
-        if (!decor.list.length) return;
-        if (!window.confirm('방을 비울까요? 모든 소품을 치워 빈 다락방이 됩니다.')) return;
-        decor.list = [];
-      }
-      decor.sel = null;
-      saveRoom();
-      renderRoom();
-      return;
-    }
-    var sel = decor.sel ? clayById(decor.sel) : null;
-    if (!sel) return;
-    var def = CLAY_ITEMS[sel.k];
-    var idx = decor.list.indexOf(sel);
-    if (act === 'smaller') sel.s = clampNum(sel.s / 1.15, Math.max(S_MIN, 3.2 / def.w), S_MAX);
-    else if (act === 'bigger') sel.s = clampNum(sel.s * 1.15, S_MIN, Math.min(S_MAX, 48 / def.w));
-    else if (act === 'flip') sel.f = sel.f ? 0 : 1;
-    else if (act === 'forward') { if (idx < decor.list.length - 1) { decor.list.splice(idx, 1); decor.list.splice(idx + 1, 0, sel); } }
-    else if (act === 'backward') { if (idx > 0) { decor.list.splice(idx, 1); decor.list.splice(idx - 1, 0, sel); } }
-    else if (act === 'remove') { decor.list.splice(idx, 1); decor.sel = null; }
-    else return;
-    saveRoom();
-    renderRoom();
-  }
-
-  function bindClayDrag() {
-    var layer = $('clayLayer');
-    var view = $('clayView');
-    if (!layer || !view) return;
-    layer.addEventListener('pointerdown', function (e) {
-      if (!decor.on) return;
-      var el = e.target.closest ? e.target.closest('.citem') : null;
-      if (!el) return;
-      var id = el.getAttribute('data-cid');
-      var it = clayById(id);
-      if (!it) return;
-      if (e.preventDefault) e.preventDefault();
-      var rect = view.getBoundingClientRect();
-      decor.sel = id;
-      decor.drag = {
-        id: id, pid: e.pointerId, rect: rect, moved: false,
-        dx: e.clientX - (rect.left + rect.width * it.x / 100),
-        dy: e.clientY - (rect.top + rect.height * it.y / 100)
-      };
-      if (el.setPointerCapture && e.pointerId != null) { try { el.setPointerCapture(e.pointerId); } catch (er) {} }
-      renderRoom();
-      var selEl = layer.querySelector('.citem[data-cid="' + id + '"]');
-      if (selEl) selEl.classList.add('dragging');
-    });
-    function moveHandler(e) {
-      if (!decor.on || !decor.drag) return;
-      if (decor.drag.pid != null && e.pointerId != null && e.pointerId !== decor.drag.pid) return;
-      var it = clayById(decor.drag.id);
-      if (!it) return;
-      var rect = decor.drag.rect;
-      if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      it.x = clampNum(((e.clientX - decor.drag.dx - rect.left) / rect.width) * 100, 2, 98);
-      it.y = clampNum(((e.clientY - decor.drag.dy - rect.top) / rect.height) * 100, 2, 98);
-      decor.drag.moved = true;
-      var el = layer.querySelector('.citem[data-cid="' + it.id + '"]');
-      if (el) { el.style.left = it.x.toFixed(2) + '%'; el.style.top = it.y.toFixed(2) + '%'; }
-    }
-    function endHandler(e) {
-      if (!decor.drag) return;
-      if (decor.drag.pid != null && e.pointerId != null && e.pointerId !== decor.drag.pid) return;
-      var id = decor.drag.id, moved = decor.drag.moved;
-      decor.drag = null;
-      var el = layer.querySelector('.citem[data-cid="' + id + '"]');
-      if (el) el.classList.remove('dragging');
-      if (moved) saveRoom();
-    }
-    window.addEventListener('pointermove', moveHandler, { passive: false });
-    window.addEventListener('pointerup', endHandler);
-    window.addEventListener('pointercancel', endHandler);
-    view.addEventListener('click', function (e) {
-      if (!decor.on) return;
-      if (e.target.closest && e.target.closest('.citem')) return;
-      if (decor.sel) { decor.sel = null; renderRoom(); }
-    });
   }
 
   function renderChips() {
@@ -892,21 +657,12 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-decor-toggle],[data-clayact],[data-clay],[data-tl],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-shelf],[data-team],[data-goto],[data-goto-meet]') : null;
+    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-tl],[data-room],[data-roomchip],[data-deptrow],[data-wtab],[data-mroom],[data-shelf],[data-team],[data-goto],[data-goto-meet]') : null;
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { showTab(t.getAttribute('data-tab')); return; }
 
     if (t.hasAttribute('data-view')) { setView(t.getAttribute('data-view')); return; }
-
-    if (t.hasAttribute('data-decor-toggle')) { setDecor(!decor.on); return; }
-
-    if (t.hasAttribute('data-clayact')) { clayAction(t.getAttribute('data-clayact')); return; }
-
-    if (t.hasAttribute('data-clay')) {
-      spawnClay(t.getAttribute('data-clay'));
-      return;
-    }
 
     if (t.hasAttribute('data-tl')) {
       var li = t.closest('.tl-item');

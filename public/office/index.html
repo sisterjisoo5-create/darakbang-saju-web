@@ -153,7 +153,8 @@
 
   .stage{position:relative;border-radius:24px;overflow:hidden;min-width:0;border:1px solid var(--line2);
     background:var(--cream2);box-shadow:0 24px 44px -34px rgba(93,60,24,.75), 0 1px 0 #fff inset}
-  .claywrap{position:relative;margin:0 auto;width:fit-content;max-width:100%;line-height:0;background:#FBF4E8}
+  /* 최종 클레이 디오라마 — 완성본 이미지 한 장만 깨끗하게 보여 준다(얹는 소품·배지 없음) */
+  .claywrap{position:relative;margin:0 auto;width:fit-content;max-width:100%;line-height:0;background:#FBF7F0}
   .claywrap > img{display:block;width:auto;height:auto;max-width:100%;max-height:min(74vh,720px);user-select:none;-webkit-user-select:none}
   @media(max-width:939px){ .claywrap{width:100%} .claywrap > img{width:100%} }
 
@@ -172,40 +173,6 @@
   .zbtn.on{background:var(--wood);color:#FFF7EA;border-color:#6E3612}
   .zbtn.on .hs{background:rgba(255,255,255,.18);color:#FFF1DC;border-color:rgba(255,255,255,.28)}
 
-  /* 꾸미기 모드 — 진짜 클레이 소품 레이어 · 드래그 */
-  .decor-btn{border:1px solid var(--line2);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:5px;
-    font-size:11.5px;font-weight:800;letter-spacing:-.2px;color:#6B5A48;padding:7px 12px;border-radius:999px;
-    transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
-  .decor-btn.on{background:#FFF1EA;border-color:#F0B29D;color:#B2512F;box-shadow:0 2px 7px -3px rgba(178,81,47,.35)}
-  .decor-btn:active{transform:scale(.98)}
-  .clay-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
-  .clay-layer .citem{position:absolute;display:block;height:auto;max-width:none;pointer-events:none;
-    user-select:none;-webkit-user-select:none;-webkit-user-drag:none;transform:translate(-50%,-100%);
-    filter:drop-shadow(0 6px 8px rgba(70,45,25,.22));transition:filter .12s}
-  .decor-on .clay-layer .citem{pointer-events:auto;touch-action:none;cursor:grab}
-  .decor-on .clay-layer .citem.dragging{cursor:grabbing;filter:drop-shadow(0 12px 12px rgba(70,45,25,.34))}
-  .decor-on .clay-layer .citem.sel{outline:2px dashed #E8825F;outline-offset:3px;border-radius:12px;background:rgba(255,151,120,.08)}
-  .decor-panel{border-top:1px solid var(--line);background:linear-gradient(180deg,#FBF4E8,#F6ECDC);padding:9px 10px 10px;line-height:1.3}
-  .decor-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
-  .decor-sel{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.2px;min-width:0;flex:1 1 70px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .decor-act{display:inline-flex;gap:4px}
-  .decor-tools button{border:1px solid var(--line2);background:var(--card);cursor:pointer;color:#5C4A38;
-    font-size:12px;font-weight:900;border-radius:9px;min-width:30px;height:30px;padding:0 8px;line-height:1;
-    display:inline-flex;align-items:center;justify-content:center;font-family:inherit;transition:background .12s,opacity .12s}
-  .decor-tools button:active{transform:scale(.96)}
-  .decor-tools button:disabled{opacity:.38;cursor:default}
-  .decor-tools button.del{color:#A9422C;background:#FBEDE9;border-color:#EBC7BD;padding:0 10px;font-size:11px}
-  .decor-room{display:inline-flex;gap:4px;margin-left:auto}
-  .decor-tools button.reset{color:#7A5316;background:var(--goldbg);border-color:#EBD6AF;padding:0 10px;font-size:11px}
-  .decor-tools button.clear{color:#A9422C;background:#FBEDE9;border-color:#EBC7BD;padding:0 10px;font-size:11px}
-  .decor-tray{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:1px;line-height:1.2}
-  .claybtn{border:1px solid var(--line2);background:var(--card);cursor:pointer;border-radius:12px;min-width:0;
-    padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;
-    box-shadow:0 1px 0 #fff inset;transition:transform .1s,border-color .12s,background .12s}
-  .claybtn:active{transform:scale(.94);background:#FFF6EC}
-  .claybtn img{width:100%;max-width:44px;aspect-ratio:1;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(70,45,25,.18))}
-  .claybtn .lb{font-size:8.5px;font-weight:800;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
 
   /* 기본(2D) 평면 뷰 */
   .plan{padding:14px;background:linear-gradient(160deg,#FDF8EF,#F3E8D6);border-radius:0;display:grid;gap:9px;
@@ -495,7 +462,6 @@
         <button type="button" data-view="clay" class="on" aria-pressed="true">🧱 클레이</button>
         <button type="button" data-view="pixel" aria-pressed="false">🕹️ 기본</button>
       </div>
-      <button type="button" class="decor-btn" id="decorToggle" data-decor-toggle aria-pressed="false">🪑 꾸미기</button>
       <span class="mapstat" id="mapStat">방 0 · 봇 0</span>
     </div>
 
@@ -517,27 +483,8 @@
             </button>
           </div>
           <div class="claywrap" id="clayView">
-            <img src="./clay-room-empty.webp" id="clayImg" width="895" height="1120" draggable="false"
-              alt="클레이 다락방 오피스 — 빈 목조 다락방 방에 캐릭터와 가구 소품을 꾸미는 3D 클레이 디오라마">
-            <div class="clay-layer" id="clayLayer" aria-hidden="true"></div>
-          </div>
-          <div class="decor-panel hidden" id="decorPanel" aria-label="클레이 꾸미기">
-            <div class="decor-tools">
-              <span class="decor-sel" id="decorSel">소품을 눌러 선택하세요</span>
-              <div class="decor-act">
-                <button type="button" data-clayact="smaller" aria-label="작게" title="작게" disabled>−</button>
-                <button type="button" data-clayact="bigger" aria-label="크게" title="크게" disabled>+</button>
-                <button type="button" data-clayact="flip" aria-label="좌우 반전" title="좌우 반전" disabled>⇄</button>
-                <button type="button" data-clayact="backward" aria-label="뒤로 보내기" title="뒤로 보내기" disabled>▼</button>
-                <button type="button" data-clayact="forward" aria-label="앞으로 가져오기" title="앞으로 가져오기" disabled>▲</button>
-                <button type="button" data-clayact="remove" class="del" disabled>삭제</button>
-              </div>
-              <div class="decor-room">
-                <button type="button" class="reset" data-clayact="default">기본 배치</button>
-                <button type="button" class="clear" data-clayact="clear">방 비우기</button>
-              </div>
-            </div>
-            <div class="decor-tray" id="decorTray"></div>
+            <img src="./clay-map-final.webp" id="clayImg" width="895" height="1120" draggable="false"
+              alt="클레이 다락방 오피스 최종 디오라마 — 대표 지휘실의 치즈냥, 대회의실의 토끼·곰돌이·강아지, 부서 사무실의 토끼·개구리·강아지, 소파의 햄찌, 마주 보는 병아리 두 마리">
           </div>
           <div class="hidden" id="pixelView">
             <div class="plan" id="plan"></div>
