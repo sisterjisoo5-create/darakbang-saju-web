@@ -1,6 +1,6 @@
 // 오피스 잠금·복호화 로컬 검증 — jsdom 으로 docs/office 를 그대로 띄운다
 //   OFFICE_PASSWORD=<오피스 비밀번호> node scripts/check-office-lock.mjs
-// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 10팀·방 13·봇 3·정산 -6,757원(지출 142,900) 렌더 → 📚 서재 하위 탭(전체+shelf) 동적 필터
+// 검사: 첫 화면 잠금 → 틀린 비밀번호 차단 → 맞는 비밀번호로 복호화 → 10팀·방 13·봇 3·정산 -7,357원(지출 143,500) 렌더 → 📚 서재 하위 탭(전체+shelf) 동적 필터
 //      → sessionStorage 키 보관(비밀번호 원문 미저장) → 새로고침 시 자동 해제
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다.
 import { readFileSync } from 'node:fs';
@@ -77,11 +77,11 @@ const keys = Object.keys(window.sessionStorage);
 ok(keys.includes('darakbang.office.key'), 'sessionStorage 에 키 보관', keys.join(','));
 ok(!JSON.stringify(window.sessionStorage).includes(PW), 'sessionStorage 에 비밀번호 원문 없음');
 
-// 정산팀 상세 — -6,757원(지출 142,900) 표시
+// 정산팀 상세 — -7,357원(지출 143,500) 표시
 window.document.querySelector('[data-deptrow="settlement"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
 const detail = window.document.getElementById('detailBody').innerHTML;
-ok(detail.includes('정산팀') || detail.includes('-6,757'), '정산팀 상세 열림');
+ok(detail.includes('정산팀') || detail.includes('-7,357'), '정산팀 상세 열림');
 window.document.querySelector('[data-roomchip="dept"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await wait(60);
 const rows = [...window.document.querySelectorAll('[data-deptrow]')];
@@ -208,7 +208,7 @@ const statsText = (() => {
   window.document.querySelector('.tab[data-tab="stats"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return window.document.getElementById('revList').textContent + window.document.getElementById('chanGrid').textContent;
 })();
-ok(statsText.includes('-6,757') && statsText.includes('142,900'), '부서현황 탭에 -6,757원·142,900원 표시');
+ok(statsText.includes('-7,357') && statsText.includes('143,500'), '부서현황 탭에 -7,357원·143,500원 표시');
 
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
 
