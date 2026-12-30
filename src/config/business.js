@@ -3,7 +3,7 @@
 
 export const BUSINESS = {
   serviceName: '사주보는 3층 다락방',
-  companyName: '지수언니', // 사업자등록증상 상호
+  companyName: '공이오', // 사업자등록증상 상호 (2026-12-30 변경)
   brandShort: '다락방',
   domain: 'darakbang-saju.com',
   representative: '정시연', // 대표자명
